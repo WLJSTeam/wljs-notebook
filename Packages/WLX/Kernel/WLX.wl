@@ -32,7 +32,7 @@ ProcessString[pstr_String, OptionsPattern[]] := Module[{str, open, close, singul
       
 
       (* build AST tree *)
-      tree = ast[tokens, str];
+      tree = Block[{$RecursionLimit = Max[$RecursionLimit, 3000]}, ast[tokens, str]];
       If[FailureQ[tree], Return[$Failed] ];
 
       (* generate rules of string replacement *)
