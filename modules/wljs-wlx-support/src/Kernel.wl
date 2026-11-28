@@ -30,6 +30,9 @@ Internal`Kernel`WLXEvaluator = Function[t,  With[{hash = CreateUUID[]},
 
 System`WLXForm;
 
+(* fix for Symja backend *)
+If[Internal`SymjaQ, ToBoxes[expr_, WLXForm] := MakeBoxes[expr, WLXForm]];
+
 (* convert explicitly to WLX form string *)
 WLXForm[expr_ ] := StringTrim[ToStringRiffle[ ToBoxes[expr, WLXForm] ] ]
 
