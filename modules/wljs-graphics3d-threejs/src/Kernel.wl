@@ -77,6 +77,9 @@ End[]
 
 Begin["`Private`"]
 
+(* for Symja *)
+If[Internal`SymjaQ, Off[GraphicsComplex::optx]];
+
 MakeExpressionBox[expr_, uid_] := CreateFrontEndObject[EditorView[ToString[ImportString[ToString[expr, OutputForm, CharacterEncoding -> "UTF8"], "ExpressionJSON"] , StandardForm], "ReadOnly"->True, "Selectable"->False], uid] // Quiet
 
 

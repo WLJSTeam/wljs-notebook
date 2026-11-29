@@ -310,6 +310,10 @@ ScriptTemplate[prefix_String, port_, host_, initCode_] :=
     
     (* frontend symbol *)
     Internal`PackedArrayWXF;
+
+    If[Internal`SymjaQ, 
+        Echo["[WLJS/Transport] PackedArrayWXF is not yet supported with Symja. It may lead to much less effective data packing for the frontend. Subsequent updates are not affected"];
+    ];
     
     (* force the converter package to load *)
     ExportString[0, "ExpressionJSON"];
