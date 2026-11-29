@@ -14,6 +14,7 @@ that can evolve independently:
 - `device-permissions.js` owns HID selection and permission/header handlers.
 - `cli-installer.js` owns the optional system CLI installation prompt.
 - `pdf-tools.js` implements PDF rendering and crop calculations.
+- `update-manager.js` checks for releases, asks for consent, and remembers a declined version.
 
 Modules receive mutable application state explicitly. This avoids hidden
 cross-module imports while retaining the initialization order in `main.js`.

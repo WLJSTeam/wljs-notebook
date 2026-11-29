@@ -58,6 +58,7 @@ const cliArgs = process.argv.slice(cliIndex + 1);
 */
 
 const { autoUpdater } = require("electron-updater")
+const { createUpdateManager } = require('./main/update-manager');
 
 function isFile(pathItem) {
     return !!path.extname(pathItem);
@@ -120,6 +121,18 @@ if (app.isPackaged) {
 }
 
 let rootAppFolder = app.getAppPath();
+
+const updateManager = createUpdateManager({
+    app,
+    appDataFolder,
+    autoUpdater,
+    dialog,
+    fs,
+    https,
+    path,
+    platform: process.platform,
+    shell
+});
 
 const userExtensions = path.join(app.getPath('documents'), 'WLJS Notebooks', 'Extensions');
 
@@ -1538,7 +1551,9 @@ app.whenReady().then(() => {
       })
     }, 1000*60*45);
 
-    if (!server.frontend.NoUpdates) autoUpdater.checkForUpdatesAndNotify();
+    if (!server.frontend.NoUpdates) {
+        void updateManager.checkForUpdates().catch(error => console.error('Update check failed:', error));
+    }
 
     registerIpcHandlers({
         BrowserWindow,

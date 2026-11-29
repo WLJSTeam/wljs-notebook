@@ -9,11 +9,105 @@ const { createExtensionManager } = require('./main/extension-manager');
 const { createShowErrorBoxHandler } = require('./main/ipc-handlers');
 const { createMenuManager } = require('./main/menu-manager');
 const { createWolframRuntime } = require('./main/wolfram-runtime');
+const { createUpdateManager, compareVersions } = require('./main/update-manager');
 const {
     ProcessLogBuffer,
     createProcessLogWindow,
     installProcessLogCapture
 } = require('./main/process-log-buffer');
+
+test('version comparison handles newer releases and stable releases after previews', () => {
+    assert.equal(compareVersions('v3.3.0', '3.2.2'), 1);
+    assert.equal(compareVersions('3.2.1', '3.2.2'), -1);
+    assert.equal(compareVersions('3.2.2', '3.2.2-beta.1'), 1);
+});
+
+test('declining an update skips only that version and never downloads it', async t => {
+    const appDataFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'wljs-update-'));
+    t.after(() => fs.rmSync(appDataFolder, { recursive: true, force: true }));
+
+    let version = '3.2.3';
+    let response = 1;
+    let promptCount = 0;
+    let downloadCount = 0;
+    let promptOptions;
+    const autoUpdater = new EventEmitter();
+    autoUpdater.checkForUpdates = async () => ({ isUpdateAvailable: true, updateInfo: { version } });
+    autoUpdater.downloadUpdate = async () => { downloadCount++; };
+    const options = {
+        app: { isPackaged: true }, appDataFolder, autoUpdater,
+        dialog: { showMessageBox: async options => { promptCount++; promptOptions = options; return { response }; } },
+        fs, https: {}, path, platform: 'darwin', shell: {}
+    };
+
+    await createUpdateManager(options).checkForUpdates();
+    assert.equal(promptCount, 1);
+    assert.deepEqual(promptOptions.buttons, ['Yes', 'No']);
+    assert.equal(promptOptions.cancelId, 1);
+    assert.equal(downloadCount, 0);
+    assert.equal(autoUpdater.autoDownload, false);
+    assert.equal(autoUpdater.autoInstallOnAppQuit, false);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(appDataFolder, 'update-preferences.json'))), {
+        skippedVersion: '3.2.3'
+    });
+
+    await createUpdateManager(options).checkForUpdates();
+    assert.equal(promptCount, 1);
+
+    version = '3.2.4';
+    response = 0;
+    await createUpdateManager(options).checkForUpdates();
+    assert.equal(promptCount, 2);
+    assert.equal(downloadCount, 1);
+    assert.equal(autoUpdater.autoInstallOnAppQuit, true);
+});
+
+test('Linux opens releases only after consent and skips a declined version', async t => {
+    const appDataFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'wljs-linux-update-'));
+    t.after(() => fs.rmSync(appDataFolder, { recursive: true, force: true }));
+
+    let version = 'v3.2.3';
+    let response = 1;
+    let promptCount = 0;
+    let promptOptions;
+    const opened = [];
+    const https = {
+        get(url, options, callback) {
+            assert.match(url, /releases\/latest$/);
+            const request = new EventEmitter();
+            request.setTimeout = () => {};
+            request.destroy = error => request.emit('error', error);
+            const result = new EventEmitter();
+            result.statusCode = 200;
+            result.setEncoding = () => {};
+            setImmediate(() => {
+                callback(result);
+                result.emit('data', JSON.stringify({ tag_name: version }));
+                result.emit('end');
+            });
+            return request;
+        }
+    };
+    const options = {
+        app: { isPackaged: true, getVersion: () => '3.2.2' }, appDataFolder,
+        autoUpdater: {},
+        dialog: { showMessageBox: async options => { promptCount++; promptOptions = options; return { response }; } },
+        fs, https, path, platform: 'linux',
+        shell: { openExternal: async url => opened.push(url) }
+    };
+
+    await createUpdateManager(options).checkForUpdates();
+    await createUpdateManager(options).checkForUpdates();
+    assert.equal(promptCount, 1);
+    assert.match(promptOptions.detail, /download and install the update manually/);
+    assert.deepEqual(opened, []);
+
+    version = 'v3.2.4';
+    response = 0;
+    await createUpdateManager(options).checkForUpdates();
+    assert.equal(promptCount, 2);
+    assert.deepEqual(opened, ['https://github.com/WLJSTeam/wljs-notebook/releases']);
+});
 
 test('error boxes with the same content are deduplicated across senders', async () => {
     let currentTime = 0;
