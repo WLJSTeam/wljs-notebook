@@ -2,8 +2,10 @@ BeginPackage["CoffeeLiqueur`Patches`NoWR`"]
 
 Begin["`Private`"]
 
+root = $InputFileName//DirectoryName;
+
 (* Credits to https://gist.github.com/trag1c/f74b2ab3589bc4ce5706f934616f6195 *)
-nouns = StringSplit[Import[FileNameJoin[{$InputFileName//DirectoryName, "Nouns.txt"}], "Text"], "\n"];
+nouns = StringSplit[Import[FileNameJoin[{root, "Nouns.txt"}], "Text"], "\n"];
 nouns = Select[nouns, StringMatchQ[WordCharacter..] ];
 
 
@@ -18,7 +20,7 @@ If[Internal`SymjaQ,
     ExampleData::subst = "Example data was missing, we replaced it with a similar one. Use ExampleData[key] to list all candidates";
 
 
-    exampleData := exampleData = ImportByteArray[Import[FileNameJoin[{$InputFileName//DirectoryName, "exampleData.txt"}], "String"]//Uncompress, "WXF"];
+    exampleData := exampleData = Import[FileNameJoin[{root, "exampleData.txt"}], "String"]//Uncompress;
 
     ExampleData[] := Keys[exampleData];
     ExampleData[key_String] := exampleData[key]//Keys;
