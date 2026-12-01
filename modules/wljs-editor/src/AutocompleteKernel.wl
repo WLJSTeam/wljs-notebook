@@ -64,13 +64,15 @@ getNames[pattern_] := Select[Names[pattern], FreeQ[Attributes[#], Temporary]&]
 
 contextAliases = {};
 
+ToFormattedString[expr_] := StringReplace[ToString[expr], "\n"->"<br/>"];
+
 BuildVocabular := With[{},
     BuildVocabular = Null;
  
     If[Internal`Kernel`Type =!= "LocalKernel", Echo["[wljs-editor/AutocompleteKernel] Error. Autocomplete package can only for on LocalKernel. MasterKernel is not allowed!"]; Return[$Failed]; ];
     
     (* Echo["Buildind vocabular for autocomplete..."]; *)
-    With[{r = Flatten[( ((*Echo[#]; *){#, ToString@Information[#, "Usage"]}) &/@ Names[#<>"*"] ) &/@ Complement[$ContextPath, blacklist], 1]},
+    With[{r = Flatten[( ((*Echo[#]; *){#, ToFormattedString@Information[#, "Usage"]}) &/@ Names[#<>"*"] ) &/@ Complement[$ContextPath, blacklist], 1]},
         definitions = Join[definitions, r] // DeleteDuplicates;
     ];
 
@@ -110,7 +112,7 @@ reBuildVocabulary := With[{},
                     If[Length[aliases] > 0,
                      Module[{old = definitions, spinner = EchoLabel["Spinner"][  "Rebuilding aliases"]},
 
-                            With[{r = Flatten[Function[f, {f, ToString@Information[f, "Usage"]}] /@ StringReplace[getNames[#<>"*"], $ContextAliases[#]->#] &/@ Take[$ContextAliases//Keys ,-1], 1]},
+                            With[{r = Flatten[Function[f, {f, ToFormattedString@Information[f, "Usage"]}] /@ StringReplace[getNames[#<>"*"], $ContextAliases[#]->#] &/@ Take[$ContextAliases//Keys ,-1], 1]},
                             definitions = Join[definitions, r] // DeleteDuplicates;
                         ];
 
@@ -125,7 +127,7 @@ reBuildVocabulary := With[{},
                     If[Length[contexts] > 0, 
                         Module[{old = definitions, spinner = EchoLabel["Spinner"]["Rebuilding vocabulary"]},
 
-                            With[{r = Flatten[( ((*Echo[#]; *){#, ToString@Information[#, "Usage"]}) &/@ getNames[#<>"*"] ) &/@ Complement[contexts, blacklist], 1]},
+                            With[{r = Flatten[( ((*Echo[#]; *){#, ToFormattedString@Information[#, "Usage"]}) &/@ getNames[#<>"*"] ) &/@ Complement[contexts, blacklist], 1]},
                                 definitions = Join[definitions, r] // DeleteDuplicates;
                             ];
 

@@ -44,13 +44,18 @@ EventHandler[AppExtensions`AppEvents// EventClone, {
     ]
 }];
 
-defaults = Map[Function[p,
-    If[KeyExistsQ[p, "info"], 
-        Join[p, <|"info"->StringReplace[p["info"], {"\n"->"<br/>", "\[InvisibleSpace]"->""}]|>]
+(* Filter symbols for older versions of WL or different backend *)
+
+toRemove = Complement[Select[defaults, Function[x, !TrueQ[x["preserve"]]]][[All, "label"]], Names["System`*"]];
+
+defaults = Map[Function[item,
+    If[MemberQ[toRemove, item["label"]],
+        Nothing
     ,
-        p
+        item
     ]
 ], defaults];
+
 
 EventHandler[AppExtensions`AppEvents// EventClone, {
     "Loader:NewNotebook" ->  (Once[ attachListeners[#] ] &),
