@@ -36,7 +36,7 @@ controls"|>, <|"label" -> "EditorView", "type" -> "keyword",
 string expression as in input cell", "preserve" -> True|>, 
  <|"label" -> "CellView", "type" -> "keyword", "info" -> "CellView[Cell[\"Hel\
 lo World\", \"Output\", \"markdown\"]] renders cell expression as markdown or \
-other subtype"|>, <|"label" -> "Locator", "type" -> "keyword", 
+other subtype", "preserve" -> True|>, <|"label" -> "Locator", "type" -> "keyword",
   "info" -> "Locator[] represents a locator graphics \
 primitive.<br/>Locator[{x,y}] sets the initial position to \
 {x,y}<br/>EventHandler[Locator[], {\"drag\"->handler}] attaches event handler \
@@ -55,8 +55,8 @@ type.<br/>Use Normal[g] to retrieve the data back from the GPU."|>,
   "info" -> "GPUArrayQ[g] gives True if g is a valid GPUArray object and \
 False otherwise."|>, <|"label" -> "CurrentNotebookImage", 
   "type" -> "keyword", "info" -> 
-   "CurrentNotebookImage[] rasterizes current notebook content into an image"\
-|>, <|"label" -> "Tooltip", "type" -> "keyword", 
+   "CurrentNotebookImage[] rasterizes current notebook content into an image", \
+  "preserve" -> True|>, <|"label" -> "Tooltip", "type" -> "keyword",
   "info" -> 
    "Tooltip[expr, label] display label when the mouse is moved over expr"|>, 
  <|"label" -> "PrintTemporary", "type" -> "keyword", 
@@ -90,10 +90,10 @@ CreateDocument or CellPrint"|>, <|"label" -> "TextCell", "type" -> "keyword",
 used in NotebookWrite, CreateDocument or CellPrint"|>, 
  <|"label" -> "NotebookDelete", "type" -> "keyword", 
   "info" -> "NotebookDelete[cellObj] deletes provided cell from the notebook \
-or closes a window."|>, <|"label" -> "NotebookRead", "type" -> "keyword", 
+or closes a window.", "preserve" -> True|>, <|"label" -> "NotebookRead", "type" -> "keyword",
   "info" -> "NotebookRead[notebook] reads the current focused cell in a \
 notebook.<br/>NotebookRead[cellObject] reads the current cellObject in a \
-notebook and returns Cell."|>, <|"label" -> "CreateWindow", 
+notebook and returns Cell.", "preserve" -> True|>, <|"label" -> "CreateWindow",
   "type" -> "keyword", "info" -> "CreateWindow[expr] creates a new window \
 displaying expr.<br/>CreateWindow[Cell[string, \"Output\", \"HTML\"]] creates \
 a new window displaying string as HTML output."|>, 
@@ -105,13 +105,14 @@ a new window displaying string as HTML output."|>,
 where to insert a cell, where pos can be \"After\" or \"On\" (rewrites the \
 content).<br/>For example \
 NotebookWrite[NotebookLocationSpecifier[NotebookFocusedCell[], \"After\"], \
-1+1]"|>, <|"label" -> "CellPrint", "type" -> "keyword", 
+1+1]", "preserve" -> True|>, <|"label" -> "CellPrint", "type" -> "keyword",
   "info" -> "CellPrint[expr] prints a cell with expr in a \
 StandardForm<br/>CellPrint[string] prints an output cell with a raw text \
 content<br/>CellPrint[TextCell[string]] prints a markdown \
 cell<br/>CellPrint[Cell[string, \"Output\", \"Markdown\"]] prints a markdown \
 cell<br/>CellPrint[string, \"Display\"->\"html\"] outputs a cell with HTML \
-content<br/>CellPrint[string, \"Display\"->\"latex\"] outputs a latex cell"|>\
+content<br/>CellPrint[string, \"Display\"->\"latex\"] outputs a latex cell", \
+  "preserve" -> True|>\
 , <|"label" -> "ToTabular", "type" -> "keyword", 
   "info" -> "ToTabular[data] converts data to a Tabular \
 object.<br/>ToTabular[data,form] converts from data with structure specified \
@@ -185,18 +186,19 @@ an empty notebook and populates with the content. <br/>Use the option \
 Visible->False to create the content and the notebook offscreen"|>, 
  <|"label" -> "NotebookOpen", "type" -> "keyword", 
   "info" -> "NotebookOpen[nb] opens programmatically notebook nb given by \
-RemoteNotebook object or a path"|>, <|"label" -> "NotebookWrite", 
+RemoteNotebook object or a path", "preserve" -> True|>, <|"label" -> "NotebookWrite",
   "type" -> "keyword", "info" -> "NotebookWrite[nb, expr] write expr as a \
-cell, or group of cells or as normal expression to the notebook nb"|>, 
+cell, or group of cells or as normal expression to the notebook nb", \
+  "preserve" -> True|>,
  <|"label" -> "NotebookClose", "type" -> "keyword", 
   "info" -> "NotebookClose[nb] closes opened notebook nb or window"|>, 
  <|"label" -> "NotebookSave", "type" -> "keyword", 
   "info" -> "NotebookSave[nb] or NotebookSave[nb, path] saves notebook nb to \
-a file given by path or using the existing temporal path"|>, 
+a file given by path or using the existing temporal path", "preserve" -> True|>,
  <|"label" -> "NotebookEvaluate", "type" -> "keyword", 
   "info" -> "NotebookEvaluate[nb] evaluates all cells of the \
 notebook.<br/>Not recommended to use, since it breaks the evaluation order. \
-Consider NotebookEvaluateAsync instead"|>, <|"label" -> "Animate", 
+Consider NotebookEvaluateAsync instead", "preserve" -> True|>, <|"label" -> "Animate",
   "type" -> "keyword", "info" -> "Animate[expr_, {t, tmin, tmax}] animates \
 expr starting from tmin to tmax with a default rate."|>, 
  <|"label" -> "EvaluationNotebook", "type" -> "keyword", 
@@ -249,7 +251,8 @@ buttons, and returns True if OK is clicked and False if Cancel is \
 clicked.<br/><br/>ChoiceDialog[<i>expr</i>,{<i>lbl</i><sub>1</sub>-&gt;<i>val\
 </i><sub>1</sub>,<i>lbl</i><sub>2</sub>-&gt;<i>val</i><sub>2</sub>,...}] \
 includes buttons with labels <i>lbl</i><sub><i>i</i></sub>, and returns the \
-corresponding <i>val</i><sub><i>i</i></sub> for the button clicked."|>, 
+corresponding <i>val</i><sub><i>i</i></sub> for the button clicked.", \
+  "preserve" -> True|>,
  <|"label" -> "TabView", "type" -> "keyword", "info" -> "TabView[{<i>lbl</i><\
 sub>1</sub>-&gt;<i>expr</i><sub>1</sub>, \
 <i>lbl</i><sub>2</sub>-&gt;<i>expr</i><sub>2</sub>, ...}] represents an \
@@ -293,7 +296,7 @@ with its <i>n</i><sup>th</sup> character dropped. \
   "info" -> "AnimatedImage[{<i>image</i><sub>1</sub>,<i>image</i><sub>2</sub>\
 ,...}] generates an animation whose frames are the successive \
 <i>image</i><sub><i>i</i></sub>. <br/><br/>AnimatedImage[<i>file</i>] \
-represents an animated image from <i>file</i>."|>, 
+represents an animated image from <i>file</i>.", "preserve" -> True|>,
  <|"label" -> "ByteCount", "type" -> "keyword", 
   "info" -> "ByteCount[<i>expr</i>] gives the number of bytes used internally \
 by the Wolfram System to store <i>expr</i>. "|>, 
@@ -1517,7 +1520,8 @@ n</i>}] computes the asymptotic approximation to order <i>n</i>. \
 <br/><br/>AsymptoticSolve[...,Reals] computes only solutions that are real \
 valued for real argument values."|>, <|"label" -> "Asynchronous", 
   "type" -> "keyword", "info" -> "Asynchronous is an option for WolframAlpha \
-or other functions that determines whether to use the asynchronous features"|>\
+or other functions that determines whether to use the asynchronous features", \
+  "preserve" -> True|>\
 , <|"label" -> "AsynchronousTaskObject", "type" -> "keyword", 
   "info" -> "AsynchronousTaskObject[\"<i>name</i>\",<i>id</i>,<i>sessionid</i\
 >] is an object that represents asynchronous evaluations from a particular \
@@ -3530,7 +3534,8 @@ cookies for all domains."|>, <|"label" -> "ClebschGordan",
   "info" -> "ClickToCopy[<i>expr</i>] represents a button that copies \
 <i>expr</i> whenever it is \
 clicked.<br/><br/>ClickToCopy[<i>label</i>,<i>expr</i>] displays with \
-<i>label</i> on the button."|>, <|"label" -> "CliffordAlgebra", 
+<i>label</i> on the button.", "preserve" -> True|>, \
+ <|"label" -> "CliffordAlgebra",
   "type" -> "keyword", "info" -> "CliffordAlgebra[{<i>pvars</i>,<i>nvars</i>,\
 <i>zvars</i>}] gives the Clifford algebra with generators <i>pvars</i>, \
 <i>nvars</i> and \
@@ -4713,7 +4718,8 @@ with kernel distribution <i>ker</i> and marginal distributions \
 copies the directory <i>dir</i><sub>1</sub> to <i>dir</i><sub>2</sub>. "|>, 
  <|"label" -> "CopyToClipboard", "type" -> "keyword", 
   "info" -> "CopyToClipboard[<i>expr</i>] replaces the contents of the \
-clipboard with <i>expr</i>."|>, <|"label" -> "CoreNilpotentDecomposition", 
+clipboard with <i>expr</i>.", "preserve" -> True|>, \
+ <|"label" -> "CoreNilpotentDecomposition",
   "type" -> "keyword", "info" -> "CoreNilpotentDecomposition[<i>m</i>] yields \
 the core-nilpotent decomposition of a square matrix \
 <i>m</i>.<br/><br/>CoreNilpotentDecomposition[<i>m</i>,<i>format</i>] returns \
@@ -5078,7 +5084,7 @@ date.<br/><br/>CurrentDate[] gives the instant corresponding to the current \
 date."|>, <|"label" -> "CurrentImage", "type" -> "keyword", 
   "info" -> "CurrentImage[] returns the current image captured from a \
 connected camera.<br/><br/>CurrentImage[<i>n</i>] returns <i>n</i> sequential \
-image frames as a list."|>, <|"label" -> "Curry", "type" -> "keyword", 
+image frames as a list.", "preserve" -> True|>, <|"label" -> "Curry", "type" -> "keyword",
   "info" -> "Curry[<i>f</i>,<i>n</i>] represents an operator form of the \
 function <i>f</i> of <i>n</i> arguments so that \
 Curry[<i>f</i>,<i>n</i>][<i>x</i><sub>1</sub>]...[<i>x</i><sub><i>n</i></sub>\
@@ -18737,7 +18743,8 @@ pastes <i>expr</i> at the current insertion point in the input notebook. \
 <br/><br/>Paste[<i>notebook</i>,<i>expr</i>] pastes <i>expr</i> to the \
 specified notebook.<br/><br/>Paste[] pastes the contents of the system \
 clipboard in the input notebook. <br/><br/>Paste[<i>notebook</i>,Automatic] \
-pastes the contents of the system clipboard to <i>notebook</i>."|>, 
+pastes the contents of the system clipboard to <i>notebook</i>.", \
+  "preserve" -> True|>,
  <|"label" -> "Path", "type" -> "keyword", "info" -> "Path is an option for \
 Get and related functions which gives a list of directories to search in \
 attempting to find an external file. "|>, <|"label" -> "PathGraph", 
