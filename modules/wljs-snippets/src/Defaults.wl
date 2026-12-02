@@ -64,7 +64,7 @@ EventHandler[SnippetsEvents, {
         notebook = (EventFire[assoc["Controls"], "NotebookQ", True] /. {{___, n_nb`NotebookObj, ___} :> n})}, {
         cell = notebook["FocusedCell"]
     },
-        If[MatchQ[cell, _cell`CellObj],
+        If[cell`ValidCellQ[cell],
             With[{group = If[cell`InputCellQ[cell],
                 cell`SelectCells[notebook["Cells"], Sequence[cell, ___?cell`OutputCellQ] ]
             ,

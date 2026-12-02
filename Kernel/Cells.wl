@@ -18,6 +18,7 @@ CellObj::usage = "CellObj[opts__] _CellObj creates a new cell"
 
 OutputCellQ::usage = "Apply on a CellObj to determine the type"
 InputCellQ::usage = "Apply on a CellObj to determine the type"
+ValidCellQ::usage = "Apply on a expr to check if this is a valid cell"
 
 HashMap;
 FindCell;
@@ -115,6 +116,8 @@ Options[Serialize] = {"MetaOnly" -> False}
 
 OutputCellQ[o_CellObj] := o["Type"] === "Output"
 InputCellQ[o_CellObj] := o["Type"] === "Input"
+ValidCellQ[o_CellObj] := StringQ[o["Data"]]
+ValidCellQ[_] := False
 
 SelectCells[list_List, pattern__] := With[{seq = SequencePosition[list, List[pattern] ] // Flatten},
     If[Length[seq] =!= 0,

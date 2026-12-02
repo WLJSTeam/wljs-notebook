@@ -413,7 +413,7 @@ apiCall[request_, "/api/notebook/cells/focused/"] := Module[{body = request["Bod
         {notebook = nb`HashMap[ fromAlias[body["Notebook"]] ]},
         If[!MatchQ[notebook, _nb`NotebookObj], Return[failure["Notebook is missing"], Module] ];
         With[{cell = notebook["FocusedCell"], ranges = notebook["FocusedCellSelection"]},
-            If[MatchQ[cell, _cell`CellObj], With[{data = cell["Data"]}, <|
+            If[cell`ValidCellQ[cell], With[{data = cell["Data"]}, <|
                 "Id"-> toAlias[cell["Hash"]],
                 "Type" -> cell["Type"],
                 "Display" -> cell["Display"],

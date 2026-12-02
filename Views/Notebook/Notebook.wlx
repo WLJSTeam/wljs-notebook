@@ -31,8 +31,21 @@ trashCell[notebook_, cell_] := Module[{},
     If[TrueQ[cell["Invisible"]], Return[Null, Module]];
     If[!TrueQ[StringLength[StringTrim[cell["Data"]]] > 0 ], Return[Null, Module]];
     If[!ListQ[notebook["TrashedCells"]], notebook["TrashedCells"] = {}];
-    notebook["TrashedCells"] = Take[Prepend[notebook["TrashedCells"], cell["Data"]], UpTo[5]];
+    notebook["TrashedCells"] = Take[Prepend[notebook["TrashedCells"], cell["Data"]], UpTo[7]];
 ];
+
+updateCellContent[notebook_, cell_, content_] := cell["Data"] = content;
+updateCellContent[notebook_, cell_?cell`InputCellQ, content_] := With[{trimmedLength = StringLength[StringTrim[content]]},
+    If[trimmedLength === 0,
+     If[StringLength[StringTrim[cell["Data"]]] > 0,
+        Echo["[Views/Notebook] Possible cell removal detected - keeping in TrashedCells"];
+        If[!ListQ[notebook["TrashedCells"]], notebook["TrashedCells"] = {}];
+        notebook["TrashedCells"] = Take[Prepend[notebook["TrashedCells"], cell["Data"]], UpTo[7]];
+     ];
+    ];
+    cell["Data"] = content;
+];
+
 
 untrashCell[notebook_, log_, modals_] := Module[{},
     If[!ListQ[notebook["TrashedCells"]] || Length[notebook["TrashedCells"]] == 0,
@@ -42,6 +55,7 @@ untrashCell[notebook_, log_, modals_] := Module[{},
 
         Then[promise, Function[result, 
           Echo[StringJoin["[Views/Notebook] Selected cell: ", ToString[result]]];
+
           Switch[result,
             _Integer, 
                 cell`CellObj[
@@ -49,7 +63,7 @@ untrashCell[notebook_, log_, modals_] := Module[{},
                     "Data" -> notebook["TrashedCells"][[result]],
                     "Display" -> "codemirror",
                     "Type" -> "Input",
-                    "After" -> If[MatchQ[notebook["FocusedCell"], _cell`CellObj], notebook["FocusedCell"], notebook["Cells"][[-1]]]
+                    "After" -> If[MatchQ[notebook["FocusedCell"], _cell`CellObj] && cell`ValidCellQ[notebook["FocusedCell"]], notebook["FocusedCell"], notebook["Cells"][[-1]]]
                 ];
                 notebook["TrashedCells"] = ReplacePart[notebook["TrashedCells"], result -> Nothing];
             ,
@@ -1174,7 +1188,7 @@ Component[OptionsPattern[]] := With[{
 
         "ToggleFocusedCell" -> Function[Null,
             With[{focused = notebook["FocusedCell"]},
-                If[MatchQ[focused, _cell`CellObj], WebUISubmit[UINotebook["ToggleCell", focused["Hash"]], $CurrentWebSocket] ];
+                If[cell`ValidCellQ[focused], WebUISubmit[UINotebook["ToggleCell", focused["Hash"]], $CurrentWebSocket] ];
             ]
         ],
 
@@ -1185,9 +1199,11 @@ Component[OptionsPattern[]] := With[{
         ],        
 
         "DeleteFocusedCell" -> Function[Null,
-            trashCell[notebook, notebook["FocusedCell"]];
-            notebook["FocusedCell"] // Delete;
-            If[notebook["Cells"] === {}, cell`CellObj["Notebook"->notebook, "Data"->""]];
+            If[cell`ValidCellQ[notebook["FocusedCell"]],
+                trashCell[notebook, notebook["FocusedCell"]];
+                notebook["FocusedCell"] // Delete;
+                If[notebook["Cells"] === {}, cell`CellObj["Notebook"->notebook, "Data"->""]];
+            ];
         ],
 
         "DeleteACell" -> Function[cell,
@@ -1401,7 +1417,7 @@ Component[OptionsPattern[]] := With[{
 
         "UpdateCell" -> Function[payload,
             With[{cell = cell`HashMap[payload[[1]] ], content = payload[[2]] },
-                cell["Data"] = Identity[content];
+                updateCellContent[notebook, cell, content];
                 If[cell["Type"] == "Output",
                     Echo["[Views/Notebook] Morphing the notebook cell into its target type."];
                     cell["Type"] = "Input";

@@ -67,6 +67,12 @@ ApplySync[f_, w_, {}] := Null;
 
 books = <||>;
 
+findValid[notebook_, focused_] := If[cell`ValidCellQ[focused],
+    focused
+,
+    notebook["Cells"][[-1]]
+]
+
 bookHandler[tag_String][assoc_] := With[{book = books[tag]},
   Echo["[wljs-snippets/Library] Book hander"];
   With[{result = EventFire[assoc["Controls"], "NotebookQ", True] /. {{___, n_nb`NotebookObj, ___} :> n} , controls = assoc["Controls"]},
@@ -80,7 +86,7 @@ bookHandler[tag_String][assoc_] := With[{book = books[tag]},
     ];
 
     With[{notebook = result, hash = Hash[book]},   
-         {notebookId = book["Notebook"]["Hash"], notebookContext = <|"Ref"->notebook["FocusedCell"]["Hash"], "Notebook" -> notebook["Hash"], "KernelWebSocket" -> notebook["KernelWebSocket"]|>}, 
+         {notebookId = book["Notebook"]["Hash"], notebookContext = <|"Ref"->findValid[notebook, notebook["FocusedCell"]]["Hash"], "Notebook" -> notebook["Hash"], "KernelWebSocket" -> notebook["KernelWebSocket"]|>}, 
           If[
               TrueQ[notebook["WebSocketQ"] ] && notebook["Evaluator"]["Kernel"]["State"] === "Initialized" && TrueQ[notebook["Evaluator"]["Kernel"]["ContainerReadyQ"] ]
           ,
