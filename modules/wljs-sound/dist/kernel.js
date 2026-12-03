@@ -74,7 +74,11 @@ class FUPCMPlayer {
     }
 
     getFormatedValue(data) {
-        const source = new this.typedArray(data.buffer);
+        const source = new this.typedArray(
+            data.buffer,
+            data.byteOffset,
+            data.byteLength / this.typedArray.BYTES_PER_ELEMENT
+        );
         const samples = new Float32Array(source.length);
         for (let i = 0; i < source.length; i++) samples[i] = source[i] / this.maxValue;
         return samples;
@@ -212,7 +216,6 @@ core.PCMPlayer = async (args, env) => {
 
   let encoding = rates[enc];
 
-
   if (opts.FlushingTime) opts.FlushingTime = opts.FlushingTime / 1000.0;
 
   let call;
@@ -256,9 +259,10 @@ core.PCMPlayer = async (args, env) => {
   if (!env.noAutoplay && opts.AutoPlay) { 
     willPlay = true;
     if (initial.length > 1) {
-        player.feed(new encoding.format(initial));
+        throw initial;
     } else {
         if (initial instanceof NumericArrayObject) {
+            
             player.feed(initial.buffer);
         } else {
             if (opts.Event) call(0);
@@ -310,7 +314,8 @@ V15M15 6V18M18 10V14M21 11V13" stroke="currentColor" stroke-width="1.5" stroke-l
         } else {
             realBuffer = new encoding.format(initial);
     }
- 
+
+    
 
     env.local.prevState = false;
 
@@ -499,7 +504,7 @@ V15M15 6V18M18 10V14M21 11V13" stroke="currentColor" stroke-width="1.5" stroke-l
 
 core.PCMPlayer.update = async (args, env) => {
   if (env.local.deadPlayer) return;
-  const data = await interpretate(args[0], {...env, context: fast});
+  let data = await interpretate(args[0], {...env, context: fast});
   env.local.state(true);
   if (data instanceof NumericArrayObject) {
     env.local.player.feed(data.buffer);

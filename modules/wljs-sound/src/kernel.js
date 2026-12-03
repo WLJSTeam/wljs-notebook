@@ -74,7 +74,11 @@ class FUPCMPlayer {
     }
 
     getFormatedValue(data) {
-        const source = new this.typedArray(data.buffer);
+        const source = new this.typedArray(
+            data.buffer,
+            data.byteOffset,
+            data.byteLength / this.typedArray.BYTES_PER_ELEMENT
+        );
         const samples = new Float32Array(source.length);
         for (let i = 0; i < source.length; i++) samples[i] = source[i] / this.maxValue;
         return samples;
