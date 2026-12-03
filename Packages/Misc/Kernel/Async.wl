@@ -26,6 +26,11 @@ Snooze = Function[Null, With[{p = Promise[]},
   p
 ]]
 
+(* change the default behaviour for SessionSubmit to have zero delay *)
+Unprotect[System`Dump`iSessionSubmit]
+System`Dump`iSessionSubmit[System`Dump`expr:Except[_ScheduledTask],System`Dump`opts:OptionsPattern[]]:=System`Dump`doSessionSubmit[ScheduledTask[System`Dump`expr,{0.0000000001, 1}],False,System`Dump`opts]
+Protect[System`Dump`iSessionSubmit]
+
 SetTimeout[expr_, timeout_] := SessionSubmit[ScheduledTask[expr, {Quantity[timeout/1000, "Seconds"]}] ]
 SetTimeout[expr_, timeout_Quantity] := SessionSubmit[ScheduledTask[expr, {timeout}] ]
 CancelTimeout[t_TaskObject] := TaskRemove[t]

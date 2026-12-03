@@ -104,5 +104,9 @@ PromiseQ[_] = False
 PromiseQ[_Promise] = True
 
 
+Reject[p_Promise, res_:True] := EventFire[p, Reject, res];
+(* since it is a system symbol *)
+Promise /: Resolve[p_Promise, res_:True] := EventFire[p, Resolve, res];
+
 End[]
 EndPackage[]
