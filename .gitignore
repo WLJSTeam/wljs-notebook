@@ -12,6 +12,7 @@ node_modules
 /.vscode/
 /.idea/
 .DS_Store
+window-overlay-state.json
 *.log
 *.tmp
 routes_cache.wl
