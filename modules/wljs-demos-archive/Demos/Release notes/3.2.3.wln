@@ -1,0 +1,409 @@
+%-------------------------------%Notebook%--------------------------------%
+ObjectFields:
+  - Objects
+  - Symbols
+%-------------------------------------------------------------------------%
+
+
+%---------------------------------%Cells%---------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+# Release Notes *3.2.3*
+<Now/>
+
+
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+# Release Notes *3.2.3*
+Sat 5 Dec 2026 00:46:51
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Smarter cell's removal
+We improved the way how you can undo the deletion any input cell. As you know we have a menu item *Trashed cells*
+
+
+![](/attachments/Screenshot-2026-12-05-at-12.52.26%E2%80%AFAM-54e.png)
+
+
+Starting from this version it also saves the content of cell, you deleted by selection and backspace - the usual way <kbd>Ctrl/Cmd-A</kbd> and then <kbd>Backspace</kbd> 2x. WLJS detect sudden full content replacement to nothing and assumes that you are about to delete this cell and saves it to *trashed cell* ahead.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Smarter cell's removal
+We improved the way how you can undo the deletion any input cell. As you know we have a menu item *Trashed cells*
+
+
+![](/attachments/Screenshot-2026-12-05-at-12.52.26%E2%80%AFAM-54e.png)
+
+
+Starting from this version it also saves the content of cell, you deleted by selection and backspace - the usual way <kbd >Ctrl/Cmd-A</kbd> and then <kbd >Backspace</kbd> 2x. WLJS detect sudden full content replacement to nothing and assumes that you are about to delete this cell and saves it to *trashed cell* ahead.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Important bug fixes
+- `Sound` or `Audio` no longer produces clicking noise on longer audio fragments
+- Lengthy presentation evaluation no longer fails with recursion limit exception
+- `ExampleData`, `WordData` gracefully fall back to local example data and word lists if the cache is empty and the internet connection is broken
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Important bug fixes
+- `Sound` or `Audio` no longer produces clicking noise on longer audio fragments
+- Lengthy presentation evaluation no longer fails with recursion limit exception
+- `ExampleData`, `WordData` gracefully fall back to local example data and word lists if the cache is empty and the internet connection is broken
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Improved GeometricTransformation
+We fixed many issues related to `GeometricTransformation` in the context of 2D graphics
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Improved GeometricTransformation
+We fixed many issues related to `GeometricTransformation` in the context of 2D graphics
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Graphics[{
+  LightGray, Rectangle[{1, 1}, {2, 2}],
+  Orange, GeometricTransformation[
+    Rectangle[{1, 1}, {2, 2}],
+    RotationTransform[Pi/3, {1, 1}]
+  ],
+  Black, PointSize[0.025], Point[{1, 1}]
+}, ImageSize->250, Axes -> True, PlotRange -> {{0, 3}, {0, 3}}]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(FrontEndRef["F7cc1b608-a970-4551-9669-8e0b3a5ab437"])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJmycnGyaZGVjoJlqaG+iamJoa6lqamVnqWqQaJBknmiYmmRibAwCQ+RVf"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Graphics[{
+  LightGray, Rectangle[],
+  Blue, GeometricTransformation[
+    Rectangle[],
+    {{{1, 0.6}, {0, 1}}, {1.5, 0}}
+  ]
+}, ImageSize->250, Axes -> True, PlotRange -> {{-0.5, 3.5}, {-0.5, 1.5}}]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(Graphics[{GrayLevel[0.85], Rectangle[{0, 0}], RGBColor[0, 0, 1], GeometricTransformation[Rectangle[{0, 0}], {{{1, 0.6}, {0, 1}}, {1.5, 0}}]}, ImageSize -> 250, Axes -> True, PlotRange -> {{-0.5, 3.5}, {-0.5, 1.5}}])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KWkgRjEHkHAvSizIyEwuhoiACJ/M4hKIak6IfKVPallqTpExGLy2R8gFpSaXJOal56SmMSFrzgTSDGAijRlmTZC7k3N+Tn4RQi4TZAxEozjIntT83NSSoszkkKLEvOK0/KLcxJLM/DxSLEMRx8cDWw31z2N7bOYxYphXxAAGP+zR7AoqzUkFu88zNzE9NTizKjXzF6YCEMOxIrUYzAgpKk3FYkBATn5JENCHqficDnXGg/1QBo8Dfvkf9gDQDmXE"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Graphics[
+  GeometricTransformation[
+    {Orange, EdgeForm[Black], Rectangle[]},
+    {
+      TranslationTransform[{0, 0}],
+      RotationTransform[Pi/4],
+      TranslationTransform[{2, 0}] . ScalingTransform[{0.5, 1.5}]
+    }
+  ],
+  Axes -> True,
+  ImageSize->250,
+  PlotRange -> {{-1, 3}, {-0.5, 2}}
+]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(FrontEndRef["F309abcbd-eeda-44f6-9b89-9c12245f59dd"])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJGxtYJiYlJ6XopqamJOqamKSZ6VomWVjqWiYbGhmZmKaZWqakAACsRBaH"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+It is also supported by JIT used in `Manipulate`
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+It is also supported by JIT used in `Manipulate`
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Manipulate[Graphics[{
+  Gray, Arrow[{{0, 0}, {1, 0}}],
+  Red, GeometricTransformation[
+    Arrow[{{0, 0}, {1, 0}}],
+    RotationTransform[n Degree]
+  ]
+}, Axes -> True, ImageSize->250, PlotRange -> 1.2], 
+{n,0,180,1}, ContinuousAction->True]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Improved API for Promise
+We added a shortcut as a property of `Promise` objects itself to resolve or reject it. Instead of
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Improved API for Promise
+We added a shortcut as a property of `Promise` objects itself to resolve or reject it. Instead of
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+p = Promise[];
+p~Then~Print;
+
+EventFire[p, Resolve, "Hey"];
+
+%-------------------------------------------------------------------------%
+Display: print
+Type: Output
+%-------------------------------------------------------------------------%
+"Hey"
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+You can write simply:
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+You can write simply:
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+p = Promise[];
+p~Then~Print;
+
+p["Resolve", "Hey"];
+
+%-------------------------------------------------------------------------%
+Display: print
+Type: Output
+%-------------------------------------------------------------------------%
+"Hey"
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## SessionSubmit API change and Snoose
+We replaced the default action of `SessionSubmit` of spawning a delayed task in the event loop of WL to an immediate insertion to end of the event loop 
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## SessionSubmit API change and Snoose
+We replaced the default action of `SessionSubmit` of spawning a delayed task in the event loop of WL to an immediate insertion to end of the event loop 
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Module[{time, passed=0},
+  time = AbsoluteTime[];
+  SessionSubmit[passed = Round[1000(AbsoluteTime[] - time)]];
+  (* jump here immediately passed=0 *)
+  Pause[0.25];
+  (* if the event loop que is small passed!=0 *)
+  passed
+]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+2
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Here `SessionSubmit` immediately returns the control, while the inner expression is pushed to the end of internal event loop of WL. Former definition would schedule the task that will fire in 1 second, which is misleading to a user.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Here `SessionSubmit` immediately returns the control, while the inner expression is pushed to the end of internal event loop of WL. Former definition would schedule the task that will fire in 1 second, which is misleading to a user.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Snoose
+Another utility function is `Snooze[]` that acts similar to `SessionSubmit` by placing a promise to the que
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Snoose
+Another utility function is `Snooze[]` that acts similar to `SessionSubmit` by placing a promise to the que
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Module[{passed=0, time = AbsoluteTime[]},
+  Snooze[]~Then~Function[Null, 
+    passed = Round[1000(AbsoluteTime[] - time)]
+  ];
+  (* jump here immediately passed=0*)
+  Pause[0.25];
+  (* if the event loop que is small passed!=0 *)
+  passed
+]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+1
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+You can also chain it up with `Await` as any `Promise` object or `EventObject`. Here is an example without it
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+You can also chain it up with `Await` as any `Promise` object or `EventObject`. Here is an example without it
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Module[{time = 0}, TableAsync[
+  time = AbsoluteTime[];
+  Round[1000(AbsoluteTime[] - time)],
+{i, 100}]] // WaitAll 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+And with it (each new iteration is placed to an event loop)
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+And with it (each new iteration is placed to an event loop)
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Module[{time = 0}, TableAsync[
+  time = AbsoluteTime[];
+  Snooze[] // Await;
+  Round[1000(AbsoluteTime[] - time)],
+{i, 100}]] // WaitAll 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+{1,1,1,1,1,1,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Since the event loop is usually not busy, the delay sometimes is negligible. 
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Since the event loop is usually not busy, the delay sometimes is negligible. 
+
+%------------------------------%EndOfCells%-------------------------------%
+
+
+
+%--------------------------------%Objects%--------------------------------%
+Key: F309abcbd-eeda-44f6-9b89-9c12245f59dd
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[Graphics[GeometricTransformation[{RGBColor[1, 0.5, 0], EdgeForm[GrayLevel[0]], Rectangle[{0, 0}]}, {TransformationFunction[{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}], TransformationFunction[{{1/Sqrt[2], -(1/Sqrt[2]), 0}, {1/Sqrt[2], 1/Sqrt[2], 0}, {0, 0, 1}}], TransformationFunction[{{0.5, 0., 2.}, {0., 1.5, 0.}, {0., 0., 1.}}]}], Axes -> True, ImageSize -> 250, PlotRange -> {{-1, 3}, {-0.5, 2}}]]|>
+
+%-------------------------------------------------------------------------%
+Key: F7cc1b608-a970-4551-9669-8e0b3a5ab437
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[Graphics[{GrayLevel[0.85], Rectangle[{1, 1}, {2, 2}], RGBColor[1, 0.5, 0], GeometricTransformation[Rectangle[{1, 1}, {2, 2}], {{{1/2, -1/2*Sqrt[3]}, {Sqrt[3]/2, 1/2}}, {(1 + Sqrt[3])/2, (1 - Sqrt[3])/2}}], GrayLevel[0], PointSize[0.025], Point[{1, 1}]}, ImageSize -> 250, Axes -> True, PlotRange -> {{0, 3}, {0, 3}}]]|>
+
+%-------------------------------------------------------------------------%
+Key: 96
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[EditorView["0[0]", "ReadOnly" -> True, "Selectable" -> False]]|>
+
+%-----------------------------%EndOfObjects%------------------------------%
+
+
+
+%--------------------------------%Symbols%--------------------------------%
+%-----------------------------%EndOfSymbols%------------------------------%
+
+
+
+
+
+%-----------------------------%EndOfNotebook%-----------------------------%
