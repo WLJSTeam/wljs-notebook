@@ -7947,7 +7947,11 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
   g2d.StrokeForm = () => {};
   g2d.FontOpacity = () => {};
 
-  // GraphicsBox sends TransformationFunction as {matrix, translation}.
+  // The interpreter strips the head; evaluate the sole argument into numeric data.
+  g2d.TransformationFunction = (args, env) => interpretate(args[0], env);
+  g2d.TransformationFunction.update = g2d.TransformationFunction;
+
+  // GraphicsBox usually sends TransformationFunction as {matrix, translation}.
   const geometricTransformations = (data, initialShape) => {
     const normal = (value) => {
       if (NumericArrayObject.Q(value)) value = value.normal();

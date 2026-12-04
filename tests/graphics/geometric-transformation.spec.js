@@ -261,3 +261,45 @@ test('interpreter lifecycle updates symbolic anchors and destroys virtual primit
   expect(result.destroyed).toBe(1);
   expect(result.remaining).toBe(0);
 });
+
+test('TransformationFunction interprets matrices in a transform list and supports updates', async ({page}) => {
+  await page.addScriptTag({content: readFileSync(path.resolve('Packages/WLJS/dist/interpreter.js'), 'utf8')});
+  await page.addScriptTag({content: readFileSync(path.resolve('Packages/WLJS/src/core.js'), 'utf8')});
+  const result = await page.evaluate(async transforms => {
+    const {d3, makeEnv, point, groups} = fixture;
+    const g2d = {};
+    new Function('g2d', 'd3', 'NumericArrayObject', 'interpretate', transforms)(g2d, d3, window.NumericArrayObject, window.interpretate);
+    g2d.TestShape = async (args, env) => {
+      env.svg.append('path').attr('d', `M${env.xAxis(0)},${env.yAxis(0)} L${env.xAxis(1)},${env.yAxis(0)}`);
+    };
+    const list = value => Array.isArray(value) ? ['List', ...value.map(list)] : value;
+    const wrap = matrix => ['TransformationFunction', list(matrix)];
+    const c = Math.SQRT1_2;
+    const data = ['List',
+      list([[[1, 0], [0, 1]], [0, 0]]),
+      wrap([[c, -c, 0], [c, c, 0], [0, 0, 1]]),
+      wrap([[.5, 0, 2], [0, 1.5, 0], [0, 0, 1]])
+    ];
+    const env = {...makeEnv(), context: [g2d, core]};
+    await interpretate(['GeometricTransformation', ['TestShape'], data], env);
+    const root = Object.values(env.global.stack)[0];
+    const originals = groups(root.env);
+    const initial = originals.map(group => point(group, root.env, 1, 1));
+    data[3] = wrap([[2, 0, 3], [0, .5, 1], [0, 0, 1]]);
+    await root.update();
+    const updated = point(groups(root.env)[2], root.env, 1, 1);
+    // A packed homogeneous matrix must work through the same wrapper and update path.
+    data[3] = ['TransformationFunction', new window.NumericArrayObject(new Float64Array([1, 0, 4, 0, 1, 2, 0, 0, 1]), [3, 3])];
+    await root.update();
+    const packed = point(groups(root.env)[2], root.env, 1, 1);
+    const sameNodes = groups(root.env).every((group, i) => group === originals[i]);
+    root.dispose();
+    return {initial, updated, packed, sameNodes};
+  }, transforms);
+  closePoint(result.initial[0], [1, 1]);
+  closePoint(result.initial[1], [0, Math.SQRT2]);
+  closePoint(result.initial[2], [2.5, 1.5]);
+  closePoint(result.updated, [5, 1.5]);
+  closePoint(result.packed, [5, 3]);
+  expect(result.sameNodes).toBe(true);
+});
