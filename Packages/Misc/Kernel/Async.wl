@@ -22,13 +22,13 @@ MicrotaskSubmit::usage = "MicrotaskSubmit[expr_] submit held expression to a mic
 Begin["`Private`"]; 
 
 Snooze = Function[Null, With[{p = Promise[]},
-  SessionSubmit[ScheduledTask[EventFire[p, Resolve, True], {0.0000000001, 1}]];
+  SessionSubmit[ScheduledTask[EventFire[p, Resolve, True], {0.001, 1}]];
   p
 ]]
 
-(* change the default behaviour for SessionSubmit to have zero delay *)
+(* change the default behaviour for SessionSubmit to have 1 ms delay *)
 Unprotect[System`Dump`iSessionSubmit]
-System`Dump`iSessionSubmit[System`Dump`expr:Except[_ScheduledTask],System`Dump`opts:OptionsPattern[]]:=System`Dump`doSessionSubmit[ScheduledTask[System`Dump`expr,{0.0000000001, 1}],False,System`Dump`opts]
+System`Dump`iSessionSubmit[System`Dump`expr:Except[_ScheduledTask],System`Dump`opts:OptionsPattern[]]:=System`Dump`doSessionSubmit[ScheduledTask[System`Dump`expr,{0.001, 1}],False,System`Dump`opts]
 Protect[System`Dump`iSessionSubmit]
 
 SetTimeout[expr_, timeout_] := SessionSubmit[ScheduledTask[expr, {Quantity[timeout/1000, "Seconds"]}] ]

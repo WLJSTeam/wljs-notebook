@@ -245,19 +245,20 @@ We replaced the default action of `SessionSubmit` of spawning a delayed task in 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-Module[{time, passed=0},
+Module[{time, passedAfter=0, passedBefore=0},
   time = AbsoluteTime[];
-  SessionSubmit[passed = Round[1000(AbsoluteTime[] - time)]];
+  SessionSubmit[passedAfter = Round[1000(AbsoluteTime[] - time)]];
   (* jump here immediately passed=0 *)
+  passedBefore = passedAfter;
   Pause[0.25];
   (* if the event loop que is small passed!=0 *)
-  passed
+  {passedBefore, passedAfter}
 ]
 
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-2
+{0,3}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -292,20 +293,22 @@ Another utility function is `Snooze[]` that acts similar to `SessionSubmit` by p
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-Module[{passed=0, time = AbsoluteTime[]},
+Module[{time, passedAfter=0, passedBefore=0},
+  time = AbsoluteTime[];
   Snooze[]~Then~Function[Null, 
-    passed = Round[1000(AbsoluteTime[] - time)]
+    passedAfter = Round[1000(AbsoluteTime[] - time)]
   ];
-  (* jump here immediately passed=0*)
+  (* jump here immediately passed=0 *)
+  passedBefore = passedAfter;
   Pause[0.25];
   (* if the event loop que is small passed!=0 *)
-  passed
+  {passedBefore, passedAfter}
 ]
 
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-1
+{0,3}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -360,7 +363,7 @@ Module[{time = 0}, TableAsync[
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-{1,1,1,1,1,1,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0}
+{3,3,3,4,2,3,3,3,3,4,3,3,3,3,3,3,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,3,3,3,3,4,3,3,3,3,4,2,3,4,4,3,3,3,3,3,3,3,3,3,4,3,3,3,4,4,3,3,4,4,3,3,4,4,4,3,4,4,4}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -388,7 +391,7 @@ Key: F309abcbd-eeda-44f6-9b89-9c12245f59dd
 %-------------------------------------------------------------------------%
 Key: F7cc1b608-a970-4551-9669-8e0b3a5ab437
 %-------------------------------------------------------------------------%
-<|"Public" -> Hold[Graphics[{GrayLevel[0.85], Rectangle[{1, 1}, {2, 2}], RGBColor[1, 0.5, 0], GeometricTransformation[Rectangle[{1, 1}, {2, 2}], {{{1/2, -1/2*Sqrt[3]}, {Sqrt[3]/2, 1/2}}, {(1 + Sqrt[3])/2, (1 - Sqrt[3])/2}}], GrayLevel[0], PointSize[0.025], Point[{1, 1}]}, ImageSize -> 250, Axes -> True, PlotRange -> {{0, 3}, {0, 3}}]]|>
+<|"Public" -> Hold[Graphics[{GrayLevel[0.85], Rectangle[{1, 1}, {2, 2}], RGBColor[1, 0.5, 0], GeometricTransformation[Rectangle[{1, 1}, {2, 2}], {{{1/2, (-2^(-1))*Sqrt[3]}, {Sqrt[3]/2, 1/2}}, {(1 + Sqrt[3])/2, (1 - Sqrt[3])/2}}], GrayLevel[0], PointSize[0.025], Point[{1, 1}]}, ImageSize -> 250, Axes -> True, PlotRange -> {{0, 3}, {0, 3}}]]|>
 
 %-------------------------------------------------------------------------%
 Key: 96
