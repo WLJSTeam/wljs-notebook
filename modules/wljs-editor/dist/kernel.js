@@ -32603,7 +32603,7 @@ Mma.Expression = function (head, parts) {
 // Get the little-endian 32-bit integer value at offset.
 Mma.Decode.Int32 = function (bits, offset) {
     try {
-        var dataview = new DataView(bits.buffer);
+        var dataview = new DataView(bits.buffer, bits.byteOffset, bits.byteLength);
         return dataview.getInt32(offset, true);
     } catch (e) {
         return 0;
@@ -32613,7 +32613,7 @@ Mma.Decode.Int32 = function (bits, offset) {
 // Get the little-endian IEEE 754 binary64 float at the offset.
 Mma.Decode.Float64 = function (bits, offset) {
     try {
-        var dataview = new DataView(bits.buffer);
+        var dataview = new DataView(bits.buffer, bits.byteOffset, bits.byteLength);
         return dataview.getFloat64(offset, true);
     } catch (e) {
         return 0;

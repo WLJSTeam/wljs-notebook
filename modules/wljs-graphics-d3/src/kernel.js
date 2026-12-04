@@ -9243,7 +9243,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveRGBReal(src, dest, size) {
     var i, j = 0;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         destW[i] = alpha + ((src[j++] * 255) >>> 0) + (((src[j++] * 255) >>> 0) << 8) + (((src[j++] * 255) >>> 0) << 16);
@@ -9252,7 +9252,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveRGBReal2(src, dest, size) {
     var i, j = 0;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         destW[i] = alpha + ((src[j++] * 255) >>> 0) + (((src[j++] * 255) >>> 0) << 8);
@@ -9260,7 +9260,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
   }  
 
   function moveRGBRealTransposed(src, dest, size) {
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;
 
     const offsetG = size;       // Green starts after Red
@@ -9277,7 +9277,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveGrayReal(src, dest, size) {
     var i;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         const g = (src[i]*255) >>> 0;
@@ -9287,7 +9287,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveRGB(src, dest, size) {
     var i, j = 0;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         destW[i] = alpha + src[j++] + (src[j++] << 8) + (src[j++] << 16);
@@ -9295,7 +9295,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
   }
 
   function moveRGBTransposed(src, dest, size) {
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;
   
     const offsetG = size;       // Green starts after Red
@@ -9311,7 +9311,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
   }
 
   function moveRGBATransposed(src, dest, size) {
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
   
     const offsetG = size;        // Green starts after Red
     const offsetB = size * 2;    // Blue starts after Green
@@ -9329,7 +9329,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveRGB2(src, dest, size) {
     var i, j = 0;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         destW[i] = alpha + src[j++] + (src[j++] << 8);
@@ -9338,7 +9338,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveGray(src, dest, size) {
     var i;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         const g = src[i];
@@ -9348,7 +9348,7 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   function moveGrayBits(src, dest, size) {
     var i;
-    const destW = new Uint32Array(dest.buffer);
+    const destW = new Uint32Array(dest.buffer, dest.byteOffset, size);
     const alpha = 0xFF000000;  // alpha is the high byte. Bits 24-31
     for (i = 0; i < size; i++) {
         const g = src[i] << 8;
