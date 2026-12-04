@@ -20481,7 +20481,7 @@ a negative unit step \
 1-<i>p</i>.<br/><br/>RandomWalkProcess[<i>p</i>,<i>q</i>] represents a random \
 walk with the probability of a positive unit step <i>p</i>, the probability \
 of a negative unit step <i>q</i>, and the probability of a zero step \
-1-<i>p</i>-<i>q</i>."|>, <|"label" -> "RandomWord", "type" -> "keyword", 
+1-<i>p</i>-<i>q</i>."|>, <|"label" -> "RandomWord", "type" -> "keyword", "preserve"->True,
   "info" -> "RandomWord[] gives a pseudorandom commonly used \
 word.<br/><br/>RandomWord[<i>n</i>] gives a list of <i>n</i> pseudorandom \
 words.<br/><br/>RandomWord[<i>type</i>] gives a pseudorandom word of the \

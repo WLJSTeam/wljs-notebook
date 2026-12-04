@@ -11,8 +11,36 @@ nouns = Select[nouns, StringMatchQ[WordCharacter..] ];
 
 Internal`NoWR`RandomWord[] := RandomChoice @ nouns;
 Internal`NoWR`RandomWord[n_Integer] := RandomChoice[nouns, n];
+Internal`NoWR`RandomWord[_, n_Integer] := RandomChoice[nouns, n];
 
-If[Internal`SymjaQ,
+endpointOKQ[url_String, timeout_: 2] :=
+  TrueQ[$AllowInternet] &&
+   Quiet[Check[
+     With[{code = URLRead[
+         HTTPRequest[url, <|"Method" -> "HEAD"|>],
+         "StatusCode",
+         TimeConstraint -> timeout,
+         Interactive -> False
+       ]},
+       IntegerQ[code] && 200 <= code < 300
+     ],
+     False
+   ]];
+
+$noWRServicesQ = !If[!endpointOKQ["https://pacletserver.wolfram.com"],
+ Block[{$AllowInternet = False},
+  ExampleData[{"TestImage", "Lena"}] // ImageQ 
+ ] // Quiet
+,
+ True 
+];
+
+If[Internal`SymjaQ || $noWRServicesQ,
+    Unprotect[RandomWord];
+    ClearAll[RandomWord];
+    
+    RandomWord = Internal`NoWR`RandomWord;
+    
     Unprotect[ExampleData];
     ClearAll[ExampleData];
 
@@ -34,6 +62,7 @@ If[Internal`SymjaQ,
         ]
     ];
 ];
+
 
 End[]
 
