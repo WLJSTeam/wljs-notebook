@@ -478,7 +478,10 @@ const windows = {
                 //special cases - open window if not shown
                 if (type === 'newnotebook' || type === 'settings' || type === 'newshortnote') {
                     create_window({url: server.url.default(), focus: true}, (window) => {
-                        window.webContents.send('call', type);
+                        // The callback runs before loadURL; wait for the page's IPC listeners.
+                        window.webContents.once('did-finish-load', () => {
+                            window.webContents.send(type, args);
+                        });
                     });
                     return;
                 }
