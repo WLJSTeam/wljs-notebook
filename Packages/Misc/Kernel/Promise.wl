@@ -1,9 +1,9 @@
 BeginPackage["CoffeeLiqueur`Misc`Events`Promise`", {"CoffeeLiqueur`Misc`Events`"}]; 
 
-Promise::usage = "Promise[] create promise. Use p = Promise[] with EventFire[p, Resolve, data] or EventFire[p, Reject, data]"
+Promise::usage = "Promise[] create promise. Use p = Promise[] with p[\"Resolve\", result] or p[\"Reject\", result]"
 PromiseQ::usage = "PromiseQ[expr] check if expression is a promise"
 
-Reject::usage = "Reject a symbol, that represents promise rejection"
+Reject;
 Resolve;
 
 Then::usage = "Then[_Promise | expr, resolve] or  Then[_Promise | expr, resolve, reject] assigns resolve and reject handler functions to expr or Promise"
@@ -39,6 +39,11 @@ Promise[] := With[{uid = CreateUUID[]},
 
     Promise[uid] 
 ] 
+
+Promise[uid_]["Resolve", data_:True] := EventFire[Promise[uid], Resolve, data];
+
+Promise[uid_]["Reject", data_:True] := EventFire[Promise[uid], Reject, data];
+
 Promise /: EventHandler[Promise[uid_], any_ ] := EventHandler[uid, any]
 
 Promise /: EventFire[Promise[uid_], Resolve, data_] := With[{},
@@ -102,11 +107,6 @@ Then[list_List, resolve_, reject_] := Module[{results = ConstantArray[Null, Leng
 
 PromiseQ[_] = False
 PromiseQ[_Promise] = True
-
-
-Reject[p_Promise, res_:True] := EventFire[p, Reject, res];
-(* since it is a system symbol *)
-Promise /: Resolve[p_Promise, res_:True] := EventFire[p, Resolve, res];
 
 End[]
 EndPackage[]
