@@ -7947,66 +7947,113 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
   g2d.StrokeForm = () => {};
   g2d.FontOpacity = () => {};
 
-  g2d.GeometricTransformation = async (args, env) => {
-    let matrix = await interpretate(args[1], env);
-    if (NumericArrayObject.Q(matrix)) matrix = matrix.normal();
-    
-    const group = env.svg.append("g");
+  // GraphicsBox sends TransformationFunction as {matrix, translation}.
+  const geometricTransformations = (data, initialShape) => {
+    const normal = (value) => {
+      if (NumericArrayObject.Q(value)) value = value.normal();
+      return Array.isArray(value) ? value.map(normal) : value;
+    };
+    const vectorQ = (value, size) => Array.isArray(value) && value.length === size && value.every(Number.isFinite);
+    const matrixQ = (value, size) => Array.isArray(value) && value.length === size && value.every(row => vectorQ(row, size));
+    const alignmentQ = (value) => typeof value === 'string'
+      ? ['Center', 'Left', 'Right', 'Top', 'Bottom'].includes(value)
+      : Array.isArray(value) && value.length === 2 && value.every(item => typeof item === 'string' && alignmentQ(item));
 
-   // if (arrdims(pos) > 1) throw 'List arguments for Translate is not supported for now!';
-    
-    env.local.group = group;
-
-    const xAxis = env.xAxis;
-    const yAxis = env.yAxis;  
-
-    if (matrix.length > 3) {
-      //could be translation?
-
-      for (let m of matrix) {
-        if (!Array.isArray(m)) continue;
-
-        const g = group.append("g");
-        m = m[0];
-
-
-          if (typeof m[0] != 'number') continue;
-          if (typeof m[1] != 'number') continue;
-
-          m = [xAxis(m[0])- xAxis(0), yAxis(m[1])- yAxis(0)];
-
-          g.attr("transform", `translate(${m.join(',')})`); 
-
-        await interpretate(args[0], {...env, svg: g});
+    const decode = (value) => {
+      if (matrixQ(value, 2)) return [{matrix: value, offset: [0, 0]}];
+      if (Array.isArray(value) && value.length === 2 && matrixQ(value[0], 2)) {
+        if (vectorQ(value[1], 2)) return [{matrix: value[0], offset: value[1]}];
+        if (alignmentQ(value[1])) return [{matrix: value[0], alignment: value[1]}];
       }
-
-      return group;
-
-    } else {
-
-      await interpretate(args[0], {...env, svg: group});
-
-
-      console.warn(matrix);
-
-      if (matrix.length == 2 ) {
-
-        matrix[0][0][1] = -matrix[0][0][1];
-        matrix[0][1][0] = -matrix[0][1][0];
-
-        matrix[0] = matrix[0].flat(Infinity);
-        matrix[1] = [xAxis(matrix[1][0])- xAxis(0), yAxis(matrix[1][1])- yAxis(0)];
-        return group.attr("transform", `matrix(${matrix[0].join(',')},${matrix[1].join(',')})`); 
-      } else {
-        matrix[0][1] = -matrix[0][1];
-        matrix[1][0] = -matrix[1][0];
-
-        matrix = matrix.flat(Infinity);
-        return group.attr("transform", `matrix(${matrix.join(',')})`); 
+      if (matrixQ(value, 3)) {
+        if (value[2][0] !== 0 || value[2][1] !== 0 || value[2][2] === 0) {
+          throw new Error('GeometricTransformation: projective matrices are not supported in SVG');
+        }
+        const w = value[2][2];
+        return [{matrix: value.slice(0, 2).map(row => row.slice(0, 2).map(x => x / w)), offset: [value[0][2] / w, value[1][2] / w]}];
       }
+      if (vectorQ(value, 2)) return [{matrix: [[1, 0], [0, 1]], offset: value}];
+      if (Array.isArray(value)) return value.flatMap(decode);
+      throw new Error('GeometricTransformation: expected a 2D matrix, affine transform or list of transforms');
+    };
 
-      //return group//.attr("transform", `translate(${xAxis(-matrix[1][0]) - 0*xAxis(0)}, ${yAxis(-matrix[1][1]) - 0*yAxis(0)})`);
+    data = normal(data);
+    // Compare the input structure before decoding, which flattens transform lists.
+    // NumericArray and ordinary arrays with the same dimensions are equivalent.
+    const shapeOf = value => Array.isArray(value) ? value.map(shapeOf) : typeof value;
+    const shape = JSON.stringify(shapeOf(data));
+    if (initialShape !== undefined && shape !== initialShape) {
+      throw new Error('GeometricTransformation.update: matrix shape and number of transforms must match the initial value');
     }
+    return {transformations: decode(data), shape};
+  };
+
+  const geometricTransformationMatrix = (transformation, group, env) => {
+    const {matrix, offset, alignment} = transformation;
+    const x0 = env.xAxis(0), y0 = env.yAxis(0);
+    const sx = env.xAxis(1) - x0, sy = env.yAxis(1) - y0;
+
+    // Conjugate the world transform by the plot-to-SVG mapping: S M S^-1.
+    // SVG uses column order (a,b,c,d), and sy includes the inverted y axis.
+    const a = matrix[0][0], b = matrix[1][0] * sy / sx;
+    const c = matrix[0][1] * sx / sy, d = matrix[1][1];
+    let x = x0, y = y0;
+    if (alignment) {
+      const box = group.node().getBBox();
+      const anchors = Array.isArray(alignment) ? alignment : [alignment];
+      x = box.x + box.width * (anchors.includes('Left') ? 0 : anchors.includes('Right') ? 1 : 0.5);
+      y = box.y + box.height * (anchors.includes('Top') ? 0 : anchors.includes('Bottom') ? 1 : 0.5);
+    }
+    const e = x - a * x - c * y + (offset ? sx * offset[0] : 0);
+    const f = y - b * x - d * y + (offset ? sy * offset[1] : 0);
+    return `matrix(${[a, b, c, d, e, f].join(',')})`;
+  };
+
+  const removeGeometricTransformation = (entry) => {
+    Object.values(entry.stack).forEach(object => object.dispose());
+    entry.group.remove();
+  };
+
+  const renderGeometricTransformations = async (args, env, transformations) => {
+    for (const transformation of transformations) {
+      const entry = {group: env.local.group.append('g'), stack: {}};
+      env.local.transformations.push(entry);
+      await interpretate(args[0], {
+        ...env, svg: entry.group, local: {}, method: undefined,
+        global: {...env.global, stack: entry.stack}
+      });
+      entry.transform = geometricTransformationMatrix(transformation, entry.group, env);
+      entry.group.attr('transform', entry.transform);
+    }
+    return env.local.group;
+  };
+
+  g2d.GeometricTransformation = async (args, env) => {
+    const {transformations, shape} = geometricTransformations(await interpretate(args[1], env));
+    env.local.transformationShape = shape;
+    env.local.group = env.svg.append('g');
+    env.local.transformations = [];
+    return renderGeometricTransformations(args, env, transformations);
+  };
+
+  g2d.GeometricTransformation.update = async (args, env) => {
+    const {transformations} = geometricTransformations(await interpretate(args[1], env), env.local.transformationShape);
+    const entries = env.local.transformations;
+    const matrices = transformations.map((transformation, i) => geometricTransformationMatrix(transformation, entries[i].group, env));
+    entries.forEach((entry, i) => {
+      const interpolate = d3.interpolateString(entry.transform, matrices[i]);
+      entry.group.maybeTransitionTween(env.transitionType, env.transitionDuration, 'transform', () => interpolate);
+      entry.transform = matrices[i];
+    });
+    return env.local.group;
+  };
+
+  g2d.GeometricTransformation.virtual = true;
+
+  g2d.GeometricTransformation.destroy = (args, env) => {
+    env.local.transformations.forEach(removeGeometricTransformation);
+    env.local.transformations = [];
+    env.local.group.remove();
   };
 
   g2d.Translate = async (args, env) => {
