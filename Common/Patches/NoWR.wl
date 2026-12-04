@@ -35,7 +35,9 @@ $noWRServicesQ = !If[!endpointOKQ["https://pacletserver.wolfram.com"],
  True 
 ];
 
-If[Internal`SymjaQ || $noWRServicesQ,
+If[(Internal`SymjaQ || $noWRServicesQ) && $ParentLink =!= Null,
+    LinkWrite[$ParentLink, MessagePacket["Silent", "WR services are not available. Replacing RandomWord and ExampleData APIs with local fallbacks"]];
+    
     Unprotect[RandomWord];
     ClearAll[RandomWord];
     
