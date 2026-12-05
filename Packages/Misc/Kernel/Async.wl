@@ -26,7 +26,7 @@ Snooze = Function[Null, With[{p = Promise[]},
   p
 ]]
 
-(* change the default behaviour for SessionSubmit to have 1 ms delay *)
+(* change the default behaviour for SessionSubmit to have 1 ms delay, otherwise event loop will fire too early *)
 Unprotect[System`Dump`iSessionSubmit]
 System`Dump`iSessionSubmit[System`Dump`expr:Except[_ScheduledTask],System`Dump`opts:OptionsPattern[]]:=System`Dump`doSessionSubmit[ScheduledTask[System`Dump`expr,{0.001, 1}],False,System`Dump`opts]
 Protect[System`Dump`iSessionSubmit]

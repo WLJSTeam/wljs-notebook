@@ -280,7 +280,7 @@ requestKernel[notebook_, kernels_, modals_, client_, Success_] := With[{},
                     EventFire[notebook, "AquairedKernel", True];
                     Success[Null];
                 ,
-                    WebUISubmit[Alert["Initialization is not complete"], client];
+                    WebUISubmit[Alert["Initialization is not complete. Please try again a bit later"], client];
                 ];
              ];
             ,
@@ -1150,7 +1150,7 @@ Component[OptionsPattern[]] := With[{
                         ] ];
                     ,
                         Echo[kernel, "[Views/Notebook] kernel: "];
-                        WebUISubmit[Alert["Initialization is not complete"], cli];
+                        WebUISubmit[Alert["Initialization is not complete. Please try again a bit later"], cli];
                     ];
 
                 ,

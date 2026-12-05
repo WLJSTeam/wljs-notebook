@@ -61,13 +61,18 @@ initializeKernel[parameters_][kernel_] := With[{
   kernel["WebSocket"] = wsPort;
 
   kernel["Container"] = StandardEvaluator`Container[kernel](*`*);
-  kernel["ContainerReadyQ"] = True;
-
   kernel["State"] = "Initialized";
 
-  With[{s = spinner["Promise"] // First},
+  With[{s = spinner["Promise"] // First, confirm = Promise[]},
     GenericKernel`Send[kernel,  EventFire[Internal`Kernel`RemoteEvent[ hash ], "State", "Initialized" ]; ];
-    GenericKernel`Send[kernel,  EventFire[Internal`Kernel`RemoteEvent[ s ], Resolve, True ]; ];
+    GenericKernel`Send[kernel,  
+        EventFire[Internal`Kernel`RemoteEvent[ s ], Resolve, True ]; 
+        EventFire[Internal`Kernel`RemoteEvent[ confirm ], Resolve, True ];
+    ];
+    
+    Then[confirm, Function[Null,
+        kernel["ContainerReadyQ"] = True;
+    ]];
   ];
 ]
 
