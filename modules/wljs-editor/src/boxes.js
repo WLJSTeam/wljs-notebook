@@ -1000,6 +1000,11 @@
     boxes.StyleDecorator(args, {...env, element: el});    
   }
 
+  boxes.ViewDecorator.H = async (args, env) => {
+    const str = await interpretate(args[0], env);
+    env.element.innerHTML = str;
+  }
+
   boxes.ViewDecorator.Cross = async (args, env) => {
     const outerDiv = document.createElement('div');
     env.element.style.verticalAlign = 'baseline';

@@ -2193,6 +2193,141 @@ StandardForm /: MakeBoxes[StandardForm[expr_], WLXForm] := With[{
     MakeBoxes[editor, WLXForm]
 ]
 
+(* DiffObject *)
+Unprotect[DiffObject];
+FormatValues[DiffObject] = {};
+
+gitLikeDiffHTML[lines_List] := Module[{escape, lineStyle, render},
+  escape[text_String] := StringReplace[text, {
+    "&" -> "&amp;", "<" -> "&lt;", ">" -> "&gt;",
+    "\"" -> "&quot;", "'" -> "&#39;"
+  }];
+  lineStyle[line_String] := Which[
+    line === "---" || line === "+++",
+      "background:#f6f8fa;color:#57606a;font-weight:600;",
+    StringStartsQ[line, "@@"],
+      "background:#ddf4ff;color:#0969da;",
+    StringStartsQ[line, "-"],
+      "background:#ffebe9;color:#82071e;",
+    StringStartsQ[line, "+"],
+      "background:#dafbe1;color:#116329;",
+    True,
+      "background:#ffffff;color:#57606a;"
+  ];
+  render[line_String] :=
+    "<div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;" <>
+    lineStyle[line] <> "\">" <> escape[line] <> "</div>";
+  "<div style=\"display:inline-block;box-sizing:border-box;width:640px;height:180px;" <>
+  "min-width:220px;min-height:80px;max-width:100%;resize:both;overflow:auto;" <>
+  "background:#ffffff;" <>
+  "font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\" class=\"wljs-card\">" <>
+  StringJoin[render /@ lines] <> "</div>"
+];
+
+gitLikeDiff[old_String, new_String] := Module[
+  {records, before, after, groups, oldLine = 1, newLine = 1,
+   hunks = {}, emit, oldRows, newRows, oldCount, newCount, header},
+  If[old === new, Return[gitLikeDiffHTML[{"No textual changes"}]]];
+
+  records[text_String] := Module[
+    {parts, trailing = StringEndsQ[text, "\n"]},
+    If[text === "", Return[{}]];
+    parts = StringSplit[text, "\n", All];
+    If[trailing, parts = Most[parts]];
+    MapIndexed[{#1, trailing || First[#2] < Length[parts]} &, parts]
+  ];
+
+  before = records[old];
+  after = records[new];
+  If[First /@ before === First /@ after,
+    Return[gitLikeDiffHTML[{"No visible line changes"}]]
+  ];
+  groups = Diff[before, after][[3]]["Changes"];
+
+  emit[mark_, {line_, _}] := {mark <> line};
+
+  Scan[Function[group,
+    If[Length[group] == 1,
+      oldLine += Length[Last[First[group]]];
+      newLine += Length[Last[First[group]]],
+      oldRows = Last[First[group]];
+      newRows = Last[Last[group]];
+      oldCount = Length[oldRows];
+      newCount = Length[newRows];
+      header = "@@ -" <>
+        ToString[If[oldCount == 0, oldLine - 1, oldLine]] <>
+        "," <> ToString[oldCount] <> " +" <>
+        ToString[If[newCount == 0, newLine - 1, newLine]] <>
+        "," <> ToString[newCount] <> " @@";
+      AppendTo[hunks, Join[
+        {header},
+        Flatten[emit["-", #] & /@ oldRows, 1],
+        Flatten[emit["+", #] & /@ newRows, 1]
+      ]];
+      oldLine += oldCount;
+      newLine += newCount
+    ]
+  ], groups];
+
+  gitLikeDiffHTML[Join[Flatten[hunks, 1]]]
+];
+
+gitLikeDiff[d_DiffObject] := Module[
+  {kind = d[[2]], changes = d[[3]]["Changes"], payloads, old, new, asText, lineHunk},
+  payloads = (Last /@ #) & /@ changes;
+  Switch[kind,
+    "Characters" | "Words",
+      old = StringJoin[Flatten[First /@ payloads]];
+      new = StringJoin[Flatten[Last /@ payloads]];
+      gitLikeDiff[old, new],
+    "Elements",
+      asText[items_] := If[items === {}, "",
+        StringRiffle[ToString[#, InputForm] & /@ items, "\n"] <> "\n"
+      ];
+      old = asText[Catenate[First /@ payloads]];
+      new = asText[Catenate[Last /@ payloads]];
+      gitLikeDiff[old, new],
+    "Lines",
+      lineHunk[group_] := Module[
+        {oldRule = First[group], newRule = Last[group], oldRows, newRows, lineText},
+        oldRows = Last[oldRule];
+        newRows = Last[newRule];
+        lineText[value_] := If[StringQ[value], value, ToString[value, InputForm]];
+        Join[
+          {"@@ -" <> ToString[First[oldRule]] <> "," <> ToString[Length[oldRows]] <>
+           " +" <> ToString[First[newRule]] <> "," <> ToString[Length[newRows]] <> " @@"},
+          ("-" <> lineText[#]) & /@ oldRows,
+          ("+" <> lineText[#]) & /@ newRows
+        ]
+      ];
+      With[{replacements = Select[changes, Length[#] == 2 &]},
+        If[replacements === {},
+          gitLikeDiffHTML[{"No textual changes"}],
+          gitLikeDiffHTML[Flatten[lineHunk /@ replacements, 1]]
+        ]
+      ],
+    _, $Failed
+  ]
+];
+
+DiffObject /: MakeBoxes[d_DiffObject, StandardForm] := With[{html = gitLikeDiff[d] // ToString},
+    If[StringLength[html] > 1024,
+        With[{temp = Unique[]},
+            With[{out = ViewBox[temp, ViewDecorator["H", html] // CreateFrontEndObject]},
+                temp = d;
+                out
+            ]
+        ]
+    ,
+        ViewBox[d, ViewDecorator["H", html] // CreateFrontEndObject]
+    ]
+]
+
+DiffObject /: MakeBoxes[d_DiffObject, WLXForm] := With[{html = gitLikeDiff[d] // ToString},
+{deco = ViewDecorator["H", html] // CreateFrontEndObject},
+    MakeBoxes[deco, WLXForm]
+]
+
 
 (* WL14 with no reason reloads the definitons of some symbols *)
 (* It breaks ANY FormatValues (even for custom forms) and Downvalues ofc *)
