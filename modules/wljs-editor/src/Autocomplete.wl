@@ -29,9 +29,12 @@ defaults = Get[
     CharacterEncoding -> "UTF-8"
 ];
 
-testEndpoint[path_] := TimeConstrained[With[{test = Import[path, "Text"]},
-  TrueQ[StringContainsQ[test, "# Map"]]
-], 6, False];
+testEndpoint[path_] := With[{}, 
+    Echo["[Autocomplete] testing endpoint: ", ToString[path]]; 
+    With[{test = Import[path, "Text", TimeConstraint->10]},
+        TrueQ[StringContainsQ[test, "# Map"]]
+    ]
+];
 
 endpoint := endpoint = SelectFirst[{
     "https://wljs.io/llms-full.txt",
@@ -40,7 +43,8 @@ endpoint := endpoint = SelectFirst[{
 
 EventHandler[AppExtensions`AppEvents// EventClone, {
     "Autocomplete:llm.txt" -> Function[Null,
-        File[ endpoint ]
+        Echo["[Autocomplete] using endpoint: ", ToString[endpoint]];
+        endpoint
     ]
 }];
 

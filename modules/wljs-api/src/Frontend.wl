@@ -61,7 +61,11 @@ EventHandler[AppExtensions`AppEvents// EventClone, {
     ]
 }];
 
-getLLMFile := SelectFirst[Flatten[{ EventFire[AppExtensions`AppEvents, "Autocomplete:llm.txt", Null] } ], MatchQ[#, _File]&]
+getLLMFile := SelectFirst[
+    Flatten[{EventFire[AppExtensions`AppEvents, "Autocomplete:llm.txt", Null]}],
+    StringQ[#] || MatchQ[#, _File] &,
+    $Failed
+]
 
 makeResponce[raw_] := If[MatchQ[raw, _failure],
         With[{},
@@ -196,12 +200,17 @@ apiCall[request_, "/api/docs/"] := {
     "/api/docs/find/"
 }
 
-readDocsLines[url_] := Module[{stream = OpenRead[url], content},
-    If[stream === $Failed, Return[$Failed]];
-    content = ReadString[stream];
-    Close[stream];
-    If[StringQ[content], StringSplit[content, "\n", All], $Failed]
+readDocsLines[file_File] := readDocsLines[First[file]]
+
+readDocsLines[path_String] := Module[{content},
+    content = Quiet[Check[Import[path, "Text"], $Failed]];
+    If[StringQ[content], With[{r = StringSplit[content, "\n", All]},
+        readDocsLines[path] = r;
+        r
+    ], $Failed]
 ]
+
+readDocsLines[_] := $Failed
 
 docsHeadingQ[line_String] := StringStartsQ[StringTrim[line], "# "]
 

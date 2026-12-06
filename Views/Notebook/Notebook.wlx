@@ -266,7 +266,7 @@ checkWSLink[notebook_, client_, event_String, log_String, p_:Null] := With[{
     promise
 ];
 
-requestKernel[notebook_, kernels_, modals_, client_, Success_] := With[{},
+requestKernel[notebook_, kernels_, modals_, logs_, client_, Success_] := With[{},
     Print["requesting modal...."];
     With[{promise = Promise[]},
         Then[promise, Function[result, 
@@ -280,7 +280,28 @@ requestKernel[notebook_, kernels_, modals_, client_, Success_] := With[{},
                     EventFire[notebook, "AquairedKernel", True];
                     Success[Null];
                 ,
-                    WebUISubmit[Alert["Initialization is not complete. Please try again a bit later"], client];
+                    If[k["State"] === "Initialized" && !TrueQ[k["Dead"]],
+                        With[{spinner = Notifications`Spinner["Topic"->getTopic[], "Body"->"Please, wait"], timer = Unique[]},
+                            EventFire[logs, spinner, True];
+                            timer = SetInterval[With[{},
+                                If[TrueQ[k["ContainerReadyQ"]] && k["State"] === "Initialized" && !TrueQ[k["Dead"]],
+                                    TaskRemove[timer]; ClearAll[timer];
+                                    Delete[spinner];
+                                    
+                                    notebook["Evaluator"] = k["Container"];
+                                    EventFire[notebook, "AquairedKernel", True];
+                                    Success[Null];
+                                ];
+                                If[k["State"] =!= "Initialized" || TrueQ[k["Dead"]],
+                                    TaskRemove[timer]; ClearAll[timer];
+                                    Delete[spinner];
+                                ];
+                            ], 100];
+                        ];
+                    ,
+                        WebUISubmit[Alert["Initialization is not complete. Please try again a bit later"], client];
+                    ]
+                    
                 ];
              ];
             ,
@@ -444,7 +465,7 @@ projectCellOrUpdate[cell_, notebook_, secret_String, log_String, kernels_, cli_,
         ,
             If[Length[ReleaseHold @ kernels] == 0, WebUISubmit[Alert["No Kernels are available"], client]; Return[] ];
 
-            requestKernel[notebook, kernels, modals, client, Function[Null,
+            requestKernel[notebook, kernels, modals, log, client, Function[Null,
                 With[{},
                             If[cell["State"] != "Idle",
                                 WebUISubmit[Alert["Cell is still under evaluation"], client];
@@ -546,7 +567,7 @@ projectCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals_
         ,
             If[Length[ReleaseHold @ kernels] == 0, WebUISubmit[Alert["No Kernels are available"], client]; Return[] ];
 
-            requestKernel[notebook, kernels, modals, client, Function[Null,
+            requestKernel[notebook, kernels, modals, log, client, Function[Null,
                 With[{},
                             If[cell["State"] != "Idle",
                                 WebUISubmit[Alert["Cell is still under evaluation"], client];
@@ -659,7 +680,7 @@ projectCellPromised[cell_, winOpts_, notebook_, secret_String, log_String, kerne
         ,
             If[Length[ReleaseHold @ kernels] == 0, WebUISubmit[Alert["No Kernels are available"], client]; Return[] ];
 
-            requestKernel[notebook, kernels, modals, client, Function[Null,
+            requestKernel[notebook, kernels, modals, log, client, Function[Null,
                 With[{},
                             If[cell["State"] != "Idle",
                                 WebUISubmit[Alert["Cell is still under evaluation"], client];
@@ -778,7 +799,7 @@ evaluateCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals
     ,
         If[Length[ReleaseHold @ kernels] == 0, Print["No kernels..."]; WebUISubmit[Alert["No Kernels are available"], client]; Return[] ];
         
-        requestKernel[notebook, kernels, modals, client, Function[Null,
+        requestKernel[notebook, kernels, modals, log, client, Function[Null,
             With[{},
                         If[cell["State"] != "Idle",
                             WebUISubmit[Alert["Cell is still under evaluation"], client];
@@ -1155,7 +1176,7 @@ Component[OptionsPattern[]] := With[{
 
                 ,
 
-                    requestKernel[notebook, kernels, modals, cli, Function[Null,
+                    requestKernel[notebook, kernels,  modals, log, cli, Function[Null,
                         Then[checkWSLink[notebook, cli, secret, log], Function[Null,
                             Echo["[Views/Notebook] Notebook evaluation kernel changed."];
 
