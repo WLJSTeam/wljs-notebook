@@ -28076,11 +28076,6 @@ equation.<br/><br/>DFixedPoints[{<i>eqn</i><sub>1</sub>,<i>eqn</i><sub>2</sub\
 cond</i>] returns a representation of the diffs between <i>first</i> and \
 <i>second</i>.<br/><br/>Diff[<i>first</i>,<i>second</i>,<i>format</i>] \
 represents the diffs in the indicated format."|>, 
- <|"label" -> "Diff3", "type" -> "keyword", "info" -> "Diff3[<i>ancestor</i>,\
-<i>first</i>,<i>second</i>] returns a representation of the three-way diff \
-between <i>ancestor</i> and two independently changed versions of \
-<i>ancestor</i>.<br/><br/>Diff3[<i>ancestor</i>,<i>first</i>,<i>second</i>,<i\
->format</i>] represents the diffs in the indicated format."|>, 
  <|"label" -> "DiffApply", "type" -> "keyword", 
   "info" -> "DiffApply[<i>diffobj</i>,<i>expr</i>] returns the result of \
 applying the given DiffObject to the expression \
