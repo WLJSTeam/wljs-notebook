@@ -174,6 +174,73 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
+## Improved DiffObject output form
+We added a completely new Git-like output form for `Diff`
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Improved DiffObject output form
+We added a completely new Git-like output form for `Diff`
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Diff["Hoy","Hey"]
+Diff[{Red, Green}, {Red, Green, Pink}]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(DiffObject[1, "Characters", <|"Changes" -> {{{1, 1} -> "H"}, {2 -> "o", 2 -> "e"}, {{3, 3} -> "y"}}, "View" -> {Automatic}|>])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJGxkZJVuaJBvrGllYGOuamJmk6ialmZvpGhhbGqSmmZsYJRlbAACLFRU0"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(DiffObject[1, "Elements", <|"Changes" -> {{{1, 1} -> {RGBColor[1, 0, 0], RGBColor[0, 1, 0]}}, {2 -> {}, 3 -> {RGBColor[1, 0.5, 0.5]}}}, "View" -> {Automatic}|>])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJJ5uaJ1pYGJvomhibp+iaJKYZ6SZZJJnrGlgmmpmbGicmW5obAwCVhRWZ"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Diff[File["DiffTools/Assets/Samples/Text1.txt"], 
+ File["DiffTools/Assets/Samples/Text2.txt"]]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)($17)(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJp1haGBpZGKXpphknJemaWFik6FqkGJjpGpunJBskWqSZGBoYAwCaCRXB"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Summary box is also supported
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Summary box is also supported
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Diff["Hoy","Hey"]["SummaryBox"]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+DiffObject[(*VB[*) 1, "Characters", <|"Changes" -> {{{1, 1} -> "H"}, {2 -> "o", 2 -> "e"}, {{3, 3} -> "y"}}, "View" -> {"SummaryBox"}|> (*,*)(*"1:eJzNjjuPwjAQhMPreBbXIVFBQQ+UdDwFEgIpAWoM3kAkxz6tHd3l37NOQAfdATqJZrQzs15/rb1y/ZzjOLpBMlQ/U4XhboDI5BG4F4Uhw5hiP2N38iQzJXgyLJUEP3+NF4E2v0uJy1pXvzl7OTc3EG4D+PY+qFvHX9BvprsVkgkPjEJb33+ZujLJxl2M4aA4eJ/k2r3e6MSQHQygJpNesq/cSIBXsgMwvpIiTtI1RvAoZ426udSAJlBSP0tro85/4FWpG4OA96QrXkBeIuv+hUwXaJgyoeEMJSOrYQ=="*)(*]VB*)]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
 ## Improved API for Promise
 We added a shortcut as a property of `Promise` objects itself to resolve or reject it. Instead of
 
@@ -232,33 +299,31 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-## SessionSubmit API change and Snoose
+## SessionSubmit API change and Snooze
 We replaced the default action of `SessionSubmit` of spawning a delayed task in the event loop of WL to an immediate insertion to end of the event loop 
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-## SessionSubmit API change and Snoose
+## SessionSubmit API change and Snooze
 We replaced the default action of `SessionSubmit` of spawning a delayed task in the event loop of WL to an immediate insertion to end of the event loop 
 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-Module[{time, passedAfter=0, passedBefore=0},
-  time = AbsoluteTime[];
-  SessionSubmit[passedAfter = Round[1000(AbsoluteTime[] - time)]];
-  (* jump here immediately passed=0 *)
-  passedBefore = passedAfter;
-  Pause[0.25];
-  (* if the event loop que is small passed!=0 *)
-  {passedBefore, passedAfter}
+Module[{var = 3, before},
+  SessionSubmit[var = 4];
+  (* jump here, var is still 3 *)
+  before = var;
+  Pause[0.1];
+  {before, var}
 ]
 
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-{0,3}
+{3,4}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -293,22 +358,20 @@ Another utility function is `Snooze[]` that acts similar to `SessionSubmit` by p
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-Module[{time, passedAfter=0, passedBefore=0},
-  time = AbsoluteTime[];
+Module[{var = 3, before},
   Snooze[]~Then~Function[Null, 
-    passedAfter = Round[1000(AbsoluteTime[] - time)]
+    var = 4;
   ];
-  (* jump here immediately passed=0 *)
-  passedBefore = passedAfter;
-  Pause[0.25];
-  (* if the event loop que is small passed!=0 *)
-  {passedBefore, passedAfter}
+  (* jump here immediately *)
+  before = var;
+  Pause[0.1];
+  {before, var}
 ]
 
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-{0,3}
+{3,4}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -316,13 +379,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-You can also chain it up with `Await` as any `Promise` object or `EventObject`. Here is an example without it
+You can also chain it up with `Await` as any `Promise` object or `EventObject` inside any `AsyncFunction`. Here is an example without it using `TableAsync`, which body is implicitly `AsyncFunction`
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-You can also chain it up with `Await` as any `Promise` object or `EventObject`. Here is an example without it
+You can also chain it up with `Await` as any `Promise` object or `EventObject` inside any `AsyncFunction`. Here is an example without it using `TableAsync`, which body is implicitly `AsyncFunction`
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -330,12 +393,12 @@ Type: Input
 Module[{time = 0}, TableAsync[
   time = AbsoluteTime[];
   Round[1000(AbsoluteTime[] - time)],
-{i, 100}]] // WaitAll 
+{i, 10}]] // WaitAll 
 
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
+{0,0,0,0,0,0,0,0,0,0}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -358,12 +421,12 @@ Module[{time = 0}, TableAsync[
   time = AbsoluteTime[];
   Snooze[] // Await;
   Round[1000(AbsoluteTime[] - time)],
-{i, 100}]] // WaitAll 
+{i, 10}]] // WaitAll 
 
 %-------------------------------------------------------------------------%
 Type: Output
 %-------------------------------------------------------------------------%
-{3,3,3,4,2,3,3,3,3,4,3,3,3,3,3,3,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3,3,3,3,3,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,3,3,3,3,4,3,3,3,3,4,2,3,4,4,3,3,3,3,3,3,3,3,3,4,3,3,3,4,4,3,3,4,4,3,3,4,4,4,3,4,4,4}
+{3,2,3,3,3,3,3,3,3,3}
 
 %-------------------------------------------------------------------------%
 Props:
@@ -371,19 +434,24 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-Since the event loop is usually not busy, the delay sometimes is negligible. 
+Since the event loop is usually not busy, the delay is rather small. 
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-Since the event loop is usually not busy, the delay sometimes is negligible. 
+Since the event loop is usually not busy, the delay is rather small. 
 
 %------------------------------%EndOfCells%-------------------------------%
 
 
 
 %--------------------------------%Objects%--------------------------------%
+Key: F222c94c3-2883-464e-bf76-0390ef742b38
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[ViewDecorator["H", "<span style=\"font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;\" class=\"wljs-card\">H<span style=\"background:#ffebe9;color:#82071e;text-decoration:line-through;\">o</span><span style=\"background:#dafbe1;color:#116329;\">e</span>y</span>"]]|>
+
+%-------------------------------------------------------------------------%
 Key: F309abcbd-eeda-44f6-9b89-9c12245f59dd
 %-------------------------------------------------------------------------%
 <|"Public" -> Hold[Graphics[GeometricTransformation[{RGBColor[1, 0.5, 0], EdgeForm[GrayLevel[0]], Rectangle[{0, 0}]}, {TransformationFunction[{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}], TransformationFunction[{{1/Sqrt[2], -(1/Sqrt[2]), 0}, {1/Sqrt[2], 1/Sqrt[2], 0}, {0, 0, 1}}], TransformationFunction[{{0.5, 0., 2.}, {0., 1.5, 0.}, {0., 0., 1.}}]}], Axes -> True, ImageSize -> 250, PlotRange -> {{-1, 3}, {-0.5, 2}}]]|>
@@ -392,6 +460,16 @@ Key: F309abcbd-eeda-44f6-9b89-9c12245f59dd
 Key: F7cc1b608-a970-4551-9669-8e0b3a5ab437
 %-------------------------------------------------------------------------%
 <|"Public" -> Hold[Graphics[{GrayLevel[0.85], Rectangle[{1, 1}, {2, 2}], RGBColor[1, 0.5, 0], GeometricTransformation[Rectangle[{1, 1}, {2, 2}], {{{1/2, (-2^(-1))*Sqrt[3]}, {Sqrt[3]/2, 1/2}}, {(1 + Sqrt[3])/2, (1 - Sqrt[3])/2}}], GrayLevel[0], PointSize[0.025], Point[{1, 1}]}, ImageSize -> 250, Axes -> True, PlotRange -> {{0, 3}, {0, 3}}]]|>
+
+%-------------------------------------------------------------------------%
+Key: Fc57a8834-437d-4af2-b8b7-09a6753ac973
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[ViewDecorator["H", "<span style=\"font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;\" class=\"wljs-card\">{RGBColor[1, 0, 0], RGBColor[0, 1, 0], <span style=\"background:#dafbe1;color:#116329;\">RGBColor[1, 0.5, 0.5]</span>}</span>"]]|>
+
+%-------------------------------------------------------------------------%
+Key: Fd981282f-f3bb-488d-8d06-37dc0a8f4103
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[ViewDecorator["H", "<div style=\"display:inline-block;box-sizing:border-box;width:640px;height:180px;min-width:220px;min-height:80px;max-width:100%;resize:both;overflow:auto;background:#ffffff;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\" class=\"wljs-card\"><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ddf4ff;color:#0969da;\">@@ -3,1 +3,1 @@</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ffebe9;color:#82071e;\">-have been doing. But you may want a fundamentally different kind of</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+have been doing. However, you may want a fundamentally different kind of</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ddf4ff;color:#0969da;\">@@ -20,1 +20,10 @@</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ffebe9;color:#82071e;\">-(* TODO: Add examples here *)</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+x = 9;</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+x = 15;</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+x = 10;</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+The first two static outputs are still 25 and 49 respectively, but the single</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+dynamic output now displays 100, the square of the last value of x. (This</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+sentence will, of course, become incorrect as soon as the value of x is changed</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+again.)</div></div>"]]|>
 
 %-------------------------------------------------------------------------%
 Key: 96

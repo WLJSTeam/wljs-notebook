@@ -2272,21 +2272,54 @@ gitLikeDiff[old_String, new_String] := Module[
   gitLikeDiffHTML[Join[Flatten[hunks, 1]]]
 ];
 
+gitLikeDiffInlineHTML[changes_List, kind_String] := Module[
+  {escape, units, groupAtoms, atomHTML, atoms, text},
+  escape[value_String] := StringReplace[value, {
+    "&" -> "&amp;", "<" -> "&lt;", ">" -> "&gt;",
+    "\"" -> "&quot;", "'" -> "&#39;"
+  }];
+  units[value_] := If[kind === "Characters" && StringQ[value],
+    Characters[value],
+    If[ListQ[value], value, {value}]
+  ];
+  groupAtoms[group_] := If[Length[group] == 1,
+    ({#, "same"} & /@ units[Last[First[group]]]),
+    Join[
+      ({#, "removed"} & /@ units[Last[First[group]]]),
+      ({#, "added"} & /@ units[Last[Last[group]]])
+    ]
+  ];
+  atomHTML[{value_, role_}] := Module[{display, actualRole = role, style},
+    If[MatchQ[value, Wolfram`DiffTools`MoreMatches[_Integer]],
+      display = "… " <> ToString[First[value]] <> " unchanged …";
+      actualRole = "omitted",
+      display = If[kind === "Elements" || !StringQ[value],
+        ToString[value, InputForm],
+        value
+      ]
+    ];
+    If[actualRole === "same", Return[escape[display]]];
+    style = Switch[actualRole,
+      "removed", "background:#ffebe9;color:#82071e;text-decoration:line-through;",
+      "added", "background:#dafbe1;color:#116329;",
+      _, "background:#f6f8fa;color:#57606a;font-style:italic;"
+    ];
+    "<span style=\"" <> style <> "\">" <> escape[display] <> "</span>"
+  ];
+  atoms = Flatten[groupAtoms /@ changes, 1];
+  text = If[kind === "Elements",
+    "{" <> StringRiffle[atomHTML /@ atoms, ", "] <> "}",
+    StringJoin[atomHTML /@ atoms]
+  ];
+  "<span style=\"font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;" <>
+  "white-space:pre-wrap;overflow-wrap:anywhere;\" class=\"wljs-card\">" <> text <> "</span>"
+];
+
 gitLikeDiff[d_DiffObject] := Module[
-  {kind = d[[2]], changes = d[[3]]["Changes"], payloads, old, new, asText, lineHunk},
-  payloads = (Last /@ #) & /@ changes;
+  {kind = d[[2]], changes = d[[3]]["Changes"], lineHunk},
   Switch[kind,
-    "Characters" | "Words",
-      old = StringJoin[Flatten[First /@ payloads]];
-      new = StringJoin[Flatten[Last /@ payloads]];
-      gitLikeDiff[old, new],
-    "Elements",
-      asText[items_] := If[items === {}, "",
-        StringRiffle[ToString[#, InputForm] & /@ items, "\n"] <> "\n"
-      ];
-      old = asText[Catenate[First /@ payloads]];
-      new = asText[Catenate[Last /@ payloads]];
-      gitLikeDiff[old, new],
+    "Characters" | "Words" | "Elements",
+      gitLikeDiffInlineHTML[changes, kind],
     "Lines",
       lineHunk[group_] := Module[
         {oldRule = First[group], newRule = Last[group], oldRows, newRows, lineText},
