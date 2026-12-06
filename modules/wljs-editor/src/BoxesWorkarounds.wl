@@ -2321,12 +2321,30 @@ DiffObject /: MakeBoxes[d_DiffObject, StandardForm] := With[{html = gitLikeDiff[
     ,
         ViewBox[d, ViewDecorator["H", html] // CreateFrontEndObject]
     ]
-]
+] /; FreeQ[d[[-1]]["View"], "SummaryBox"]
+
+DiffObject /: MakeBoxes[d_DiffObject, StandardForm] := Module[{above, below},
+        above = { 
+          {BoxForm`SummaryItem[{"Type: ", d["Type"]}]},
+          {BoxForm`SummaryItem[{"Insertions: ", d["Insertions"]//Length}]},
+          {BoxForm`SummaryItem[{"Deletions: ", d["Deletions"]//Length}]},
+          {BoxForm`SummaryItem[{"Edits: ", d["Edits"]//Length}]}
+        };
+        BoxForm`ArrangeSummaryBox[
+           DiffObject, (* head *)
+           d,      (* interpretation *)
+           None,    (* icon, use None if not needed *)
+           (* above and below must be in a format suitable for Grid or Column *)
+           above,    (* always shown content *)
+           Null (* expandable content. Currently not supported!*)
+        ]
+    ];
+
 
 DiffObject /: MakeBoxes[d_DiffObject, WLXForm] := With[{html = gitLikeDiff[d] // ToString},
 {deco = ViewDecorator["H", html] // CreateFrontEndObject},
     MakeBoxes[deco, WLXForm]
-]
+] /; FreeQ[d[[-1]]["View"], "SummaryBox"]
 
 
 (* WL14 with no reason reloads the definitons of some symbols *)
