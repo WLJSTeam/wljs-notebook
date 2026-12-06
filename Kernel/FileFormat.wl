@@ -17,70 +17,9 @@ newLine[2] = "\n\n" | "\r\n\r\n";
 
 Begin["`Private`"];
 
-(* Unicode workarounds *)
-(* keep special MMA symbols, but convert all unicode *)
+(* ExportString with "Text" emits UTF-8 bytes without Wolfram string escapes. *)
 
-hexDigit[c_] := Which[
-  48 <= c <= 57, c - 48,      (* 0-9 *)
-  65 <= c <= 70, c - 55,      (* A-F *)
-  97 <= c <= 102, c - 87      (* a-f *)
-]
-
-convertCp[list_] := Fold[16 #1 + #2 &, 0, hexDigit /@ list]
-
-hexDigitCodeQ[c_Integer] :=
-  48 <= c <= 57 || 65 <= c <= 70 || 97 <= c <= 102
-
-utf8[n_] := Which[
-  n <= 16^^7F,
-    {n},
-
-  n <= 16^^7FF,
-    {
-      16^^C0 + Quotient[n, 64],
-      16^^80 + Mod[n, 64]
-    },
-
-  n <= 16^^FFFF,
-    {
-      16^^E0 + Quotient[n, 4096],
-      16^^80 + Mod[Quotient[n, 64], 64],
-      16^^80 + Mod[n, 64]
-    },
-
-  n <= 16^^10FFFF,
-    {
-      16^^F0 + Quotient[n, 262144],
-      16^^80 + Mod[Quotient[n, 4096], 64],
-      16^^80 + Mod[Quotient[n, 64], 64],
-      16^^80 + Mod[n, 64]
-    }
-]
-
-toMMAUTF8[str_String] := FromCharacterCode[
-  SequenceReplace[
-    ExportString[str, "Text"] // ToCharacterCode,
-    {
-      {92, 124,
-        a_?hexDigitCodeQ,
-        b_?hexDigitCodeQ,
-        c_?hexDigitCodeQ,
-        d_?hexDigitCodeQ,
-        e_?hexDigitCodeQ,
-        f_?hexDigitCodeQ
-      } :>
-        Sequence @@ utf8[convertCp[{a, b, c, d, e, f}]],
-
-      {92, 58,
-        a_?hexDigitCodeQ,
-        b_?hexDigitCodeQ,
-        c_?hexDigitCodeQ,
-        d_?hexDigitCodeQ
-      } :>
-        Sequence @@ utf8[convertCp[{a, b, c, d}]]
-    }
-  ]
-]
+toMMAUTF8[str_String] := ExportString[str, "Text"]
 
 fromUTF8MMA[str_String] :=
   StringReplace[
