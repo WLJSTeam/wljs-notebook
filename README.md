@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <i>This project began in 2018 as a web-based 3D graphics engine for Wolfram Language and grew into a standalone notebook application in 2022</i>
+  <i>This project began in 2018 as a web-based 3D graphics engine for Wolfram Language and grew into a standalone notebook application in 2022 with its own independent ecosystem of libraries</i>
 </p>
 
 ![WLJS Notebook preview](imgs/Toster.png)

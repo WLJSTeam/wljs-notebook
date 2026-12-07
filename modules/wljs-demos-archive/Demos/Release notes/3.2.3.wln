@@ -21,7 +21,7 @@ Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 # Release Notes *3.2.3*
-Sat 5 Dec 2026 00:46:51
+Mon 7 Dec 2026 20:14:30
 
 %-------------------------------------------------------------------------%
 Props:
@@ -29,27 +29,27 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-## Smarter cell's removal
-We improved the way how you can undo the deletion any input cell. As you know we have a menu item *Trashed cells*
+## Smarter cell removal
+We made it easier to recover a deleted input cell. As you know, there's a *Trashed cells* menu item.
 
 
 ![](/attachments/Screenshot-2026-12-05-at-12.52.26%E2%80%AFAM-54e.png)
 
 
-Starting from this version it also saves the content of cell, you deleted by selection and backspace - the usual way <kbd>Ctrl/Cmd-A</kbd> and then <kbd>Backspace</kbd> 2x. WLJS detect sudden full content replacement to nothing and assumes that you are about to delete this cell and saves it to *trashed cell* ahead.
+Starting with this version, *Trashed cells* also saves a cell's contents when you clear it by selecting all its text and pressing Backspace — the usual <kbd>Ctrl/Cmd-A</kbd>, then <kbd>Backspace</kbd> twice. WLJS detects when a cell's contents are suddenly cleared, assumes you may be about to delete the cell, and saves it to *Trashed cells* ahead of time.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-## Smarter cell's removal
-We improved the way how you can undo the deletion any input cell. As you know we have a menu item *Trashed cells*
+## Smarter cell removal
+We made it easier to recover a deleted input cell. As you know, there's a *Trashed cells* menu item.
 
 
 ![](/attachments/Screenshot-2026-12-05-at-12.52.26%E2%80%AFAM-54e.png)
 
 
-Starting from this version it also saves the content of cell, you deleted by selection and backspace - the usual way <kbd >Ctrl/Cmd-A</kbd> and then <kbd >Backspace</kbd> 2x. WLJS detect sudden full content replacement to nothing and assumes that you are about to delete this cell and saves it to *trashed cell* ahead.
+Starting with this version, *Trashed cells* also saves a cell's contents when you clear it by selecting all its text and pressing Backspace — the usual <kbd >Ctrl/Cmd-A</kbd>, then <kbd >Backspace</kbd> twice. WLJS detects when a cell's contents are suddenly cleared, assumes you may be about to delete the cell, and saves it to *Trashed cells* ahead of time.
 
 %-------------------------------------------------------------------------%
 Props:
@@ -58,18 +58,18 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## Important bug fixes
-- `Sound` or `Audio` no longer produces clicking noise on longer audio fragments
-- Lengthy presentation evaluation no longer fails with recursion limit exception
-- `ExampleData`, `WordData` gracefully fall back to local example data and word lists if the cache is empty and the internet connection is broken
+- `Sound` and `Audio` no longer produce clicking noises in longer audio fragments.
+- Lengthy presentation evaluations no longer fail with a recursion limit exception.
+- `ExampleData` and `WordData` gracefully fall back to local example data and word lists if the cache is empty and the internet connection is broken.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## Important bug fixes
-- `Sound` or `Audio` no longer produces clicking noise on longer audio fragments
-- Lengthy presentation evaluation no longer fails with recursion limit exception
-- `ExampleData`, `WordData` gracefully fall back to local example data and word lists if the cache is empty and the internet connection is broken
+- `Sound` and `Audio` no longer produce clicking noises in longer audio fragments.
+- Lengthy presentation evaluations no longer fail with a recursion limit exception.
+- `ExampleData` and `WordData` gracefully fall back to local example data and word lists if the cache is empty and the internet connection is broken.
 
 %-------------------------------------------------------------------------%
 Props:
@@ -78,14 +78,14 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## Improved GeometricTransformation
-We fixed many issues related to `GeometricTransformation` in the context of 2D graphics
+We fixed many issues with `GeometricTransformation` in 2D graphics.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## Improved GeometricTransformation
-We fixed many issues related to `GeometricTransformation` in the context of 2D graphics
+We fixed many issues with `GeometricTransformation` in 2D graphics.
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -148,13 +148,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-It is also supported by JIT used in `Manipulate`
+The JIT used in `Manipulate` supports it too.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-It is also supported by JIT used in `Manipulate`
+The JIT used in `Manipulate` supports it too.
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -175,14 +175,14 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## Autocompletion for frontend symbols
-Whenever you define symbols in `.js` or `.mjs` cells, it will automatically pop up in your autocomplete panel. For example:
+Symbols you define in `.js` or `.mjs` cells now automatically appear in the autocomplete panel. For example:
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## Autocompletion for frontend symbols
-Whenever you define symbols in `.js` or `.mjs` cells, it will automatically pop up in your autocomplete panel. For example:
+Symbols you define in `.js` or `.mjs` cells now automatically appear in the autocomplete panel. For example:
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -208,13 +208,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-Now it will appear in Wolfram's land
+And now it appears in Wolfram land, too.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-Now it will appear in Wolfram's land
+And now it appears in Wolfram land, too.
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -233,14 +233,14 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## Improved DiffObject output form
-We added a completely new Git-like output form for `Diff`
+We added a completely new Git-like output form for `Diff`.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## Improved DiffObject output form
-We added a completely new Git-like output form for `Diff`
+We added a completely new Git-like output form for `Diff`.
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -275,13 +275,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-Summary box is also supported
+The summary box is supported, too.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-Summary box is also supported
+The summary box is supported, too.
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -300,14 +300,14 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## Improved API for Promise
-We added a shortcut as a property of `Promise` objects itself to resolve or reject it. Instead of
+We added a shortcut on `Promise` objects themselves for resolving or rejecting them. Instead of:
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## Improved API for Promise
-We added a shortcut as a property of `Promise` objects itself to resolve or reject it. Instead of
+We added a shortcut on `Promise` objects themselves for resolving or rejecting them. Instead of:
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -329,13 +329,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-You can write simply:
+You can simply write:
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-You can write simply:
+You can simply write:
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -358,14 +358,14 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## SessionSubmit API change and Snooze
-We replaced the default action of `SessionSubmit` of spawning a delayed task in the event loop of WL to an immediate insertion to end of the event loop 
+We changed the default behavior of `SessionSubmit`: instead of spawning a delayed task in the WL event loop, it now adds a task to the end of the event loop almost immediately (with a lag of 1 ms).
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## SessionSubmit API change and Snooze
-We replaced the default action of `SessionSubmit` of spawning a delayed task in the event loop of WL to an immediate insertion to end of the event loop 
+We changed the default behavior of `SessionSubmit`: instead of spawning a delayed task in the WL event loop, it now adds a task to the end of the event loop almost immediately (with a lag of 1 ms).
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -389,13 +389,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-Here `SessionSubmit` immediately returns the control, while the inner expression is pushed to the end of internal event loop of WL. Former definition would schedule the task that will fire in 1 second, which is misleading to a user.
+Here, `SessionSubmit` returns control immediately, while the inner expression is pushed to the end of WL's internal event loop. Previously, it scheduled a task to run one second later, which could be misleading.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-Here `SessionSubmit` immediately returns the control, while the inner expression is pushed to the end of internal event loop of WL. Former definition would schedule the task that will fire in 1 second, which is misleading to a user.
+Here, `SessionSubmit` returns control immediately, while the inner expression is pushed to the end of WL's internal event loop. Previously, it scheduled a task to run one second later, which could be misleading.
 
 %-------------------------------------------------------------------------%
 Props:
@@ -403,15 +403,15 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-### Snoose
-Another utility function is `Snooze[]` that acts similar to `SessionSubmit` by placing a promise to the que
+### Snooze
+Another utility function is `Snooze[]`, which works similarly to `SessionSubmit` by placing a promise in the queue.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-### Snoose
-Another utility function is `Snooze[]` that acts similar to `SessionSubmit` by placing a promise to the que
+### Snooze
+Another utility function is `Snooze[]`, which works similarly to `SessionSubmit` by placing a promise in the queue.
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -437,13 +437,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-You can also chain it up with `Await` as any `Promise` object or `EventObject` inside any `AsyncFunction`. Here is an example without it using `TableAsync`, which body is implicitly `AsyncFunction`
+You can also chain it with `Await`, just like any `Promise` or `EventObject` inside an `AsyncFunction`. Here's an example without `Snooze[]`, using `TableAsync`, whose body is implicitly an `AsyncFunction`:
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-You can also chain it up with `Await` as any `Promise` object or `EventObject` inside any `AsyncFunction`. Here is an example without it using `TableAsync`, which body is implicitly `AsyncFunction`
+You can also chain it with `Await`, just like any `Promise` or `EventObject` inside an `AsyncFunction`. Here's an example without `Snooze[]`, using `TableAsync`, whose body is implicitly an `AsyncFunction`:
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -464,13 +464,13 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-And with it (each new iteration is placed to an event loop)
+And with `Snooze[]` (each new iteration is placed at the end of the event loop):
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-And with it (each new iteration is placed to an event loop)
+And with `Snooze[]` (each new iteration is placed at the end of the event loop):
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -492,13 +492,61 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-Since the event loop is usually not busy, the delay is rather small. 
+Since the event loop is usually not busy, the delay is rather small.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-Since the event loop is usually not busy, the delay is rather small. 
+Since the event loop is usually not busy, the delay is rather small.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Improved Symjascript backend support
+As you know, we've been using the Wolfram Kernel or Wolfram Engine as the core language interpreter for WLJS Notebook. The UI and the evaluation kernel harness are managed with Wolfram Language and JavaScript. However, several ABC-compatible platforms can run WL outside Wolfram Research, including:
+
+- [Mathics](https://mathics.org/) [Python]
+- [Symjascript](https://github.com/axkr/symja_android_library) (or Matheclipse) [Java]
+- [Woxi](https://woxi.ad-si.com/) [Rust]
+
+WLJS itself uses barely 10% of Wolfram Language and its standard library to manage cells and notebooks. In theory, we could switch to one of these solutions, leaving behind the restrictions and our dependency on WR. Basically, we'd go fully FOSS (as it should be). Right now, [**Symja**](https://www.symja.org/) is the only drop-in replacement that works out of the box for most features. Give it a try!
+
+> Symja - computer algebra language & symbolic math library. A collection of popular algorithms implemented in pure Java. Written and maintained by Axel Kramer since 2013
+
+### What works
+- Most `Plot*` and `Image*` functions
+- Symbolic and numeric computation, `D`, `Integrate`, and many more
+- `Manipulate`, `Animate`, and `Refresh`
+
+### How to use
+Unfortunately, there are no ready-to-use binaries for `symjascript`, so you'll need to build it yourself from [the source](https://github.com/axkr/symjascript). Axel has promised a major version update with stable releases in the coming year. Stay tuned!
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Improved Symjascript backend support
+As you know, we've been using the Wolfram Kernel or Wolfram Engine as the core language interpreter for WLJS Notebook. The UI and the evaluation kernel harness are managed with Wolfram Language and JavaScript. However, several ABC-compatible platforms can run WL outside Wolfram Research, including:
+
+- [Mathics](https://mathics.org/) [Python]
+- [Symjascript](https://github.com/axkr/symja_android_library) (or Matheclipse) [Java]
+- [Woxi](https://woxi.ad-si.com/) [Rust]
+
+WLJS itself uses barely 10% of Wolfram Language and its standard library to manage cells and notebooks. In theory, we could switch to one of these solutions, leaving behind the restrictions and our dependency on WR. Basically, we'd go fully FOSS (as it should be). Right now, [**Symja**](https://www.symja.org/) is the only drop-in replacement that works out of the box for most features. Give it a try!
+
+> Symja - computer algebra language & symbolic math library. A collection of popular algorithms implemented in pure Java. Written and maintained by Axel Kramer since 2013
+
+### What works
+- Most `Plot*` and `Image*` functions
+- Symbolic and numeric computation, `D`, `Integrate`, and many more
+- `Manipulate`, `Animate`, and `Refresh`
+
+### How to use
+Unfortunately, there are no ready-to-use binaries for `symjascript`, so you'll need to build it yourself from [the source](https://github.com/axkr/symjascript). Axel has promised a major version update with stable releases in the coming year. Stay tuned!
 
 %------------------------------%EndOfCells%-------------------------------%
 
