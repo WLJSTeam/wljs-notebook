@@ -112,7 +112,7 @@ SetAttributes[WLJSIOAddTracking, HoldFirst]
 
 WLJSIOGetSymbol[exprString_] := With[{client = $CurrentWebSocket, promise = Promise[]},
     WLJSTransportHandler["GetSymbol"][exprString, client, Function[result,
-        EventFire[promise, Resolve, result]; 
+        EventFire[promise, "Resolve", result]; 
     ]];
     promise
 ];

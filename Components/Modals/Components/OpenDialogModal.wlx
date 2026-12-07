@@ -11,7 +11,7 @@ Component[OptionsPattern[]] := With[{
     EventHandler[Port, {
         "OpenDialog" -> Function[data, With[{},
             Then[WebUIFetch[ModalController[KeyDrop[data, {"Promise", "Client"}]], If[SymbolQ[cli], $CurrentWebSocket, cli]], Function[result,
-                EventFire[data["Promise"], Resolve, result];
+                EventFire[data["Promise"], "Resolve", result];
             ]];
         ] ]
     }];

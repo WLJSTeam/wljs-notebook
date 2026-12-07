@@ -43,7 +43,7 @@ evaluationInPlace[text_String, notebook_nb`NotebookObj] := Module[{}, With[{p = 
     EventHandler[t, {
         (* capture successfull event of the last transaction to end the process *)  
         "Result" -> Function[data, 
-            EventFire[p, Resolve, data];
+            EventFire[p, "Resolve", data];
         ]
     }];      
 
@@ -77,7 +77,7 @@ pasteCrappyContent2[cli_, controls_, data_, modals_, log_] := Module[{current}, 
         },
             GenericKernel`Send[notebook["Evaluator"]["Kernel"],  (  
                 Needs["BoxesConverter`"->None];
-                EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, 
+                EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", 
                   With[{},
                     TimeConstrained[BoxesConverter`WLJSDisplayForm[expr], 10, "$Failed"]
                   ]

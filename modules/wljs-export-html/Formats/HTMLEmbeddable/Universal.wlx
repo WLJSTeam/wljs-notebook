@@ -133,7 +133,7 @@ Component[OptionsPattern[]] := Module[{settings}, With[{
       
     },
       Then[data, Function[strings,
-        EventFire[p, Resolve, StringRiffle[strings, "\r\n\r\n"]];
+        EventFire[p, "Resolve", StringRiffle[strings, "\r\n\r\n"]];
       ]];
       p
     ] ]

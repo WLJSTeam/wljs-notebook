@@ -245,7 +245,7 @@ Component[OptionsPattern[]] := Module[{accentColor, mainClass, bodyClass}, With[
     bodyClass = If[existsOrTrue[settings, "ExportHTMLAutomaticDark"], "dark:invert dark:contrast-75 dark:brightness-5 dark:hue-rotate-180", ""];
 
     Then[data, Function[resolvedStrings,
-      EventFire[p, Resolve,
+      EventFire[p, "Resolve",
         With[{EmbeddedCells = StringRiffle[embedImages[#, notebook, settings]& /@ resolvedStrings, "\r\n\r\n"]},
           {"<!DOCTYPE html>",
           <html class="h-full {mainClass}" os="Browser">
@@ -510,7 +510,7 @@ Component[OptionsPattern[]] := Module[{accentColor, mainClass, bodyClass}, With[
         ]
       ];
     ], Function[error,
-      EventFire[p, Reject, error];
+      EventFire[p, "Reject", error];
     ]];
 
     p

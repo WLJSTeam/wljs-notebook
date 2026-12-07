@@ -154,8 +154,8 @@ decodeHSFN5[path_String | path_File, OptionsPattern[] ] := Module[{place, object
     EventFire[msg, spinner, True];
 
     reject[message_] := (
-        EventFire[spinner["Promise"], Resolve, True];
-        EventFire[promise, Reject, Failure["InvalidHTMLNotebook", <|"Message" -> message|>]];
+        EventFire[spinner["Promise"], "Resolve", True];
+        EventFire[promise, "Reject", Failure["InvalidHTMLNotebook", <|"Message" -> message|>]];
         promise
     );
 
@@ -211,8 +211,8 @@ decodeHSFN5[path_String | path_File, OptionsPattern[] ] := Module[{place, object
     Echo["[wljs-export-html/HTML] Saving exported content."];
     Then[saveNotebook[place, notebook, "NoCache"->True], Function[result,
         Echo[result, "[wljs-export-html/HTML] operation result: "];
-        EventFire[spinner["Promise"], Resolve, True];
-        EventFire[promise, Resolve,  place];
+        EventFire[spinner["Promise"], "Resolve", True];
+        EventFire[promise, "Resolve",  place];
         Delete /@ notebook["Cells"];
         Delete[notebook];
         ClearAll[place, objects, symbols, html, raw, rawBytes, notebook, temporalFile, stream, reject];
@@ -298,8 +298,8 @@ With[{
 
     Echo["[wljs-export-html/HTML] Saving exported content."];
     Then[saveNotebook[place, notebook, "NoCache"->True], Function[Null,
-      EventFire[spinner["Promise"], Resolve, True];
-      EventFire[promise, Resolve,  place];
+      EventFire[spinner["Promise"], "Resolve", True];
+      EventFire[promise, "Resolve",  place];
       Delete /@ notebook["Cells"];
       Delete[notebook];
     ] ];
@@ -371,7 +371,7 @@ automaticMode[controls_, modals_, messager_, client_, notebookOnLine_nb`Notebook
     notebookHash = notebookOnLine["Hash"]
 },
     GenericKernel`Send[notebookOnLine["Evaluator"]["Kernel"],  (
-        EventFire[Internal`Kernel`RemoteEvent[ syncPromise // First ], Resolve, wapi`Tools`Serialize[] ]; 
+        EventFire[Internal`Kernel`RemoteEvent[ syncPromise // First ], "Resolve", wapi`Tools`Serialize[] ]; 
     )];
 
     Then[syncPromise, Function[values,
@@ -420,10 +420,10 @@ automaticMode[controls_, modals_, messager_, client_, notebookOnLine_nb`Notebook
                                   #, {controls, modals, messager, client, notebookOnLine, path, name, ext, settings}
                               } &/@ que, Function[Null,
 
-                              EventFire[p, Resolve, True];
+                              EventFire[p, "Resolve", True];
                           ], Function[Null,
 
-                              EventFire[p, Reject, True];
+                              EventFire[p, "Reject", True];
                           ] ];  
 
                           Then[p, Function[Null, 
@@ -500,10 +500,10 @@ manualMode[controls_, modals_, messager_, client_, notebookOnLine_nb`NotebookObj
                                   #, {controls, modals, messager, client, notebookOnLine, path, name, ext, settings}
                               } &/@ list, Function[Null,
 
-                              EventFire[p, Resolve, True];
+                              EventFire[p, "Resolve", True];
                           ], Function[Null,
 
-                              EventFire[p, Reject, True];
+                              EventFire[p, "Reject", True];
                           ] ];  
 
                           Then[p, Function[Null, 

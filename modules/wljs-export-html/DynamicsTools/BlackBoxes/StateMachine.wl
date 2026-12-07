@@ -87,9 +87,9 @@ probeState[action_, kernel_, symbol_, aborted_, {values_, events_}, client_] := 
 
       action[hash -> data];
       If[aborted//ReleaseHold,
-        EventFire[promise, Reject, True];
+        EventFire[promise, "Reject", True];
       ,
-        EventFire[promise, Resolve, True ];
+        EventFire[promise, "Resolve", True ];
       ];
     ] ];
   ] ];
@@ -148,7 +148,7 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
 
         "Continue" -> Function[Null,
             Delete[notification];
-            EventFire[promise, Resolve, True];
+            EventFire[promise, "Resolve", True];
         ]
     }];
 
@@ -181,10 +181,10 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
                                   append, machine["Kernel"], machine["Symbol"], Hold[machine["Aborted"] ], {#, events}, client
                               } &/@ states, Function[Null,
 
-                              EventFire[p, Resolve, True];
+                              EventFire[p, "Resolve", True];
                           ], Function[Null,
                             Echo["[wljs-export-html/StateMachine] Operation was rejected."];
-                            EventFire[p, Reject, True];
+                            EventFire[p, "Reject", True];
                           ] ];  
 
                           Then[p, Function[Null, 
@@ -196,7 +196,7 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
                           ], Function[Null,
                             Echo["[wljs-export-html/StateMachine] Aborting the current operation."];
                             Delete[notification];
-                            EventFire[promise, Reject, True];
+                            EventFire[promise, "Reject", True];
                           ] ];
                         ]       
     ]

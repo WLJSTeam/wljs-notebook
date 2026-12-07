@@ -25,7 +25,7 @@ Begin["`Private`"]
 
 pdfEndpoint["Create", feobject_, OptionsPattern[] ] := With[{p = Promise[], channel = CreateUUID[], window = OptionValue["Window"], exposure = OptionValue["ExposureTime"], oversampling = OptionValue["ImageUpscaling"], landscape = OptionValue["Landscape"], crop = OptionValue["Crop"]},
   EventHandler[channel, Function[Null,
-    EventFire[p, Resolve, <|"Window"->window, "crop"->crop|>];
+    EventFire[p, "Resolve", <|"Window"->window, "crop"->crop|>];
   ] ];
 
   WebUISubmit[OverlayView["Create", feobject, channel, exposure, If[NumberQ[oversampling], oversampling, 1] ], window];
@@ -35,21 +35,21 @@ pdfEndpoint["Create", feobject_, OptionsPattern[] ] := With[{p = Promise[], chan
 
 pdfEndpoint["Capture", OptionsPattern[] ] := With[{p = Promise[], channel = CreateUUID[], window = OptionValue["Window"], exposure = OptionValue["ExposureTime"], oversampling = OptionValue["ImageUpscaling"], landscape = OptionValue["Landscape"], crop = OptionValue["Crop"]},
   Then[WebUIFetch[GetPDF["crop"->crop, "printBackground"->True, "preferCSSPageSize"->True, "scale"->1, "margins"-><|"right"->0, "left"->0, "top"->0, "bottom"->0|>], window], Function[payload,
-      EventFire[p, Resolve,  ByteArray[payload] ];
+      EventFire[p, "Resolve",  ByteArray[payload] ];
   ] ];
   p
 ]
 
 pdfEndpoint["CaptureToMerger", OptionsPattern[] ] := With[{p = Promise[], channel = CreateUUID[], window = OptionValue["Window"], exposure = OptionValue["ExposureTime"], oversampling = OptionValue["ImageUpscaling"], landscape = OptionValue["Landscape"], crop = OptionValue["Crop"]},
   Then[WebUIFetch[AccumulatePDF @ GetPDF["crop"->crop, "printBackground"->True, "preferCSSPageSize"->True, "scale"->1, "margins"-><|"right"->0, "left"->0, "top"->0, "bottom"->0|>], window], Function[payload,
-      EventFire[p, Resolve,  True ];
+      EventFire[p, "Resolve",  True ];
   ] ];
   p
 ]
 
 pdfEndpoint["FlushAndMerge", OptionsPattern[] ] := With[{p = Promise[], channel = CreateUUID[], window = OptionValue["Window"], exposure = OptionValue["ExposureTime"], oversampling = OptionValue["ImageUpscaling"], landscape = OptionValue["Landscape"], crop = OptionValue["Crop"]},
   Then[WebUIFetch[FlushPDF[], window], Function[payload,
-      EventFire[p, Resolve,  ByteArray[payload] ];
+      EventFire[p, "Resolve",  ByteArray[payload] ];
   ] ];
   p
 ]
@@ -76,7 +76,7 @@ captureSlide[count_, log_, win_, delay_, p_] := With[{},
         Then[WebUIFetch[GetNextSlide[delay], win], Function[result, 
             Echo["[wljs-export-html/Slides] Operation result:"]; Echo[result, "[wljs-export-html/Slides] operation result: "];
             If[!TrueQ[result], 
-                EventFire[p, Resolve, True];
+                EventFire[p, "Resolve", True];
             ,
                 captureSlide[count, log, win, delay, p];
             ]

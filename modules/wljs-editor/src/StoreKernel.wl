@@ -23,7 +23,7 @@ NotebookStore /: NotebookReadAsync[NotebookStore[nb_RemoteNotebook, key_String] 
         EventFire[Internal`Kernel`CommunicationChannel, "NotebookStoreGet", <|"Ref"->nb[[1]], "Key"->key, "Promise" -> promise, "Kernel"->Internal`Kernel`Hash|>];
         Then[promise, Function[r, 
             
-            EventFire[internalPromise, Resolve, If[MissingQ[r], r, Uncompress[r] ]  ];
+            EventFire[internalPromise, "Resolve", If[MissingQ[r], r, Uncompress[r] ]  ];
         ] ];
         internalPromise
 ] 

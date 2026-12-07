@@ -85,9 +85,9 @@ probeState[action_, kernel_, symbols_, delay_, aborted_, {values_, events_}, cli
 
       action[hash -> Map[Function[idata, {processTyped[idata], Hash[idata], checkType[idata]}], data] ]; (* added HASH!!! *)
       If[aborted//ReleaseHold,
-        EventFire[promise, Reject, True];
+        EventFire[promise, "Reject", True];
       ,
-        EventFire[promise, Resolve, True ];
+        EventFire[promise, "Resolve", True ];
       ];
     ] ];
   ] ];
@@ -145,7 +145,7 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
         ];
 
         Delete[notification];
-        EventFire[promise, Reject, True];
+        EventFire[promise, "Reject", True];
         Return[promise];        
     ];
     
@@ -159,7 +159,7 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
       ];
 
       Delete[notification];
-      EventFire[promise, Reject, True];
+      EventFire[promise, "Reject", True];
       Return[promise];
     ];
 
@@ -191,7 +191,7 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
             WebUISubmit[dynamicAnalyzer`Sniffer["Eject"], client];
             WebUISubmit[dynamicAnalyzer`Sniffer["Retrack"], client];            
             GenericKernel`Send[machine["Kernel"],  wapi`Tools`ResetFlag["PreserveSymbols"] ];
-            EventFire[promise, Reject, True];
+            EventFire[promise, "Reject", True];
             Delete[notification];
         ],
 
@@ -204,7 +204,7 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
 
             With[{reset = widget["ResetStateFunction"]},
               Then[KernelSniffer[machine["Kernel"], Hold[reset[] ], "EvaluateHeld"], Function[Null,
-                SetTimeout[EventFire[promise, Resolve, True], 1000]
+                SetTimeout[EventFire[promise, "Resolve", True], 1000]
               ] ];
             ];
             
@@ -290,10 +290,10 @@ stateMachine /: blackBox`process[machine_stateMachine, {controls_, modals_, mess
                                   append, machine["Kernel"], machine["Symbols"], maxDelay, Hold[machine["Aborted"] ], {#, events}, client
                               } &/@ states, Function[Null,
 
-                              EventFire[p, Resolve, True];
+                              EventFire[p, "Resolve", True];
                           ], Function[Null,
                             Echo["[wljs-export-html/WidgetStateMachine] Operation was rejected."];
-                            EventFire[p, Reject, True];
+                            EventFire[p, "Reject", True];
                           ] ];  
 
                           Then[p, Function[Null, 

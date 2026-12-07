@@ -272,9 +272,9 @@ NotebookEvaluateAsModuleAsync[RemoteNotebook[uid_] ] := Module[{}, With[{
     
     Then[promise, Function[data,
         If[FailureQ[data],
-            EventFire[backPromise, Resolve, $Failed];
+            EventFire[backPromise, "Resolve", $Failed];
         ,
-            EventFire[backPromise, Resolve, $cachedOutput[uid] ];
+            EventFire[backPromise, "Resolve", $cachedOutput[uid] ];
         ]
     ] ];
 
@@ -331,9 +331,9 @@ NotebookEvaluateAsync[RemoteNotebook[uid_], OptionsPattern[] ] := Module[{}, Wit
     
     Then[promise, Function[data,
         If[FailureQ[data],
-            EventFire[backPromise, Resolve, $Failed];
+            EventFire[backPromise, "Resolve", $Failed];
         ,
-            EventFire[backPromise, Resolve, $cachedOutput[uid] ];
+            EventFire[backPromise, "Resolve", $cachedOutput[uid] ];
         ]
     ] ];
 
@@ -489,7 +489,7 @@ NotebookReadAsync[n_List] := NotebookReadAsync /@ n
 NotebookReadAsync[n_RemoteNotebook] := With[{promise = Promise[], internal = Promise[]},
     EventFire[Internal`Kernel`CommunicationChannel, "GetNotebookProperty", <|"NotebookHash"->n[[1]], "Function"->((If[StringQ[#["FocusedCell"]["Type"] ], #["FocusedCell"]["Hash"], Last[ #["Cells"] ]["Hash"]  ] )&), "Tag"->Null, "Promise" -> (promise), "Kernel"->Internal`Kernel`Hash|>];
     Then[promise, Function[result, 
-        EventFire[internal, Resolve, RemoteCellObj[result] ];
+        EventFire[internal, "Resolve", RemoteCellObj[result] ];
     ] ];
     internal
 ];
@@ -497,7 +497,7 @@ NotebookReadAsync[n_RemoteNotebook] := With[{promise = Promise[], internal = Pro
 NotebookReadAsync[cells: {__RemoteCellObj}] := With[{promise = Promise[], internal = Promise[]},
     EventFire[Internal`Kernel`CommunicationChannel, "GetMultipleCells", <|"Cells"->cells[[All,1]], "Promise" -> (promise), "Kernel"->Internal`Kernel`Hash|>];
     Then[promise, Function[results, 
-        EventFire[internal, Resolve, NotebookRead /@ results]
+        EventFire[internal, "Resolve", NotebookRead /@ results]
     ] ];
     internal
 ];
@@ -505,7 +505,7 @@ NotebookReadAsync[cells: {__RemoteCellObj}] := With[{promise = Promise[], intern
 NotebookReadAsync[o_RemoteCellObj] := With[{promise = Promise[], internal = Promise[], cells = {o}},
     EventFire[Internal`Kernel`CommunicationChannel, "GetMultipleCells", <|"Cells"->cells[[All,1]], "Promise" -> (promise), "Kernel"->Internal`Kernel`Hash|>];
     Then[promise, Function[results, 
-        EventFire[internal, Resolve, NotebookRead[results[[1]] ] ]
+        EventFire[internal, "Resolve", NotebookRead[results[[1]] ] ]
     ] ];
     internal
 ];

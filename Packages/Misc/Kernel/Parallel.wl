@@ -24,7 +24,7 @@ checkState := If[!Parallel`Developer`QueueRun[] && Length[que//Keys] == 0,
 
 remoteResolve[result_, p_Promise] := (
   que[p] = .;
-  EventFire[p, Resolve, result];
+  EventFire[p, "Resolve", result];
 )
 
 SetSharedFunction[remoteResolve]

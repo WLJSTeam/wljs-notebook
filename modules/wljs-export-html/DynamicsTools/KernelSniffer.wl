@@ -17,13 +17,13 @@ KernelSniffer[kernel_, expr_, "EvaluateHeld"] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
     GenericKernel`Send[kernel,  (  
         Internal`Kernel`CaptureWrapperBlock[expr // ReleaseHold];
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, True];     
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", True];     
     )];
 
     p
@@ -33,7 +33,7 @@ KernelSniffer[kernel_, "Inject"] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
@@ -126,7 +126,7 @@ KernelSniffer[kernel_, "Inject"] := With[{
             ];
         ];
 
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, True];      
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", True];      
     )];
 
     p
@@ -136,13 +136,13 @@ KernelSniffer[kernel_, "Reset"] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
     GenericKernel`Send[kernel,  (  
         Internal`Kernel`CaptureEventPool = {};
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, True ];   
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", True ];   
     )];
 
     p
@@ -152,7 +152,7 @@ KernelSniffer[kernel_, "Eject"] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
@@ -172,7 +172,7 @@ KernelSniffer[kernel_, "Eject"] := With[{
 
         Internal`Kernel`CaptureEventPool = {};
 
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, True];      
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", True];      
     )];
 
     p
@@ -182,12 +182,12 @@ KernelSniffer[kernel_, "GetCompressed"] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
     GenericKernel`Send[kernel,  (  
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, Compress[Internal`Kernel`CaptureEventPool] ];      
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", Compress[Internal`Kernel`CaptureEventPool] ];      
     )];
 
     p
@@ -197,12 +197,12 @@ KernelSniffer[kernel_, "SelectCompressed", function_] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
     GenericKernel`Send[kernel,  (  
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, Compress[Select[Internal`Kernel`CaptureEventPool, function] ] ];      
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", Compress[Select[Internal`Kernel`CaptureEventPool, function] ] ];      
     )];
 
     p
@@ -212,12 +212,12 @@ KernelSniffer[kernel_, "SelectCompressed", function_, after_] := With[{
     p = Promise[]
 },
     If[!TrueQ[kernel["ContainerReadyQ"] ], 
-        EventFire[p, Reject, "Kernel is not ready!"];
+        EventFire[p, "Reject", "Kernel is not ready!"];
         Return[];
     ];
 
     GenericKernel`Send[kernel,  (  
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, Compress[Map[after, Select[Internal`Kernel`CaptureEventPool, function] ] ] ];      
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", Compress[Map[after, Select[Internal`Kernel`CaptureEventPool, function] ] ] ];      
     )];
 
     p
@@ -228,7 +228,7 @@ KernelSniffer[kernel_, "FetchSymbol", symbol_String] := With[{
 },
     With[{s = promise // First},
         Echo[StringJoin["[wljs-export-html/KernelSniffer] ", StringTemplate["Fetching ``"][symbol]]];
-        GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[ s ], Resolve, ToExpression[symbol, InputForm] ] ];
+        GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[ s ], "Resolve", ToExpression[symbol, InputForm] ] ];
     ];
 
     promise
@@ -238,7 +238,7 @@ KernelSniffer[kernel_, "ListSymbols"] := With[{
     promise = Promise[]
 },
     With[{s = promise // First},
-        GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[ s ], Resolve, Select[Internal`Kernel`CaptureEventPool, Function[item, item[[2,1]] === "Symbol"] ][[All,2,2]]//DeleteDuplicates
+        GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[ s ], "Resolve", Select[Internal`Kernel`CaptureEventPool, Function[item, item[[2,1]] === "Symbol"] ][[All,2,2]]//DeleteDuplicates
  ] ];
     ];
 
@@ -250,7 +250,7 @@ KernelSniffer[kernel_, "FetchSymbols", symbols_List] := With[{
 },
     With[{s = promise // First},
         Echo[StringJoin["[wljs-export-html/KernelSniffer] ", StringTemplate["Fetching ``"][symbols]]];
-        GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[ s ], Resolve, Table[ToExpression[symbol, InputForm], {symbol, symbols}] ] ];
+        GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[ s ], "Resolve", Table[ToExpression[symbol, InputForm], {symbol, symbols}] ] ];
     ];
 
     promise

@@ -66,8 +66,8 @@ initializeKernel[parameters_][kernel_] := With[{
   With[{s = spinner["Promise"] // First, confirm = Promise[]},
     GenericKernel`Send[kernel,  EventFire[Internal`Kernel`RemoteEvent[ hash ], "State", "Initialized" ]; ];
     GenericKernel`Send[kernel,  
-        EventFire[Internal`Kernel`RemoteEvent[ s ], Resolve, True ]; 
-        EventFire[Internal`Kernel`RemoteEvent[ confirm ], Resolve, True ];
+        EventFire[Internal`Kernel`RemoteEvent[ s ], "Resolve", True ]; 
+        EventFire[Internal`Kernel`RemoteEvent[ confirm ], "Resolve", True ];
     ];
     
     Then[confirm, Function[Null,

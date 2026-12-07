@@ -273,7 +273,7 @@ tests`measureRoundTripRate[maxSamples_:1000] := Module[{
     sampleCount++;
     If[sampleCount >= maxSamples,
       EventRemove["BenchmarkRoundTripPing"];
-      EventFire[result, Resolve, 1/Around[timestamps]];
+      EventFire[result, "Resolve", 1/Around[timestamps]];
       ClearAll[timestamps, sampleCount, sentAt, result];
       Return[];
     ];
@@ -358,7 +358,7 @@ tests`measureKernelToFrontendJSONSample[expr_, maxSamples_:200] := Module[{
     sampleCount++;
     If[sampleCount >= maxSamples,
       EventRemove["BenchmarkReceiveJSON"];
-      EventFire[result, Resolve, 1/Around[timestamps]];
+      EventFire[result, "Resolve", 1/Around[timestamps]];
       ClearAll[timestamps, sampleCount, sentAt, result];
       
       Return[];
@@ -445,7 +445,7 @@ tests`measureFrontendToKernelJSONSample[n_, roundTripLatency_, maxSamples_:200] 
     sampleCount++;
     If[sampleCount >= maxSamples,
       EventRemove["BenchmarkSendJSON"];
-      EventFire[result, Resolve, 1/Around[timestamps]];
+      EventFire[result, "Resolve", 1/Around[timestamps]];
       ClearAll[timestamps, sampleCount, sentAt, result];
       Return[];
     ];
@@ -542,7 +542,7 @@ tests`measureKernelToFrontendBinarySample[expr_, maxSamples_:200] := Module[{
     sampleCount++;
     If[sampleCount >= maxSamples,
       EventRemove["BenchmarkReceiveBinary"];
-      EventFire[result, Resolve, 1/Around[timestamps]];
+      EventFire[result, "Resolve", 1/Around[timestamps]];
       ClearAll[timestamps, sampleCount, sentAt, result];
       Return[];
     ];
@@ -634,7 +634,7 @@ tests`integratedBoids1[] := With[{promise = Promise[]},
                 If[Length[fpsHistory] > 250, 
           ClearAll[handler];
           NotebookClose[window];
-          EventFire[promise, Resolve, {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
+          EventFire[promise, "Resolve", {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
         ];  
   ];
 
@@ -699,7 +699,7 @@ tests`integratedBoids2[] := With[{promise = Promise[]},
                 If[Length[fpsHistory] > 250, 
           ClearAll[handler];
           NotebookClose[window];
-          EventFire[promise, Resolve, {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
+          EventFire[promise, "Resolve", {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
         ];      
   ]&]
 }, 
@@ -746,7 +746,7 @@ Image[buffer//Offload, "Byte", Epilog->{
         If[Length[fpsHistory] > 250, 
           ClearAll[handler];
           NotebookClose[window];
-          EventFire[promise, Resolve, {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
+          EventFire[promise, "Resolve", {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
         ];      
   ]]
 }], TextView[fpsLabel//Offload]]];
@@ -786,7 +786,7 @@ updateFunction = Function[Null,
         If[Length[fpsHistory] > 250, 
           ClearAll[handler];
           NotebookClose[window];
-          EventFire[promise, Resolve, {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
+          EventFire[promise, "Resolve", {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
         ];  
   
 ];
@@ -896,7 +896,7 @@ window = CreateWindow[Graphics3D[{Text[fpsLabel//Offload, {-1,-1,-1}], GraphicsC
         If[Length[fpsHistory] > 250, 
           ClearAll[handler];
           NotebookClose[window];
-          EventFire[promise, Resolve, {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
+          EventFire[promise, "Resolve", {Drop[fpsHistory, 2], Drop[fpsHistoryClean, 2]}];
         ];    
 ]]}]];
 

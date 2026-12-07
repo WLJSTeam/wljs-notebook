@@ -6,12 +6,12 @@ Window[OptionsPattern[]] := With[{promise = OptionValue["Data"]["Promise"], Titl
       EventHandler[Uid, {
         "Success" -> Function[text,
             EventFire[loader, "Remove", <|"Client" -> client|>];
-            EventFire[promise, Resolve, URLDecode[text]];
+            EventFire[promise, "Resolve", URLDecode[text]];
         ],
         
         "Cancelled" -> Function[Null,
             EventFire[loader, "Remove", <|"Client" -> client|>];
-            EventFire[promise, Resolve, False];
+            EventFire[promise, "Resolve", False];
         ]
       }];
     
@@ -95,7 +95,7 @@ Component[OptionsPattern[]] := With[{
         EventHandler[Port, {
             "TextBox" -> Function[data, With[{},
                 Then[WebUIFetch[ModalController[KeyDrop[data, {"Promise", "Client"}]], If[SymbolQ[cli], $CurrentWebSocket, cli]], Function[result,
-                    EventFire[data["Promise"], Resolve, If[StringQ[result], URLDecode[result], result]];
+                    EventFire[data["Promise"], "Resolve", If[StringQ[result], URLDecode[result], result]];
                 ]];                
             ] ]
         }];

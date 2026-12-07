@@ -11,7 +11,7 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-# Release Notes *3.2.3*
+# Release Notes *3.3.0*
 <Now/>
 
 
@@ -20,8 +20,8 @@ Type: Input
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-# Release Notes *3.2.3*
-Mon 7 Dec 2026 20:14:30
+# Release Notes *3.3.0*
+Tue 8 Dec 2026 00:26:13
 
 %-------------------------------------------------------------------------%
 Props:
@@ -50,6 +50,53 @@ We made it easier to recover a deleted input cell. As you know, there's a *Trash
 
 
 Starting with this version, *Trashed cells* also saves a cell's contents when you clear it by selecting all its text and pressing Backspace — the usual <kbd >Ctrl/Cmd-A</kbd>, then <kbd >Backspace</kbd> twice. WLJS detects when a cell's contents are suddenly cleared, assumes you may be about to delete the cell, and saves it to *Trashed cells* ahead of time.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## ⚠️ Breaking changes
+We refactored our Promise API to use plain strings instead of symbol to avoid possible context issues
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## ⚠️ Breaking changes
+We refactored our Promise API to use plain strings instead of symbol to avoid possible context issues
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+Diff["promise = Promise[];
+EventFire[promise, Resolve, 7];
+EventFire[promise, Reject, 7];",
+"promise = Promise[];
+EventFire[promise, \"Resolve\", 7];
+EventFire[promise, \"Reject\", 7];", DiffGranularity->"Lines"]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)($17)(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJJ5kkWVpYpBnoGhunJeqaJJtZ6iYlGRjppplbGhuaGxkYGhiYAgCanBVT"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+This is now applied to all docs, example notebooks and other related project which utilizes promises.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+This is now applied to all docs, example notebooks and other related project which utilizes promises.
 
 %-------------------------------------------------------------------------%
 Props:
@@ -315,7 +362,7 @@ Type: Input
 p = Promise[];
 p~Then~Print;
 
-EventFire[p, Resolve, "Hey"];
+EventFire[p, "Resolve", "Hey"];
 
 %-------------------------------------------------------------------------%
 Display: print
@@ -566,6 +613,11 @@ Key: F309abcbd-eeda-44f6-9b89-9c12245f59dd
 Key: F7cc1b608-a970-4551-9669-8e0b3a5ab437
 %-------------------------------------------------------------------------%
 <|"Public" -> Hold[Graphics[{GrayLevel[0.85], Rectangle[{1, 1}, {2, 2}], RGBColor[1, 0.5, 0], GeometricTransformation[Rectangle[{1, 1}, {2, 2}], {{{1/2, (-2^(-1))*Sqrt[3]}, {Sqrt[3]/2, 1/2}}, {(1 + Sqrt[3])/2, (1 - Sqrt[3])/2}}], GrayLevel[0], PointSize[0.025], Point[{1, 1}]}, ImageSize -> 250, Axes -> True, PlotRange -> {{0, 3}, {0, 3}}]]|>
+
+%-------------------------------------------------------------------------%
+Key: Fb4b988f0-33fa-4c69-bb02-f79317201005
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[ViewDecorator["H", "<div style=\"display:inline-block;box-sizing:border-box;width:640px;height:180px;min-width:220px;min-height:80px;max-width:100%;resize:both;overflow:auto;background:#ffffff;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\" class=\"wljs-card\"><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ddf4ff;color:#0969da;\">@@ -2,2 +2,2 @@</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ffebe9;color:#82071e;\">-EventFire[promise, Resolve, 7];</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#ffebe9;color:#82071e;\">-EventFire[promise, Reject, 7];</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+EventFire[promise, &quot;Resolve&quot;, 7];</div><div style=\"white-space:pre;padding:2px 12px;border-left:3px solid transparent;background:#dafbe1;color:#116329;\">+EventFire[promise, &quot;Reject&quot;, 7];</div></div>"]]|>
 
 %-------------------------------------------------------------------------%
 Key: Fc57a8834-437d-4af2-b8b7-09a6753ac973

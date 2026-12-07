@@ -22,7 +22,7 @@ MicrotaskSubmit::usage = "MicrotaskSubmit[expr_] submit held expression to a mic
 Begin["`Private`"]; 
 
 Snooze = Function[Null, With[{p = Promise[]},
-  SessionSubmit[ScheduledTask[EventFire[p, Resolve, True], {0.001, 1}]];
+  SessionSubmit[ScheduledTask[EventFire[p, "Resolve", True], {0.001, 1}]];
   p
 ]]
 
@@ -70,9 +70,9 @@ asyncTransform[Return[value_]] := With[{result = asyncTransform[value]},
   If[MatchQ[result, _asyncReturn],
     Module[{p = Promise[]},
       Then[Extract[result, 1], Function[resolved,
-        EventFire[p, Resolve, If[MatchQ[resolved, _asyncReturned], resolved, asyncReturned[resolved]]];
+        EventFire[p, "Resolve", If[MatchQ[resolved, _asyncReturned], resolved, asyncReturned[resolved]]];
       ], Function[null0,
-        EventFire[p, Reject, $Failed];
+        EventFire[p, "Reject", $Failed];
       ] ];
 
       asyncReturn[p]
@@ -96,22 +96,22 @@ asyncTransform[If[cond_, a_, b_]] := With[{condition = asyncTransform[cond]},
     Module[{cp = Promise[]},
       Then[Extract[condition, 1], Function[result,
         If[asyncControlQ[result],
-          EventFire[cp, Resolve, result];
+          EventFire[cp, "Resolve", result];
         ,
           With[{branch = asyncTransform[If[result, a, b]]},
             If[MatchQ[branch, _asyncReturn],
               Then[Extract[branch, 1], Function[resolved,
-                EventFire[cp, Resolve, resolved];
+                EventFire[cp, "Resolve", resolved];
               ], Function[null1,
-                EventFire[cp, Reject, $Failed];
+                EventFire[cp, "Reject", $Failed];
               ] ]
             ,
-              EventFire[cp, Resolve, branch];
+              EventFire[cp, "Resolve", branch];
             ]
           ]
         ]
       ], Function[null0,
-        EventFire[cp, Reject, $Failed];
+        EventFire[cp, "Reject", $Failed];
       ]];
 
       asyncReturn[cp]
@@ -123,9 +123,9 @@ asyncTransform[If[cond_, a_, b_]] := With[{condition = asyncTransform[cond]},
           Module[{cap = Promise[]},
           
             Then[Extract[ares, 1], Function[result,
-              EventFire[cap, Resolve, result];
+              EventFire[cap, "Resolve", result];
             ], Function[null0,
-              EventFire[cap, Reject, $Failed];
+              EventFire[cap, "Reject", $Failed];
             ]];
             
             asyncReturn[cap]
@@ -140,9 +140,9 @@ asyncTransform[If[cond_, a_, b_]] := With[{condition = asyncTransform[cond]},
           Module[{cbp = Promise[]},
           
             Then[Extract[bres, 1], Function[result,
-              EventFire[cbp, Resolve, result];
+              EventFire[cbp, "Resolve", result];
             ], Function[null0,
-              EventFire[cbp, Reject, $Failed];
+              EventFire[cbp, "Reject", $Failed];
             ]];
             
             asyncReturn[cbp]
@@ -202,7 +202,7 @@ TableAsync[expr_, {iterator_Symbol, range_?ListQ}] := Module[{results = range}, 
   ]
 },
   applySyncCollect[results, range, wrapperFunction, 0, Length[range], Function[Null,
-    EventFire[p, Resolve, results];
+    EventFire[p, "Resolve", results];
   ] ]; 
 
   p
@@ -219,7 +219,7 @@ DoAsync[expr_, {iterator_Symbol, range_?ListQ}] := With[{
   ] 
 },
   applySync[range, wrapperFunction, 0, Length[range], Function[Null,
-    EventFire[p, Resolve, Null];
+    EventFire[p, "Resolve", Null];
   ] ]; 
 
   p
@@ -231,19 +231,19 @@ SetAttributes[whileAsyncCreate, HoldAll]
 whileAsyncCreate[test_, body_] := Module[{
   p = Promise[], run, runBody, resumeCondition, resumeBody, reject
 },
-  reject[null_] := EventFire[p, Reject, $Failed];
+  reject[null_] := EventFire[p, "Reject", $Failed];
 
   resumeCondition[result_] := Which[
-    MatchQ[result, _asyncReturned], EventFire[p, Resolve, result],
-    MatchQ[result, _asyncBreak], EventFire[p, Resolve, Null],
+    MatchQ[result, _asyncReturned], EventFire[p, "Resolve", result],
+    MatchQ[result, _asyncBreak], EventFire[p, "Resolve", Null],
     MatchQ[result, _asyncContinue], run[],
     TrueQ[result], runBody[],
-    True, EventFire[p, Resolve, Null]
+    True, EventFire[p, "Resolve", Null]
   ];
 
   resumeBody[result_] := Which[
-    MatchQ[result, _asyncReturned], EventFire[p, Resolve, result],
-    MatchQ[result, _asyncBreak], EventFire[p, Resolve, Null],
+    MatchQ[result, _asyncReturned], EventFire[p, "Resolve", result],
+    MatchQ[result, _asyncBreak], EventFire[p, "Resolve", Null],
     MatchQ[result, _asyncContinue], run[],
     True, run[]
   ];
@@ -296,12 +296,12 @@ whileAsyncCreate[test_, body_] := Module[{
       ];
 
       If[MatchQ[conditionResult, _asyncReturned],
-        EventFire[p, Resolve, conditionResult];
+        EventFire[p, "Resolve", conditionResult];
         Return[Null, Module];
       ];
 
       If[MatchQ[conditionResult, _asyncBreak],
-        EventFire[p, Resolve, Null];
+        EventFire[p, "Resolve", Null];
         Return[Null, Module];
       ];
 
@@ -310,7 +310,7 @@ whileAsyncCreate[test_, body_] := Module[{
       ];
 
       If[!TrueQ[conditionResult],
-        EventFire[p, Resolve, Null];
+        EventFire[p, "Resolve", Null];
         Return[Null, Module];
       ];
 
@@ -350,12 +350,12 @@ whileAsyncCreate[test_, body_] := Module[{
       ];
 
       If[MatchQ[bodyResult, _asyncReturned],
-        EventFire[p, Resolve, bodyResult];
+        EventFire[p, "Resolve", bodyResult];
         Return[Null, Module];
       ];
 
       If[MatchQ[bodyResult, _asyncBreak],
-        EventFire[p, Resolve, Null];
+        EventFire[p, "Resolve", Null];
         Return[Null, Module];
       ];
 
@@ -374,9 +374,9 @@ WhileAsync[test_, body_] := Module[{
   p = Promise[]
 },
   Then[loop, Function[result,
-    EventFire[p, Resolve, If[MatchQ[result, _asyncReturned], Extract[result, 1], result]];
+    EventFire[p, "Resolve", If[MatchQ[result, _asyncReturned], Extract[result, 1], result]];
   ], Function[null0,
-    EventFire[p, Reject, $Failed];
+    EventFire[p, "Reject", $Failed];
   ] ];
 
   p
@@ -428,12 +428,12 @@ asyncTransform[Set[a_, b_]] := With[{res = asyncTransform[b]},
     Module[{p5 = Promise[]},
       Then[Extract[res, 1], Function[resolved,
         If[asyncControlQ[resolved],
-          EventFire[p5, Resolve, resolved];
+          EventFire[p5, "Resolve", resolved];
         ,
-          EventFire[p5, Resolve, Set[a, resolved] ];
+          EventFire[p5, "Resolve", Set[a, resolved] ];
         ]
       ], Function[null0,
-        EventFire[p5, Reject, $Failed];
+        EventFire[p5, "Reject", $Failed];
       ] ];
       
       asyncReturn[p5]
@@ -452,22 +452,22 @@ asyncTransform[CompoundExpression[a_, b__]] := With[{first = asyncTransform[a]},
     Module[{p = Promise[]},
       Then[Extract[first, 1], Function[result,
         If[asyncControlQ[result],
-          EventFire[p, Resolve, result];
+          EventFire[p, "Resolve", result];
         ,
           With[{rest = asyncTransform[CompoundExpression[b] ]},
             If[MatchQ[rest, _asyncReturn],
               Then[Extract[rest, 1], Function[resolved,
-                EventFire[p, Resolve, resolved];
+                EventFire[p, "Resolve", resolved];
               ], Function[null1,
-                EventFire[p, Reject, $Failed];
+                EventFire[p, "Reject", $Failed];
               ] ]
             ,
-              EventFire[p, Resolve, rest];
+              EventFire[p, "Resolve", rest];
             ];
           ];
         ]
       ], Function[null2,
-            EventFire[p, Reject, $Failed];
+            EventFire[p, "Reject", $Failed];
       ] ];
 
       asyncReturn[p]
@@ -483,9 +483,9 @@ AsyncFunction[vars_, body_] := Function[vars,
     If[MatchQ[return, _asyncReturn],
       Module[{mainPromise = Promise[]},
         Then[Extract[return, 1], Function[result,
-          EventFire[mainPromise, Resolve, If[MatchQ[result, _asyncReturned], Extract[result, 1], result]];
+          EventFire[mainPromise, "Resolve", If[MatchQ[result, _asyncReturned], Extract[result, 1], result]];
         ], Function[null0,
-          EventFire[mainPromise, Reject, $Failed];
+          EventFire[mainPromise, "Reject", $Failed];
         ] ];
         
         mainPromise
@@ -499,7 +499,7 @@ AsyncFunction[vars_, body_] := Function[vars,
 SetAttributes[AsyncFunction, HoldAll]
 
 PauseAsync[n_Real | n_Integer] := With[{p = Promise[]}, 
-    SessionSubmit[ScheduledTask[EventFire[p, Resolve, True];, {Quantity[n, "Seconds"]}] ];
+    SessionSubmit[ScheduledTask[EventFire[p, "Resolve", True];, {Quantity[n, "Seconds"]}] ];
     p
 ]
 

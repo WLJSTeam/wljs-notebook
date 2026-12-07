@@ -93,12 +93,12 @@ pavlovMachine /: blackBox`process[machine_pavlovMachine, {controls_, modals_, me
         "Abort" -> Function[Null,
             Delete[notification];
             machine["Raw"] = .;
-            EventFire[promise, Reject, True];
+            EventFire[promise, "Reject", True];
         ],
 
         "Continue" -> Function[Null,
             Delete[notification];
-            EventFire[promise, Resolve, True];
+            EventFire[promise, "Resolve", True];
         ]
     }];
 

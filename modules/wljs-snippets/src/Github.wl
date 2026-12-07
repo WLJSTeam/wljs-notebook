@@ -80,7 +80,7 @@ handle[data_Association] := Module[{spinner, promise}, With[{
                             ]
                         }, "Directory"->dir, "PreserveConfiguration"->True, "Deffered"->True] ]},
                                 Echo["[wljs-snippets/Github] Processing completed."];
-                                EventFire[promise, Resolve, e];
+                                EventFire[promise, "Resolve", e];
                         ];
                     ];               
                 ];
@@ -89,13 +89,13 @@ handle[data_Association] := Module[{spinner, promise}, With[{
                     Echo["[wljs-snippets/Github] Snippet installation completed successfully."];
 
                     If[FailureQ[result["Result"] ],
-                        Block[{$CurrentWebSocket = client}, EventFire[spinner["Promise"], Resolve, Null] ];
+                        Block[{$CurrentWebSocket = client}, EventFire[spinner["Promise"], "Resolve", Null] ];
                         Block[{$CurrentWebSocket = client}, EventFire[assoc["Messanger"], "Error", StringRiffle[result["MessagesText"] ] ] ];
                         Return[Null, Module];
                     ];
 
                     With[{newPaclets = Complement[<|"Paclet"->Import[#, "WL"], "Dir"->DirectoryName[#]|> &/@ (DeleteDuplicatesBy[FileNames["PacletInfo.wl" | "PacletInfo.m", {#}, {2}], DirectoryName]& @ FileNameJoin[{dir, "wl_packages"}]), oldPaclets]},
-                            Block[{$CurrentWebSocket = client}, EventFire[spinner["Promise"], Resolve, Null] ];
+                            Block[{$CurrentWebSocket = client}, EventFire[spinner["Promise"], "Resolve", Null] ];
 
                             If[Length[newPaclets] == 0, 
                                 Block[{$CurrentWebSocket = client}, EventFire[assoc["Messanger"], "Warning", "Already installed" ] ];

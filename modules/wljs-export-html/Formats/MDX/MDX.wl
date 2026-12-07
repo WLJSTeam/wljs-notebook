@@ -176,7 +176,7 @@ automaticMode[controls_, modals_, messager_, client_, notebookOnLine_nb`Notebook
     notebookHash = notebookOnLine["Hash"]
 },
     GenericKernel`Send[notebookOnLine["Evaluator"]["Kernel"],  (
-        EventFire[Internal`Kernel`RemoteEvent[ syncPromise // First ], Resolve, wapi`Tools`Serialize[] ]; 
+        EventFire[Internal`Kernel`RemoteEvent[ syncPromise // First ], "Resolve", wapi`Tools`Serialize[] ]; 
     )];
 
     Then[syncPromise, Function[values,
@@ -225,10 +225,10 @@ automaticMode[controls_, modals_, messager_, client_, notebookOnLine_nb`Notebook
                                   #, {controls, modals, messager, client, notebookOnLine, path, name, ext, settings}
                               } &/@ que, Function[Null,
 
-                              EventFire[p, Resolve, True];
+                              EventFire[p, "Resolve", True];
                           ], Function[Null,
 
-                              EventFire[p, Reject, True];
+                              EventFire[p, "Reject", True];
                           ] ];  
 
                           Then[p, Function[Null, 
@@ -305,10 +305,10 @@ manualMode[controls_, modals_, messager_, client_, notebookOnLine_nb`NotebookObj
                                   #, {controls, modals, messager, client, notebookOnLine, path, name, ext, settings}
                               } &/@ list, Function[Null,
 
-                              EventFire[p, Resolve, True];
+                              EventFire[p, "Resolve", True];
                           ], Function[Null,
 
-                              EventFire[p, Reject, True];
+                              EventFire[p, "Reject", True];
                           ] ];  
 
                           Then[p, Function[Null, 

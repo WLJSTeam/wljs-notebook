@@ -43,7 +43,7 @@ evaluationInPlace[text_String, notebook_nb`NotebookObj, controls_, logs_, cli_, 
         If[! TrueQ[check],
             EventFire[logs, "Warning", check];
             Echo["[wljs-editor/ContextMenu] Syntax error detected."];
-            EventFire[p, Reject, $Failed];
+            EventFire[p, "Reject", $Failed];
             Return[p];
         ];
     ];
@@ -59,9 +59,9 @@ evaluationInPlace[text_String, notebook_nb`NotebookObj, controls_, logs_, cli_, 
         (* capture successfull event of the last transaction to end the process *)  
         "Result" -> Function[data, 
             If[TrueQ[data["Overflow"]],
-                    EventFire[p, Resolve, Join[data, <|"Data" -> Association[data["Meta"]]["OverflowContent"] |>]];
+                    EventFire[p, "Resolve", Join[data, <|"Data" -> Association[data["Meta"]]["OverflowContent"] |>]];
                 ,
-                    EventFire[p, Resolve, data];
+                    EventFire[p, "Resolve", data];
             ];
             
         ]

@@ -3569,10 +3569,10 @@ Then[f[], Speak];
 To simulate async events, use these buttons:
 
 ```wolfram
-Button["p1", EventFire[p1, Resolve, True]]
-Button["p2A", EventFire[p2, Resolve, 1]]
-Button["p2B", EventFire[p2, Resolve, 5]]
-Button["p3", EventFire[p3, Resolve, 10]]
+Button["p1", EventFire[p1, "Resolve", True]]
+Button["p2A", EventFire[p2, "Resolve", 1]]
+Button["p2B", EventFire[p2, "Resolve", 5]]
+Button["p3", EventFire[p3, "Resolve", 10]]
 ```
 
 Await-aware control flow [#await-aware-control-flow]
@@ -66588,7 +66588,7 @@ Promise[] _Promise (* constructor *)
 To resolve or reject a promise - use [`EventFire`](../Misc/Events)
 
 ```wolfram
-EventFire[p_Promise, Resolve | Reject, data_]
+EventFire[p_Promise, "Resolve" | "Reject", data_]
 ```
 
   `Promise` is actively used in **async functions**. See more at [Async](../Misc/Async)
@@ -66619,7 +66619,7 @@ p = Promise[];
 
 Then[{1+1, p}, Function[result, Print]];
 Pause[3];
-EventFire[p, Resolve, 43];
+EventFire[p, "Resolve", 43];
 ```
 
 Example [#example]
@@ -66630,8 +66630,8 @@ Let's try with a multiple promise events
 p1 = Promise[];
 p2 = Promise[];
 
-SetTimeout[EventFire[p1, Resolve, Null], 1000];
-SetTimeout[EventFire[p2, Resolve, Null], 1500];
+SetTimeout[EventFire[p1, "Resolve", Null], 1000];
+SetTimeout[EventFire[p2, "Resolve", Null], 1500];
 
 Then[{p1,p2,Null}, Function[Null,
 	Echo["Resolved!"];

@@ -139,7 +139,7 @@ dumpNotebook[notebook_nb`NotebookObj, GlobalMessanger_, ModalController_, client
                   Then[saveNotebook[filename, notebook, "Events"->AppEvent, "Modals"->ModalController, "Client"->client], 
                     Function[savedResult,
 
-                      EventFire[promise, Resolve, True];
+                      EventFire[promise, "Resolve", True];
                       WebUILocation[ StringJoin["/iframe/", URLEncode[ notebook["Path"] ]], client, "Target"->"self" ];
                     ], 
                     Function[error,
@@ -154,7 +154,7 @@ dumpNotebook[notebook_nb`NotebookObj, GlobalMessanger_, ModalController_, client
       Then[saveNotebook[notebook, "Events"->AppEvent, "Modals"->ModalController, "Client"->client], 
         Function[result,
           Print[result];
-          EventFire[promise, Resolve, True];
+          EventFire[promise, "Resolve", True];
         ], 
         Function[error,
           EventFire[GlobalMessanger, "Error", "Failed to save a notebook!"];
@@ -175,7 +175,7 @@ If[TrueQ[notebook["ReadOnly?"]],
   
   Then[cloneNotebook[notebook, path, "Modals"->ModalController, "Client"->client], 
     Function[result,
-      EventFire[promise, Resolve, True];
+      EventFire[promise, "Resolve", True];
       WebUILocation[ StringJoin["/iframe/", URLEncode[ path ] ], client ];
     ], Function[error,
     EventFire[GlobalMessanger, "Error", "Failed to save a notebook!"];

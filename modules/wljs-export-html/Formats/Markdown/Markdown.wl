@@ -268,8 +268,8 @@ With[{
     Echo["[wljs-export-html/Markdown] Saving exported content."];
     Then[saveNotebook[notebook["Path"], notebook, "NoCache"->True], Function[Null,
 
-      EventFire[spinner["Promise"], Resolve, True];
-      EventFire[promise, Resolve, notebook["Path"] ];
+      EventFire[spinner["Promise"], "Resolve", True];
+      EventFire[promise, "Resolve", notebook["Path"] ];
       Delete /@ notebook["Cells"];
       Delete[notebook];
     ] ];

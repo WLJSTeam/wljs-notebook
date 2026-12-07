@@ -132,7 +132,7 @@ evaluateNotebook[uid_, kernel_, originNotebook_, session_, mode_, evalContext_, 
 },
 
     If[MissingQ[notebook],
-        EventFire[promise, Resolve, $Failed];
+        EventFire[promise, "Resolve", $Failed];
         Return[promise];
     ];
 
@@ -193,7 +193,7 @@ evaluateNotebook[uid_, kernel_, originNotebook_, session_, mode_, evalContext_, 
                 EventHandler[transactions//Last, {"Finished" -> Function[Null,
                     Delete /@ transactions;
                 ], "Error" -> Function[err,
-                    EventFire[promise, Resolve, $Failed ];
+                    EventFire[promise, "Resolve", $Failed ];
                     Echo["[wljs-editor/RemoteCells] Remote initialization-cell evaluation failed."];
                     Echo[err, "[wljs-editor/RemoteCells] error details: "];
                     Delete /@ transactions;
@@ -216,7 +216,7 @@ evaluateNotebook[uid_, kernel_, originNotebook_, session_, mode_, evalContext_, 
                 ];
                 SetDirectory[CoffeeLiqueur`Extensions`RemoteCells`Private`SavedDir];
                 Internal`Kernel`$OutputCharactersLimit = CoffeeLiqueur`Extensions`RemoteCells`Private`SavedCharLim;
-                EventFire[Internal`Kernel`RemoteEvent[promise], Resolve, True];
+                EventFire[Internal`Kernel`RemoteEvent[promise], "Resolve", True];
             ];       
 
             
@@ -270,9 +270,9 @@ EventHandler[NotebookEditorChannel // EventClone,
             
                             With[{},
                                 Then[evaluateNotebook[hash, kernel, Null, session, elements, Lookup[assoc, "EvaluationContext", Automatic], ContextIsolation ], Function[result, 
-                                    GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, result] ];
+                                    GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", result] ];
                                 ], Function[Null,
-                                    GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, $Failed] ];
+                                    GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", $Failed] ];
                                 ] ];
                             ];
 
@@ -358,7 +358,7 @@ EventHandler[NotebookEditorChannel // EventClone,
                                 ]
                             },
                                 If[StringQ[dir],
-                                    GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, dir] ];
+                                    GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", dir] ];
                                 ,
                                     Echo["[wljs-editor/RemoteCells] Cannot remove remote cells because the reference notebook path is not a string."];
                                     Echo[dir, "[wljs-editor/RemoteCells] directory: "];
@@ -382,7 +382,7 @@ EventHandler[NotebookEditorChannel // EventClone,
                     With[{ref = data["Ref"]},
                         If[ !MissingQ[cell`HashMap[ref] ] ,
                             Echo[ref, "[wljs-editor/RemoteCells] Removing referenced remote cell: "];
-                            GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, ref] ];
+                            GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", ref] ];
                         ,
                             Echo["[wljs-editor/RemoteCells] Cannot remove the remote cell because neither it nor its reference was found."];
                         ];
@@ -392,7 +392,7 @@ EventHandler[NotebookEditorChannel // EventClone,
                         Echo["[wljs-editor/RemoteCells] Found the parent cell for the remote output."];
                         Echo[parent, "[wljs-editor/RemoteCells] parent cell: "];
                         
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, parent] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", parent] ];
                     ]                 
                 ];
  
@@ -648,11 +648,11 @@ EventHandler[NotebookEditorChannel // EventClone,
                 {notebook = nb`HashMap[ assoc["NotebookHash"] ], f = assoc["Function"], prop = assoc["Tag"], promise = assoc["Promise"], kernel = GenericKernel`HashMap[ assoc["Kernel"] ]},
                 If[prop === Null,
                     With[{val = notebook // f},    
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, val] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", val] ];
                     ];                
                 ,
                     With[{val = notebook[prop] // f},    
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, val] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", val] ];
                     ];                
                 ]
             ]
@@ -662,7 +662,7 @@ EventHandler[NotebookEditorChannel // EventClone,
             With[
                 {cell = cell`HashMap[ assoc["Hash"] ], f = assoc["Function"], prop = assoc["Tag"], promise = assoc["Promise"], kernel = GenericKernel`HashMap[ assoc["Kernel"] ]},
                 With[{val = cell[prop] // f},    
-                    GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, val] ];
+                    GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", val] ];
                 ];
             ]
         ],
@@ -671,7 +671,7 @@ EventHandler[NotebookEditorChannel // EventClone,
             With[
                 {cells = (cell`HashMap /@ assoc["Cells"]),  promise = assoc["Promise"], kernel = GenericKernel`HashMap[ assoc["Kernel"] ]},
                 With[{data = Map[Function[cell, <|"Data"->cell["Data"], "Type"->cell["Type"], "Display"->cell["Display"], "Props"->cell["Props"]|>], cells]},    
-                    GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, data] ];
+                    GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", data] ];
                 ];
             ]
         ],
@@ -722,10 +722,10 @@ EventHandler[NotebookEditorChannel // EventClone,
                                                     |>];  
                                                     Then[proxi, Function[res, 
                                                         WebUIClose[win["Socket"]];
-                                                        EventFire[p, Resolve, res];
+                                                        EventFire[p, "Resolve", res];
                                                     ], Function[err,
                                                         WebUIClose[win["Socket"]];
-                                                        EventFire[p, Reject, err];
+                                                        EventFire[p, "Reject", err];
                                                     ]];
                                                 ]}];
                                                 ElectronIPCSend["createWindow",  StringJoin["/window?id=", win["Hash"] ], "Message"];
@@ -744,10 +744,10 @@ EventHandler[NotebookEditorChannel // EventClone,
                     ];
 
                     Then[p, Function[result, 
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, result] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", result] ];
                     ],
                     Function[Null, 
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, False] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", False] ];
                     ]
                     ];  
                 ];
@@ -763,9 +763,9 @@ EventHandler[NotebookEditorChannel // EventClone,
             With[{nbs = Select[nb`HashMap//Values, Function[n, n["Opened"] ] ]},
                 If[Length[nbs] > 0,
                     Then[WebUIFetch[request, nbs[[1]]["Socket"]], Function[result,
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, result] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", result] ];
                     ], Function[err,
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, False] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", False] ];
                     ]];
                 ,
                     Echo["[wljs-editor/RemoteCells] Search for opened windows"];
@@ -774,9 +774,9 @@ EventHandler[NotebookEditorChannel // EventClone,
                             If[Length[filtered] > 0,
                                 With[{w = (filtered // First)},
                                     Then[WebUIFetch[request, w["Socket"]], Function[result,
-                                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, result] ];
+                                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", result] ];
                                     ], Function[err,
-                                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, False] ];
+                                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", False] ];
                                     ]];                                                                                       
                                 ]
                             ,
@@ -785,10 +785,10 @@ EventHandler[NotebookEditorChannel // EventClone,
                                     win["useTemporal"] = True;
                                     With[{cloned = win // EventClone}, EventHandler[cloned, {"Ready" -> Function[Null,
                                         Then[WebUIFetch[request, win["Socket"]], Function[result,
-                                                GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, result] ];
+                                                GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", result] ];
                                                 Echo["[wljs-editor/RemoteCells] Autoclose temporal window"]; WebUIClose[win["Socket"]]
                                             ], Function[err,
-                                                GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, False] ];
+                                                GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", False] ];
                                                 Echo["[wljs-editor/RemoteCells] Autoclose temporal window"]; WebUIClose[win["Socket"]]
                                         ]]; 
                                         EventRemove[cloned];
@@ -845,11 +845,11 @@ EventHandler[NotebookEditorChannel // EventClone,
                                                     Then[proxi, Function[res,
                                                         Echo["[wljs-editor/RemoteCells] Closing temporal"];
                                                         WebUIClose[win["Socket"]];
-                                                        EventFire[p, Resolve, res];
+                                                        EventFire[p, "Resolve", res];
                                                     ], Function[err, 
                                                         Echo["[wljs-editor/RemoteCells] Closing temporal"];
                                                         WebUIClose[win["Socket"]];
-                                                        EventFire[p, Reject, err];
+                                                        EventFire[p, "Reject", err];
                                                     ]];
                                                     
                                                     
@@ -870,10 +870,10 @@ EventHandler[NotebookEditorChannel // EventClone,
 
 
                     Then[p, Function[result, 
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, result] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", result] ];
                     ],
                     Function[Null, 
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, False] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", False] ];
                     ]
                     ];  
                 ];

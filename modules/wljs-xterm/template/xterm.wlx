@@ -25,7 +25,7 @@ addListeners[cli_, chat_] := With[{socket = EventClone[cli]},
 
 evaluateInPlace[expr_String, k_, p_] := With[{promiseId = p[[1]]},
     GenericKernel`SendAsync[k, With[{},
-            EventFire[Internal`Kernel`RemoteEvent[promiseId], Resolve, <|"Data"->ExportString[ToString[ToExpression[expr, InputForm], InputForm], "Text"]|> ];
+            EventFire[Internal`Kernel`RemoteEvent[promiseId], "Resolve", <|"Data"->ExportString[ToString[ToExpression[expr, InputForm], InputForm], "Text"]|> ];
         ]
     ];
 ];
@@ -45,7 +45,7 @@ getKernelTarget[1] := Function[{data, promise},
     shell
 ]]*)
 
-getKernelTarget[1] := Function[{data, promise}, EventFire[promise, Resolve, <|"Data"->ToString[ToExpression[data, InputForm], InputForm]|>]]
+getKernelTarget[1] := Function[{data, promise}, EventFire[promise, "Resolve", <|"Data"->ToString[ToExpression[data, InputForm], InputForm]|>]]
 
 getKernelTarget[i_] := With[{
     kernel = Part[AppExtensions`KernelList(*`*) // ReleaseHold, i - 1]

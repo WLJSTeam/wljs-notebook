@@ -168,7 +168,7 @@ generateConnectFunction[o_LocalKernelObject] := With[{
         Internal`Kernel`Watchdog["QuickTest"] := Internal`Kernel`Watchdog["Test"];
 
         With[{pid = $ProcessID},  
-            EventFire[Internal`Kernel`RemoteEvent[promise], Resolve, pid];
+            EventFire[Internal`Kernel`RemoteEvent[promise], "Resolve", pid];
         ];
 
     ] // HoldRemotePacket},

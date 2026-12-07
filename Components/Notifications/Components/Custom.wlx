@@ -14,15 +14,15 @@ init[n_] := With[{dom = CreateUUID[]},
     n["DOM"] = dom;
     n["Promise"] = Promise[];
     Then[n["Promise"], Function[Null,
-      EventFire[#, Resolve, Null] &/@ n["Instances"]
+      EventFire[#, "Resolve", Null] &/@ n["Instances"]
     ],
     Function[Null,
-      EventFire[#, Resolve, Null] &/@ n["Instances"]
+      EventFire[#, "Resolve", Null] &/@ n["Instances"]
     ]];
 ];
 
 Notifications`Custom(*`*) /: Delete[n_Notifications`Custom(*`*)] := (
-    EventFire[n["Promise"], Resolve, "Removed"];
+    EventFire[n["Promise"], "Resolve", "Removed"];
 );
 
 Component[n_, client_, controller_] := With[{Uid = n["DOM"], Message = n["Body"], Icon = n["Icon"], Topic = n["Topic"], p = Promise[], LocalController = CreateUUID[]},

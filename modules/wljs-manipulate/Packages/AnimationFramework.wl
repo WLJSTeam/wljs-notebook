@@ -239,14 +239,14 @@ handleWorkers[w_, s_, time_] := Module[{passed = time - w["Timestamp"]},
     If[PromiseQ[r],
       Then[r, Function[nothing,
         If[w["FinishedQ"] =!= Null,
-          EventFire[w["FinishedQ"], Resolve, True];
+          EventFire[w["FinishedQ"], "Resolve", True];
           w["FinishedQ"] = Null;
         ];      
         w["Armed"] = True;
       ]];
     ,
       If[w["FinishedQ"] =!= Null,
-        EventFire[w["FinishedQ"], Resolve, True];
+        EventFire[w["FinishedQ"], "Resolve", True];
         w["FinishedQ"] = Null;
       ];
       w["Armed"] = True;
@@ -270,7 +270,7 @@ handleRunners[r_, s_, time_] := Module[{passed = time - r["Timestamp"], e = r["E
     r["Cycle"] += 1;
 
     If[r["FinishedQ"] =!= Null,
-      EventFire[r["FinishedQ"], Resolve, True];
+      EventFire[r["FinishedQ"], "Resolve", True];
       r["FinishedQ"] = Null;
     ];
 
@@ -319,7 +319,7 @@ AnimationFramework`Delayed[scene_, duration_] := Function[function, With[{t = ti
   Then[t["Promise"], Function[Null,
     With[{r = function},
       Then[r, Function[result,
-        EventFire[p, Resolve, result];
+        EventFire[p, "Resolve", result];
       ] ]
     ]
   ] ];
@@ -344,7 +344,7 @@ Scene /: PauseAsync[scene_Scene, duration_] := With[{t = timer[]},
 handleTimers[t_, s_, time_] := With[{passed = time - t["Timestamp"]},
   If[passed > t["Duration"],
     s["Timers"] = s["Timers"] /. {t -> Nothing};
-    EventFire[t["Promise"], Resolve, True];
+    EventFire[t["Promise"], "Resolve", True];
     DeleteObject[t];
     Return[];
   ];
@@ -380,7 +380,7 @@ handleAnimation[a_, s_, time_] := With[{passed = time - a["Timestamp"], e = a["E
         False
     ];
 
-    EventFire[a["Promise"], Resolve, True];
+    EventFire[a["Promise"], "Resolve", True];
     DeleteObject[a];
     Return[];
   ];
@@ -573,7 +573,7 @@ AnimationFramework`Marker[s_Scene, id_, "End"] := With[{ m = marker[], p = Promi
 handleMarkers[m_, s_Scene, time_] := With[{},
   If[time >= m["Time"],
       s["Markers"] = s["Markers"] /. {m -> Nothing};
-      EventFire[m["Promise"], Resolve, True];
+      EventFire[m["Promise"], "Resolve", True];
       DeleteObject[m];
   ];
 ]
@@ -959,7 +959,7 @@ timelined /: MakeBoxes[t_timelined, StandardForm] := Module[{timer, startingTime
             AppendTo[data, res];
             fetchNext[timelineControls["PopAudio"], s["Window"], cbk]
           ,
-            EventFire[p, Resolve, data];
+            EventFire[p, "Resolve", data];
           ];
         ];
 

@@ -33037,9 +33037,9 @@ StringTemplate[\"Result: ``\"][m]\n  ]\n]];\n\nThen[f[], Speak];",
     "MetaOnly" -> False, "Props" -> <||>, "PublicFields" -> {"Properties"}, 
     "State" -> "Idle", "Type" -> "Output", "UID" -> Null, 
     "Notebook" -> "d996e70b-fc9f-42ab-99b8-3adfbe779f7d"|>, 
-   <|"Data" -> "Button[\"p1\", EventFire[p1, Resolve, True]]\nButton[\"p2A\", \
-EventFire[p2, Resolve, 1]]\nButton[\"p2B\", EventFire[p2, Resolve, \
-5]]\nButton[\"p3\", EventFire[p3, Resolve, 10]]", "Display" -> "codemirror", 
+   <|"Data" -> "Button[\"p1\", EventFire[p1, \"Resolve\", True]]\nButton[\"p2A\", \
+EventFire[p2, \"Resolve\", 1]]\nButton[\"p2B\", EventFire[p2, \"Resolve\", \
+5]]\nButton[\"p3\", EventFire[p3, \"Resolve\", 10]]", "Display" -> "codemirror", 
     "Hash" -> "65e1264c-a74c-41c5-980b-d5708c6a4b4e", "Invisible" -> False, 
     "MetaOnly" -> False, "Props" -> <||>, "PublicFields" -> {"Properties"}, 
     "State" -> "Idle", "Type" -> "Input", "UID" -> Null, 

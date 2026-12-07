@@ -39,13 +39,13 @@ EventHandler[Event, {
         
         EventFire[objectsLoader, "Destroy", <|"Client"->client|>];
         EventFire[ModalController, "Close", True];
-        EventFire[promise, Resolve, result];
+        EventFire[promise, "Resolve", result];
     ],
 
     "Cancel" -> Function[Null,
         EventFire[objectsLoader, "Destroy", <|"Client"->client|>];
         EventFire[ModalController, "Close", True];
-        EventFire[promise, Reject, False];
+        EventFire[promise, "Reject", False];
     ]
 }];
 

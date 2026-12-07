@@ -173,7 +173,7 @@ dumpNotebook[notebook_nb`NotebookObj, GlobalMessanger_, ModalController_, client
     Then[saveNotebook[notebook, "Events"->AppEvent, "Modals"->ModalController, "Client"->client], 
       Function[result,
         EventFire[GlobalMessanger, "Notebook:Saving:Finished", True];
-        EventFire[promise, Resolve, True];
+        EventFire[promise, "Resolve", True];
         Print[result]
       ], 
       Function[error,
@@ -202,7 +202,7 @@ If[TrueQ[notebook["ReadOnly?"]],
   Then[cloneNotebook[notebook, path, "Modals"->ModalController, "Client"->client], 
     Function[result,
       EventFire[GlobalMessanger, "Notebook:Saving:Finished", True];
-      EventFire[promise, Resolve, True];
+      EventFire[promise, "Resolve", True];
       WebUILocation[ StringJoin["/", URLEncode[ path ] ], client ];
     ], Function[error,
        Echo[error, "[Frontend/ExtendedApp] error details: "];

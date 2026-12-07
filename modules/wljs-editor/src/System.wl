@@ -52,7 +52,7 @@ Options[ExportAsync] = Options[Export];
 ExportAsync[file_, content_, maybe___, opts:OptionsPattern[] ] := With[{p = Promise[]},
     If[Length[Kernels[] ] == 0, LaunchKernels[1] ];
     Then[ParallelSubmitAsync[ Export[file, content, maybe, opts] ], Function[res, 
-        EventFire[p, Resolve,  If[FailureQ[res], $Failed, file] ];
+        EventFire[p, "Resolve",  If[FailureQ[res], $Failed, file] ];
     ] ];
     
     p
@@ -104,8 +104,8 @@ InputString[args___] := WaitAll[InputStringAsync[args], 100000]
 
 InputAsync[prompt_, initial_, opts: OptionsPattern[] ] := With[{p = Promise[]}, 
     Then[InputStringAsync[TextString[prompt], ToString[initial, InputForm], opts ], Function[r,
-        If[StringQ[r], EventFire[p, Resolve, ToExpression[r, InputForm] ],
-            EventFire[p, Resolve, $Canceled];
+        If[StringQ[r], EventFire[p, "Resolve", ToExpression[r, InputForm] ],
+            EventFire[p, "Resolve", $Canceled];
         ];
     ] ];
     p
@@ -113,16 +113,16 @@ InputAsync[prompt_, initial_, opts: OptionsPattern[] ] := With[{p = Promise[]},
 
 InputAsync[prompt_, opts: OptionsPattern[] ] := With[{p = Promise[]}, 
     Then[InputStringAsync[TextString[prompt], "", opts ], Function[r,
-        If[StringQ[r], EventFire[p, Resolve, ToExpression[r, InputForm] ],
-            EventFire[p, Resolve, $Canceled];
+        If[StringQ[r], EventFire[p, "Resolve", ToExpression[r, InputForm] ],
+            EventFire[p, "Resolve", $Canceled];
         ];
     ] ];
     p
 ]
 InputAsync[opts: OptionsPattern[] ] := With[{p = Promise[]}, 
     Then[InputStringAsync["Input", "", opts ], Function[r,
-        If[StringQ[r], EventFire[p, Resolve, ToExpression[r, InputForm] ],
-            EventFire[p, Resolve, $Canceled];
+        If[StringQ[r], EventFire[p, "Resolve", ToExpression[r, InputForm] ],
+            EventFire[p, "Resolve", $Canceled];
         ];
     ] ];
     p
@@ -137,9 +137,9 @@ InputStringAsync[prompt_String:"Input text", initial_String:"", opts: OptionsPat
     |>, "Kernel"->Internal`Kernel`Hash, "Promise" -> (promise)|>];
     Then[promise, Function[result,
         If[StringQ[result],
-            EventFire[p, Resolve, result]
+            EventFire[p, "Resolve", result]
         ,
-            EventFire[p, Resolve, $Canceled]
+            EventFire[p, "Resolve", $Canceled]
         ]
     ] ];
 
@@ -186,7 +186,7 @@ ChoiceDialogAsync[expr_String] := With[{
     |>, "Kernel"->Internal`Kernel`Hash, "Promise" -> (promise)|>];
 
     Then[promise, Function[result,
-        EventFire[backpromise, Resolve, (result["response"] === 0 || result === True)];
+        EventFire[backpromise, "Resolve", (result["response"] === 0 || result === True)];
     ] ];
 
     backpromise
@@ -202,7 +202,7 @@ ChoiceDialogAsync[expr_String, Rule["Notebook", n_] ] := With[{
     |>, "Kernel"->Internal`Kernel`Hash, "Promise" -> (promise)|>];
 
     Then[promise, Function[result,
-        EventFire[backpromise, Resolve, (result["response"] === 0 || result === True)];
+        EventFire[backpromise, "Resolve", (result["response"] === 0 || result === True)];
     ] ];
 
     backpromise
@@ -220,7 +220,7 @@ ChoiceDialogAsync[expr_] := With[{
     |>, "Kernel"->Internal`Kernel`Hash, "Promise" -> (promise)|>];
 
     Then[promise, Function[result,
-        EventFire[backpromise, Resolve, result === 1];
+        EventFire[backpromise, "Resolve", result === 1];
     ] ];
 
     backpromise
@@ -237,7 +237,7 @@ ChoiceDialogAsync[expr_, Rule["Notebook", n_] ] := With[{
     |>, "Kernel"->Internal`Kernel`Hash, "Promise" -> (promise)|>];
 
     Then[promise, Function[result,
-        EventFire[backpromise, Resolve, result === 1];
+        EventFire[backpromise, "Resolve", result === 1];
     ] ];
 
     backpromise
@@ -257,10 +257,10 @@ ChoiceDialogAsync[expr_, rules : {Rule[_, _]..} ] := With[{
     Then[promise, Function[result,
         Switch[result,
             False,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
         ];
         
     ] ];
@@ -282,10 +282,10 @@ ChoiceDialogAsync[expr_, rules : {Rule[_, _]..}, Rule["Notebook", n_] ] := With[
     Then[promise, Function[result,
         Switch[result,
             False,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
         ];
         
     ] ];
@@ -307,10 +307,10 @@ ChoiceDialogAsync[expr_, rules : {Rule[_String, _]..} ] := With[{
     Then[promise, Function[result,
         Switch[result,
             False,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
         ];
         
     ] ];
@@ -332,10 +332,10 @@ ChoiceDialogAsync[expr_, rules : {Rule[_String, _]..}, Rule["Notebook", n_] ] :=
     Then[promise, Function[result,
         Switch[result,
             False,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
         ];
         
     ] ];
@@ -356,10 +356,10 @@ ChoiceDialogAsync[expr_String, rules : {Rule[_, _]..} ] := With[{
     Then[promise, Function[result,
         Switch[result,
             False,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
         ];
         
     ] ];
@@ -380,10 +380,10 @@ ChoiceDialogAsync[expr_String, rules : {Rule[_, _]..}, Rule["Notebook", n_] ] :=
     Then[promise, Function[result,
         Switch[result,
             False,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
         ];
         
     ] ];
@@ -404,10 +404,10 @@ ChoiceDialogAsync[expr_String, rules : {Rule[_String, _]..} ] := With[{
     Then[promise, Function[result,
         Switch[result,
             _Integer,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
         ];
         
     ] ];
@@ -428,10 +428,10 @@ ChoiceDialogAsync[expr_String, rules : {Rule[_String, _]..}, Rule["Notebook", n_
     Then[promise, Function[result,
         Switch[result,
             _Integer,
-                EventFire[backpromise, Resolve, rules[[result, 2]]];
+                EventFire[backpromise, "Resolve", rules[[result, 2]]];
             ,
             _,
-                EventFire[backpromise, Resolve, rules[[-1, 2]]];
+                EventFire[backpromise, "Resolve", rules[[-1, 2]]];
         ];
         
     ] ];
@@ -448,16 +448,16 @@ SystemDialogInputAsync[any_, opts: OptionsPattern[] ] := SystemDialogInputAsync[
 
 fixPath[p_Promise] := With[{b = Promise[]},
     Then[p, Function[res, 
-        If[!StringQ[res], EventFire[b, Resolve, False] ];
-        EventFire[b, Resolve, res // URLDecode];
+        If[!StringQ[res], EventFire[b, "Resolve", False] ];
+        EventFire[b, "Resolve", res // URLDecode];
     ] ];
     b
 ]
 
 fixPaths[p_Promise] := With[{b = Promise[]},
     Then[p, Function[res, 
-        If[!ListQ[res], EventFire[b, Resolve, False] ];
-        EventFire[b, Resolve, URLDecode /@ res];
+        If[!ListQ[res], EventFire[b, "Resolve", False] ];
+        EventFire[b, "Resolve", URLDecode /@ res];
     ] ];
     b
 ]

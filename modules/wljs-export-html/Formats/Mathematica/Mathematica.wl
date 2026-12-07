@@ -570,7 +570,7 @@ convert[Cell[BoxData[boxes_], type: ("Input" | "Output" | "Code"), ___], noteboo
     source = staticGraphicsOutputSource[boxes, "", notebook];
     If[source =!= "",
       cell`CellObj["Data" -> source, "Type" -> "Output", "Notebook" -> notebook];
-      EventFire[p, Resolve, True];
+      EventFire[p, "Resolve", True];
       Return[p]
     ];
     If[interactiveBoxesQ[boxes], Return[]];
@@ -581,10 +581,10 @@ convert[Cell[BoxData[boxes_], type: ("Input" | "Output" | "Code"), ___], noteboo
   With[{promise = p, preparedBoxes = prepared},
     Then[convertInPlace[preparedBoxes, kernel], Function[reply,
       emitConvertedCell[reply, preparedBoxes, type, notebook];
-      EventFire[promise, Resolve, True];
+      EventFire[promise, "Resolve", True];
     ], Function[error,
       emitConvertedCell[$Failed, preparedBoxes, type, notebook];
-      EventFire[promise, Resolve, True];
+      EventFire[promise, "Resolve", True];
     ]];
   ];
   p
@@ -802,7 +802,7 @@ convert[Cell[CellGroupData[list_List, ___], ___], notebook_, kernel_] := With[{p
           #, notebook, kernel
       } &/@ list, Function[Null,
 
-      EventFire[p, Resolve, True];
+      EventFire[p, "Resolve", True];
   ] ];
   p
 ]
@@ -810,7 +810,7 @@ convert[Cell[CellGroupData[list_List, ___], ___], notebook_, kernel_] := With[{p
 convertInPlace[expr_, k_] := With[{p = Promise[], prepared = prepareBoxes[expr]},
     GenericKernel`Send[k,  (
         Needs["BoxesConverter`"->None];
-        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve,
+        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve",
           With[{},
             TimeConstrained[BoxesConverter`WLJSDisplayForm[prepared], 10, "$Failed"]
           ]
@@ -873,7 +873,7 @@ With[{
                       ];
                       
                       Then[saveNotebook[notebook["Path"], notebook, "NoCache"->True], Function[Null,
-                        EventFire[promise, Resolve, notebook["Path"] ];
+                        EventFire[promise, "Resolve", notebook["Path"] ];
                         Delete /@ notebook["Cells"];
                         Delete[notebook];
                       ] ];

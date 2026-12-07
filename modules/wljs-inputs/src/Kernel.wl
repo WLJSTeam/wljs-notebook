@@ -286,7 +286,7 @@ InputAutocomplete[autocomplete_, default_String, opts: OptionsPattern[] ] := Wit
 	With[{uid = OptionValue["Event"], handler = Unique["System`xhxComplete"]},
 		handler[data_String] := With[{promise = Promise[]}, 
 		   autocomplete[data, Function[cbk,
-		    EventFire[promise, Resolve, cbk]
+		    EventFire[promise, "Resolve", cbk]
 		   ]];
 		   promise
 		];

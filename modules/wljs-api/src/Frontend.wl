@@ -502,9 +502,9 @@ apiCall[request_, "/api/notebook/cells/readcontent/"] := Module[{body = request[
             With[{p = Promise[], expr = If[TrueQ[cell["Overflow"]], cell["OverflowContent"], cell["Data"]], finalPromise = Promise[]},
                 GenericKernel`Send[k,
                     If[summarize,
-                        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve, CoffeeLiqueur`Extensions`Shallow`Internal`fitToBudget[CheckAbort[TimeConstrained[ToExpression[expr, InputForm], 60, $TimedOut], $Aborted ], maxLength] ];
+                        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve", CoffeeLiqueur`Extensions`Shallow`Internal`fitToBudget[CheckAbort[TimeConstrained[ToExpression[expr, InputForm], 60, $TimedOut], $Aborted ], maxLength] ];
                     ,
-                        EventFire[Internal`Kernel`RemoteEvent[ p // First ], Resolve,   
+                        EventFire[Internal`Kernel`RemoteEvent[ p // First ], "Resolve",   
                             With[{res = CheckAbort[TimeConstrained[ToExpression[expr, InputForm], 60, $TimedOut], $Aborted ]},  
                                 If[!FailureQ[res] && res =!= $Aborted && res =!= $TimedOut, 
                                     ToString[res, InputForm],
@@ -518,7 +518,7 @@ apiCall[request_, "/api/notebook/cells/readcontent/"] := Module[{body = request[
                 Then[p, Function[payload,
                     EventFire[
                         finalPromise,
-                        Resolve,
+                        "Resolve",
                         If[StringLength[payload] > maxLength,
                             StringTake[payload, maxLength]<>"..."
                         ,
@@ -988,7 +988,7 @@ apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Bo
                 Block[{$CurrentWebSocket = socket}, With[{
                     timer = SetTimeout[
                         EventFire[controller, "Abort", Null];
-                        EventFire[promise, Resolve, "$TimedOut" ]; 
+                        EventFire[promise, "Resolve", "$TimedOut" ]; 
                         EventRemove[events, "Warning"];
                         ClearAll[accumulatedMessages];
                         Echo["[wljs-api/Frontend] Aborting the current operation."];
@@ -1034,9 +1034,9 @@ apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Bo
                               |> ], {out, shortened}]},
                                 Map[Function[printCell, AppendTo[accumulatedMessages, cell`HashMap[fromAlias[printCell["Id"]]]["Data"]//ToString ]], Select[cellsGenerated, (#["Display"] === "print")&]];
                                 If[Length[accumulatedMessages] > 0,
-                                    EventFire[promise, Resolve,  Join[Select[cellsGenerated, (#["Display"] =!= "print")&], {<|"Messages"->trimMessages[accumulatedMessages, maxCharacters]|>}]]; 
+                                    EventFire[promise, "Resolve",  Join[Select[cellsGenerated, (#["Display"] =!= "print")&], {<|"Messages"->trimMessages[accumulatedMessages, maxCharacters]|>}]]; 
                                 ,
-                                    EventFire[promise, Resolve,  Select[cellsGenerated, (#["Display"] =!= "print")&]]; 
+                                    EventFire[promise, "Resolve",  Select[cellsGenerated, (#["Display"] =!= "print")&]]; 
                                 ];
                                 ClearAll[accumulatedMessages];
                               ];
@@ -1068,14 +1068,14 @@ trimMessages[messages_, maxCharacters_:1000] := Select[
 
 majorHeadsPreview[k_, exprs_, True, lim_:1500] := With[{promise = Promise[]},
     GenericKernel`Send[k,
-        EventFire[Internal`Kernel`RemoteEvent@promise, Resolve, CoffeeLiqueur`Extensions`Shallow`Internal`fitToBudget[ToExpression[#, InputForm], lim] &/@ exprs ];
+        EventFire[Internal`Kernel`RemoteEvent@promise, "Resolve", CoffeeLiqueur`Extensions`Shallow`Internal`fitToBudget[ToExpression[#, InputForm], lim] &/@ exprs ];
     ];
     promise
 ]
 
 majorHeadsPreview[k_, exprs_, False, lim_:1500] := With[{promise = Promise[]},
     GenericKernel`Send[k,
-        EventFire[Internal`Kernel`RemoteEvent@promise, Resolve, With[{ex = ToExpression[#, InputForm]}, {r = If[!FailureQ[ex], ToString[ex, InputForm], #]}, 
+        EventFire[Internal`Kernel`RemoteEvent@promise, "Resolve", With[{ex = ToExpression[#, InputForm]}, {r = If[!FailureQ[ex], ToString[ex, InputForm], #]}, 
             If[StringLength[r] > lim,
                 StringTake[r, lim]<>"..."
             ,
@@ -1188,12 +1188,12 @@ apiCall[request_, "/api/kernel/evaluate/"] := Module[{body = request["Body"]},
 
 
         Then[promise, Function[payload, Module[{},
-            EventFire[finalPromise, Resolve, payload];
+            EventFire[finalPromise, "Resolve", payload];
         ]]];
 
         If[dir === Null,
             GenericKernel`Send[k, 
-              EventFire[Internal`Kernel`RemoteEvent[ promise // First ], Resolve, 
+              EventFire[Internal`Kernel`RemoteEvent[ promise // First ], "Resolve", 
                 With[{
                   postProcess = Function[data,
                     With[{string = ToString[data, InputForm]},
@@ -1241,7 +1241,7 @@ apiCall[request_, "/api/kernel/evaluate/"] := Module[{body = request["Body"]},
             GenericKernel`Send[k, 
                 With[{prev = Directory[]}, 
                     SetDirectory[dir];
-                    EventFire[Internal`Kernel`RemoteEvent[ promise // First ], Resolve, 
+                    EventFire[Internal`Kernel`RemoteEvent[ promise // First ], "Resolve", 
                       With[{
                         postProcess = Function[data,
                           With[{string = ToString[data, InputForm]},

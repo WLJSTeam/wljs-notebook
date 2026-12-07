@@ -221,8 +221,8 @@ With[{
                                     win["Data"] = "<div class=\"px-4 py-2\"><small>Output window must be written in WLX. Plain Wolfram is not supported due to context switching issues.</small></div>";
                                 ];
 
-                                EventFire[spinner["Promise"], Resolve, True];
-                                EventFire[readyPromise, Resolve, True];
+                                EventFire[spinner["Promise"], "Resolve", True];
+                                EventFire[readyPromise, "Resolve", True];
 
                                 Echo["[wljs-export-html/WLW] Restoring context"];
                                 (* This must be here. If you put it in Finished, then it outputs local variables
@@ -262,8 +262,8 @@ With[{
                                 
                           
 
-                                EventFire[spinner["Promise"], Resolve, True];
-                                EventFire[readyPromise, Resolve, True]; 
+                                EventFire[spinner["Promise"], "Resolve", True];
+                                EventFire[readyPromise, "Resolve", True]; 
 
                                 Echo["[wljs-export-html/WLW] Restoring context"];
                                 GenericKernel`Send[kernel,
@@ -297,7 +297,7 @@ With[{
                         }];
 
                         Echo["[wljs-export-html/WLW] Refresh the page"];
-                        EventFire[promise, Resolve, {StringJoin["/window?id=", win["Hash"] ], ""} ];
+                        EventFire[promise, "Resolve", {StringJoin["/window?id=", win["Hash"] ], ""} ];
                     
                     ];                    
 

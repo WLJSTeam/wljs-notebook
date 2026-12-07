@@ -130,17 +130,17 @@ streamer[stream_][Nothing, uid_] := With[{sym = store[uid]},
 transition[promise_, kernel_, mode_, opts: OptionsPattern[] ] := (
     kernel["DebuggingMode"] = mode;
     EventFire[kernel["AsyncStateChannel"], "State", mode ];
-    EventFire[promise, Resolve, mode ];
+    EventFire[promise, "Resolve", mode ];
 );
 
-transition[promise_, kernel_, "Normal", "Normal", opts: OptionsPattern[] ] := EventFire[promise, Resolve, True];
+transition[promise_, kernel_, "Normal", "Normal", opts: OptionsPattern[] ] := EventFire[promise, "Resolve", True];
 transition[promise_, kernel_, "Normal", "Aborted", opts: OptionsPattern[] ] := With[{echo = OptionValue["Logger"]},
 
     kernel["AsyncStreamer"][ReturnTextPacket["$Aborted"] :> With[{},
         echo["Debugger >> Got $Aborted packet"];
         kernel["DebuggingMode"] = "Normal";
         EventFire[kernel["AsyncStateChannel"], "State", kernel["DebuggingMode"] ];
-        EventFire[promise, Resolve, True];        
+        EventFire[promise, "Resolve", True];        
     ] ];
 
     kernel["DebuggingMode"] = "In transition";
@@ -173,7 +173,7 @@ transition[promise_, kernel_, "Normal", "Inspect", opts: OptionsPattern[] ] := W
                     kernel["DebuggingMode"] = "Inspect";
                     EventFire[kernel["AsyncStateChannel"], "State", kernel["DebuggingMode"] ];
 
-                    EventFire[promise, Resolve, True];
+                    EventFire[promise, "Resolve", True];
                 ] ];
 
                 echo["Debugger >> Choose (i)"];
@@ -200,11 +200,11 @@ transition[promise_, kernel_, "Inspect", "Normal", opts: OptionsPattern[] ] := W
 
     LinkWrite[kernel["Link"], EnterTextPacket["Return[]"] ];
 
-    EventFire[promise, Resolve, True];
+    EventFire[promise, "Resolve", True];
 ];
 
 transition[promise_, kernel_, c_, t_, opts: OptionsPattern[] ] := (
-    EventFire[promise, Reject, StringTemplate["Transition from `` to `` is not possible"][c,t] ];
+    EventFire[promise, "Reject", StringTemplate["Transition from `` to `` is not possible"][c,t] ];
 )
 
 Options[transition] = {"Logger" -> Function[value, Echo[value, "[wljs-debugger/Utils] Transition log: "]]}

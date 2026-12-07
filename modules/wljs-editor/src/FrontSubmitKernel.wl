@@ -125,14 +125,14 @@ FrontFetchAsync[expr_, OptionsPattern[] ] := With[{cli = OptionValue["Window"]["
         EventRemove[event];
 
         If[FailureQ[result],
-            EventFire[promise, Reject, result]
+            EventFire[promise, "Reject", result]
         ,
-            EventFire[promise, Resolve, result]
+            EventFire[promise, "Resolve", result]
         ]
     ] ];
 
     If[FailureQ[WLJSTransportSend[FSAsk[expr, event], cli]],
-        EventFire[promise, Reject, $Failed]
+        EventFire[promise, "Reject", $Failed]
     ];
 
     promise

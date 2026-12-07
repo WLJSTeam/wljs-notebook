@@ -455,7 +455,7 @@ Print["Synthetic held transport, source semantics, static displays and dynamic-o
 savedConverterDefinitions = DownValues[CoffeeLiqueur`Extensions`ExportImport`Mathematica`Internal`convertInPlace];
 ClearAll[CoffeeLiqueur`Extensions`ExportImport`Mathematica`Internal`convertInPlace];
 CoffeeLiqueur`Extensions`ExportImport`Mathematica`Internal`convertInPlace[_, _] :=
-  With[{p = Promise[]}, EventFire[p, Reject, $Failed]; p];
+  With[{p = Promise[]}, EventFire[p, "Reject", $Failed]; p];
 emitted = {}; completed = False;
 Then[CoffeeLiqueur`Extensions`ExportImport`Mathematica`Internal`convert[
   Cell[BoxData[RowBox[{"x", "=", "1"}]], "Input"], None, Null],

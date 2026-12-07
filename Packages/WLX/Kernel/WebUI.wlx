@@ -223,14 +223,14 @@ WebUIFetch[expr_, client_:$CurrentWebSocket, OptionsPattern[]] := With[{event = 
     EventHandler[event, Function[result,
         EventRemove[event];
         If[FailureQ[result],
-            EventFire[promise, Reject, result]
+            EventFire[promise, "Reject", result]
         ,
-            EventFire[promise, Resolve, result]
+            EventFire[promise, "Resolve", result]
         ]
     ]];
 
     If[FailureQ[WebUISubmit[UIAsk[expr, event], client]],
-        EventFire[promise, Reject, $Failed];
+        EventFire[promise, "Reject", $Failed];
     ];
 
     promise

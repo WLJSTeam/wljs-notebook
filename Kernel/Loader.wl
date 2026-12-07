@@ -87,9 +87,9 @@ BeginPackage["CoffeeLiqueur`Notebook`Loader`", {
                 r = Close[stream];
 
                 If[!StringQ[r] && (r =!= Null), 
-                    Echo["[Kernel/Loader] Failed to write notebook data."]; Echo[r, "[Kernel/Loader] error details: "]; EventFire[promise, Reject, r]
+                    Echo["[Kernel/Loader] Failed to write notebook data."]; Echo[r, "[Kernel/Loader] error details: "]; EventFire[promise, "Reject", r]
                 ,
-                    EventFire[promise, Resolve, notebook];
+                    EventFire[promise, "Resolve", notebook];
                 ];
             ];
 
@@ -105,9 +105,9 @@ BeginPackage["CoffeeLiqueur`Notebook`Loader`", {
 
                 If[!StringQ[r] && (r =!= Null), 
                     Echo["[Kernel/Loader] Failed to write notebook data."]; Echo[r, "[Kernel/Loader] error details: "];
-                    EventFire[promise, Reject, r]
+                    EventFire[promise, "Reject", r]
                 ,
-                    EventFire[promise, Resolve, notebook];
+                    EventFire[promise, "Resolve", notebook];
                 ];
             ];
         ];
@@ -157,12 +157,12 @@ BeginPackage["CoffeeLiqueur`Notebook`Loader`", {
 
     reload[notebook_nb`NotebookObj, opts: OptionsPattern[] ] := Module[{cells}, With[{p = Promise[]},
         If[ !StringQ[notebook["Path"] ],
-            EventFire[p, Resolve, $Failed];
+            EventFire[p, "Resolve", $Failed];
             Return[p];
         ];
 
         nb`LoadCellFromFile[notebook["Path"], notebook];
-        EventFire[p, Resolve, True];
+        EventFire[p, "Resolve", True];
 
         p
     ] ];

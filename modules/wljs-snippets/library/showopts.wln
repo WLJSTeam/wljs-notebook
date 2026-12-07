@@ -100,14 +100,14 @@ OptionsHelper`Component[name_, o_List,  promise_] := Module[{array = {}, garbage
 
  EventHandler[ListUID, {
   "Cancel" -> Function[Null,
-    EventFire[promise, Reject, False];
+    EventFire[promise, "Reject", False];
     Print["Cancelled"];
     EventRemove /@ garbage;
     EventRemove[ListUID];
   ],
 
   "Submit" -> Function[data,
-    EventFire[promise, Resolve, StringRiffle[Select[Transpose[{data, array}], First][[All,2]], ", "]];
+    EventFire[promise, "Resolve", StringRiffle[Select[Transpose[{data, array}], First][[All,2]], ", "]];
     EventRemove /@ garbage;
     EventRemove[ListUID];
   ]

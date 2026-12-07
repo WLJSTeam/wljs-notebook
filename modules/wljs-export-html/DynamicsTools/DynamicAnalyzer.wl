@@ -35,7 +35,7 @@ showAllConnections[kernel_] := With[{
                     ], groups]
             ]},
 
-            EventFire[promise, Resolve, result];
+            EventFire[promise, "Resolve", result];
         ] 
     ] ];
     
@@ -49,7 +49,7 @@ report[kernel_] := With[{
 },
     Then[request, Function[dataset, 
         With[{groups = proto`splitIntoGroups[dataset // Uncompress ]},
-            EventFire[promise, Resolve, MapIndexed[Function[{group, index}, 
+            EventFire[promise, "Resolve", MapIndexed[Function[{group, index}, 
                 <|"Summary" -> report["Group", group], "Raw" -> group|>
             ], groups] ];
         ]

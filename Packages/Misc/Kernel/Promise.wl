@@ -33,26 +33,26 @@ Promise /: WaitAll[ Promise[uid_], Timeout_:15 ] := Module[{timeout = 500 Timeou
 
 Promise[] := With[{uid = CreateUUID[]}, 
     EventHandler[uid, {
-        Resolve -> earlyBird[uid, True],
-        Reject  -> earlyBird[uid, False]
+        "Resolve" -> earlyBird[uid, True],
+        "Reject"  -> earlyBird[uid, False]
     }];
 
     Promise[uid] 
 ] 
 
-Promise[uid_]["Resolve", data_:True] := EventFire[Promise[uid], Resolve, data];
+Promise[uid_]["Resolve", data_:True] := EventFire[Promise[uid], "Resolve", data];
 
-Promise[uid_]["Reject", data_:True] := EventFire[Promise[uid], Reject, data];
+Promise[uid_]["Reject", data_:True] := EventFire[Promise[uid], "Reject", data];
 
 Promise /: EventHandler[Promise[uid_], any_ ] := EventHandler[uid, any]
 
-Promise /: EventFire[Promise[uid_], Resolve, data_] := With[{},
-    EventFire[uid, Resolve, data];
+Promise /: EventFire[Promise[uid_], "Resolve", data_] := With[{},
+    EventFire[uid, "Resolve", data];
     EventRemove[uid];
 ]
 
-Promise /: EventFire[Promise[uid_], Reject, data_] := With[{},
-    EventFire[uid, Reject, data];
+Promise /: EventFire[Promise[uid_], "Reject", data_] := With[{},
+    EventFire[uid, "Reject", data];
     EventRemove[uid];
 ]
 
@@ -69,8 +69,8 @@ Then[p_Promise, resolve_, reject_] := With[{},
  
     If[!ResolvedQ[p],
         EventHandler[p, {
-            Resolve -> resolve,
-            Reject  -> reject
+            "Resolve" -> resolve,
+            "Reject"  -> reject
         }]
     ,
        

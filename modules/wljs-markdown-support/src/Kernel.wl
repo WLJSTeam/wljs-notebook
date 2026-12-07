@@ -35,10 +35,10 @@ postProcess[string_String] := Module[{drawings = {}}, With[{p = Promise[], win =
 
     If[Length[drawings] > 0,
         Then[FrontFetchAsync[Internal`Kernel`EXJSEvaluator[ StringDrop[#, 2] &/@ drawings ], "Window"->win], Function[transformed,
-            EventFire[p, Resolve, StringReplace[string, (Rule @@ #)&/@Transpose[{drawings, StringJoin["\n<div class=\"text-center w-full\">", #, "</div>\n"] &/@ ({transformed} // Flatten)}] ] ];
+            EventFire[p, "Resolve", StringReplace[string, (Rule @@ #)&/@Transpose[{drawings, StringJoin["\n<div class=\"text-center w-full\">", #, "</div>\n"] &/@ ({transformed} // Flatten)}] ] ];
         ] ];
     ,
-        EventFire[p, Resolve, string];
+        EventFire[p, "Resolve", string];
     ];
 
     p

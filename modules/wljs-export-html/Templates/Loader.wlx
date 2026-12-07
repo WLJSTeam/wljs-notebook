@@ -12,7 +12,7 @@ Component[OptionsPattern[]] := With[{EventChannel = CreateUUID[], decode = Optio
               Pause[1];
               Echo["[wljs-export-html/Loader] Loader configuration:"];
               Echo[result, "[wljs-export-html/Loader] operation result: "];
-              (*/*EventFire[spinner["Promise"], Resolve, True];*/*)
+              (*/*EventFire[spinner["Promise"], "Resolve", True];*/*)
               Which[
                 StringQ[result],
                   If[iframeQ, 

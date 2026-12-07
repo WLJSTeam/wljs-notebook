@@ -81,12 +81,12 @@ animationMachine /: blackBox`process[machine_animationMachine, {controls_, modal
         "Abort" -> Function[Null,
             Delete[notification];
             machine["Values"]=.;
-            EventFire[promise, Reject, True];
+            EventFire[promise, "Reject", True];
         ],
 
         "Continue" -> Function[Null,
             Delete[notification];
-            EventFire[promise, Resolve, True];
+            EventFire[promise, "Resolve", True];
         ]
     }];
 

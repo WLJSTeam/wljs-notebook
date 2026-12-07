@@ -160,7 +160,7 @@ checkWSLink[notebook_, client_, event_String, log_String, p_:Null] := With[{
 
     If[notebook["WebSocketQ"] === True, 
         Echo["[Views/Notebook] The evaluation-kernel WebSocket is already connected."];
-        EventFire[promise, Resolve, True];
+        EventFire[promise, "Resolve", True];
         Return[];
     ];
 
@@ -187,7 +187,7 @@ checkWSLink[notebook_, client_, event_String, log_String, p_:Null] := With[{
                             Echo["[Views/Notebook] Kernel connection is ready; starting evaluation."];
                             EventFire[log, "WebSocket:Kernel:Connected", notebook];
                             Delete[spinner];
-                            EventFire[promise, Resolve, True];
+                            EventFire[promise, "Resolve", True];
                         ],
 
                         "WebSocketLost" -> Function[Null,
@@ -312,7 +312,7 @@ requestKernel[notebook_, kernels_, modals_, logs_, client_, Success_] := With[{}
 
         If[Length[ReleaseHold[kernels]] == 1,
             Echo["[Views/Notebook] Automatically selected the only available kernel."];
-            EventFire[promise, Resolve, 1];    
+            EventFire[promise, "Resolve", 1];    
         ,
             Print["fire!"];
             EventFire[modals, "SelectBox", <|
@@ -366,7 +366,7 @@ projectCellOrUpdate[cell_, notebook_, secret_String, log_String, kernels_, cli_,
                     ClearAll[output];
                     Delete[transaction];
                     Echo["[Views/Notebook] Window initialization completed; resolving its promise."];
-                    EventFire[promise, Resolve, True];
+                    EventFire[promise, "Resolve", True];
 
                 ],
 
@@ -374,7 +374,7 @@ projectCellOrUpdate[cell_, notebook_, secret_String, log_String, kernels_, cli_,
                     ClearAll[output];
                     Delete[transaction];
                     win["Data"] = "$Failed";
-                    EventFire[promise, Resolve, True];
+                    EventFire[promise, "Resolve", True];
                 ]
             }];
 
@@ -424,7 +424,7 @@ projectCellOrUpdate[cell_, notebook_, secret_String, log_String, kernels_, cli_,
                     Delete[transaction];
                     Echo["[Views/Notebook] Window initialization completed; resolving its promise."];
                     EventFire[win, "OnReload", True];
-                    EventFire[promise, Resolve, True];
+                    EventFire[promise, "Resolve", True];
 
                 ],
 
@@ -432,7 +432,7 @@ projectCellOrUpdate[cell_, notebook_, secret_String, log_String, kernels_, cli_,
                     ClearAll[output];
                     Delete[transaction];
                     win["Data"] = "$Failed";
-                    EventFire[promise, Resolve, True];
+                    EventFire[promise, "Resolve", True];
                 ]
             }];
 
@@ -521,7 +521,7 @@ projectCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals_
                 ClearAll[output];
                 Delete[transaction];
                 Echo["[Views/Notebook] Window initialization completed; resolving its promise."];
-                EventFire[promise, Resolve, True];
+                EventFire[promise, "Resolve", True];
                 
             ],
 
@@ -529,7 +529,7 @@ projectCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals_
                 ClearAll[output];
                 Delete[transaction];
                 win["Data"] = "$Failed";
-                EventFire[promise, Resolve, True];
+                EventFire[promise, "Resolve", True];
             ]
         }];
 
@@ -622,7 +622,7 @@ projectCellPromised[cell_, winOpts_, notebook_, secret_String, log_String, kerne
                 ClearAll[output];
                 Delete[transaction];
                 Echo["[Views/Notebook] Window initialization completed; resolving its promise."];
-                EventFire[promise, Resolve, True];
+                EventFire[promise, "Resolve", True];
                 
             ],
 
@@ -630,7 +630,7 @@ projectCellPromised[cell_, winOpts_, notebook_, secret_String, log_String, kerne
                 ClearAll[output];
                 Delete[transaction];
                 win["Data"] = "$Failed";
-                EventFire[promise, Resolve, True];
+                EventFire[promise, "Resolve", True];
             ]
         }];
 
@@ -647,7 +647,7 @@ projectCellPromised[cell_, winOpts_, notebook_, secret_String, log_String, kerne
                     "AfterLoad" -> Function[Null,
                         EventRemove[cloned];
                         Echo["[Views/Notebook] Window was loaded, time to resolve promise"];
-                        EventFire[finalPromise, Resolve, win];
+                        EventFire[finalPromise, "Resolve", win];
                     ]
                 }];
                 
@@ -662,7 +662,7 @@ projectCellPromised[cell_, winOpts_, notebook_, secret_String, log_String, kerne
 
         (*/* Check kernel and evaluator */*)
         If[notebook["Evaluator"]["Kernel"]["State"] === "Initialized",
-            If[Length[ReleaseHold @ kernels] == 0, WebUISubmit[Alert["No Kernels are available"], client]; EventFire[finalPromise, Reject, $Failed]; Return[] ];
+            If[Length[ReleaseHold @ kernels] == 0, WebUISubmit[Alert["No Kernels are available"], client]; EventFire[finalPromise, "Reject", $Failed]; Return[] ];
 
             (*/* Kernel looks conected and etc */*)
             Print["ok!"];
@@ -716,13 +716,13 @@ checkEvaluationCells[currentCell_, notebook_, secret_, log_, kernels_, client_, 
                     
                     Echo["[Views/Notebook] Finished evaluating notebook initialization cells."];
                     If[TrueQ[currentCell["Props"]["InitGroup"]], 
-                        EventFire[promise, Reject, True];
+                        EventFire[promise, "Reject", True];
                     ,
-                        EventFire[promise, Resolve, True];
+                        EventFire[promise, "Resolve", True];
                     ];
                 ]];            
             ,
-                EventFire[promise, Resolve, True];
+                EventFire[promise, "Resolve", True];
             ];
         ]];
 
@@ -787,11 +787,11 @@ evaluateCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals
 
                             notebook["Evaluator"][transaction, <|"Ref" -> cell["Hash"], "Notebook" -> notebook["Hash"], "KernelWebSocket" -> notebook["KernelWebSocket"]|> ];
                         ];
-                        EventFire[promise, Resolve, True];
+                        EventFire[promise, "Resolve", True];
                     ],
                     Function[Null,
                         Echo["[Views/Notebook] Skipping a cell that is not eligible for evaluation."];
-                        EventFire[promise, Resolve, True];
+                        EventFire[promise, "Resolve", True];
                     ]];
                 ]];
             ];
@@ -820,11 +820,11 @@ evaluateCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals
                                         notebook["Evaluator"][transaction, <|"Ref" -> cell["Hash"], "Notebook" -> notebook["Hash"], "KernelWebSocket" -> notebook["KernelWebSocket"]|> ];
                                     ];
 
-                                    EventFire[promise, Resolve, True];
+                                    EventFire[promise, "Resolve", True];
                                 ],
                                 Function[Null,
                                     Echo["[Views/Notebook] Skipping a cell that is not eligible for evaluation."];
-                                    EventFire[promise, Resolve, True];
+                                    EventFire[promise, "Resolve", True];
                                 ]
                                 ];
                             ]];
@@ -840,7 +840,7 @@ evaluateCell[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals
 evaluateCellPromised[cell_, notebook_, secret_String, log_String, kernels_, cli_, modals_, parameters_, extensions__] := With[{p = Promise[]},
     Then[evaluateCell[cell, notebook, secret, log, kernels, cli, modals, parameters, extensions], Function[Null,
         GenericKernel`Send[notebook["Evaluator"]["Kernel"],  (  
-            EventFire[Internal`Kernel`RemoteEvent[ p[[1]] ], Resolve, True];
+            EventFire[Internal`Kernel`RemoteEvent[ p[[1]] ], "Resolve", True];
         )];
     ]];
     p

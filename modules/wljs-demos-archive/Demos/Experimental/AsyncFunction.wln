@@ -48,9 +48,9 @@ Await[p3];\n    ];\n\n    StringTemplate[\"Result: ``\"][m]\n  \
     "MetaOnly" -> False, "Props" -> <||>, "PublicFields" -> {"Properties"}, 
     "State" -> "Idle", "Type" -> "Output", "UID" -> Null, 
     "Notebook" -> "4ccef74c-33c4-4c84-aca1-74f8b825feed"|>, 
-   <|"Data" -> "Button[\"p1\", EventFire[p1, Resolve, True]]\nButton[\"p2A\", \
-EventFire[p2, Resolve, 1]]\nButton[\"p2B\", EventFire[p2, Resolve, \
-5]]\nButton[\"p3\", EventFire[p3, Resolve, 10]]", "Display" -> "codemirror", 
+   <|"Data" -> "Button[\"p1\", EventFire[p1, \"Resolve\", True]]\nButton[\"p2A\", \
+EventFire[p2, \"Resolve\", 1]]\nButton[\"p2B\", EventFire[p2, \"Resolve\", \
+5]]\nButton[\"p3\", EventFire[p3, \"Resolve\", 10]]", "Display" -> "codemirror", 
     "Hash" -> "bbf7b499-897b-47d1-b80b-d80dff9619c5", "Invisible" -> False, 
     "MetaOnly" -> False, "Props" -> <||>, "PublicFields" -> {"Properties"}, 
     "State" -> "Idle", "Type" -> "Input", "UID" -> Null, 

@@ -232,7 +232,7 @@ With[{
             EventHandler[ClickActions, {"Click" -> Function[data,
                 With[{p = ToExpression[StringDrop[data, StringLength["pcselect-"]]]},
                     destroy;
-                    EventFire[payload["Promise"], Resolve, p];
+                    EventFire[payload["Promise"], "Resolve", p];
                 ];
                 
             ]}];
@@ -261,7 +261,7 @@ With[{
                 Switch[key,
                     27,
                         destroy;
-                        EventFire[payload["Promise"], Resolve, False];
+                        EventFire[payload["Promise"], "Resolve", False];
                         
                     ,    
                     38,
@@ -280,7 +280,7 @@ With[{
                             Echo[tagList[[position]], "[wljs-snippets/Overlay] Selected answer tag: "];
                             With[{w = Position[payload["list"], tagList[[position]]][[1,1]]},
                                 destroy;
-                                EventFire[payload["Promise"], Resolve, w];
+                                EventFire[payload["Promise"], "Resolve", w];
                             ];
 
                             
@@ -341,7 +341,7 @@ With[{
                 Switch[key,
                     27,
                         destroy;
-                        EventFire[payload["Promise"], Resolve, False];
+                        EventFire[payload["Promise"], "Resolve", False];
                         
                     ,    
                     13,
@@ -349,7 +349,7 @@ With[{
                         Echo[currentText, "[wljs-snippets/Overlay] current text: "];
                         With[{c = currentText},
                             destroy;
-                            EventFire[payload["Promise"], Resolve, StringTrim[c]];
+                            EventFire[payload["Promise"], "Resolve", StringTrim[c]];
                         ];
                        
                     ,

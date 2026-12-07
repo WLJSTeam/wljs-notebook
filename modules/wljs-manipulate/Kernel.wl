@@ -1537,7 +1537,7 @@ With[{
     ,
       With[{promise = Promise[]},
         Then[p, Function[result,
-          EventFire[promise, Resolve, If[FailureQ[result], $Failed,
+          EventFire[promise, "Resolve", If[FailureQ[result], $Failed,
             AnimatedImage[result, FrameRate->Lookup[Association[opts], FrameRate, (wapi`Tools`HashMap[a[[7]]]["FrameRate"])], Sequence @@ FilterRules[{opts}, Options[AnimatedImage] ] ]
           ] ];        
         ] ];
@@ -1560,7 +1560,7 @@ With[{
     ,
       With[{promise = Promise[]},
         Then[p, Function[result,
-          EventFire[promise, Resolve, If[FailureQ[result], $Failed,
+          EventFire[promise, "Resolve", If[FailureQ[result], $Failed,
             AnimatedImage[result, FrameRate->Lookup[Association[opts], FrameRate, 12], Sequence @@ FilterRules[{opts}, Options[AnimatedImage] ] ]
           ] ];        
         ] ];
@@ -1597,7 +1597,7 @@ renderAnimation[widget_AnimationHelper, opts: OptionsPattern[] ] := Module[{
         ClearAll[run];
         ClearAll[attemps];
         ClearAll[exitAndCleanUp];
-        EventFire[windowPromise, Resolve, True];
+        EventFire[windowPromise, "Resolve", True];
         progressBar["Cancel"];
     ];
 
@@ -1606,7 +1606,7 @@ renderAnimation[widget_AnimationHelper, opts: OptionsPattern[] ] := Module[{
         If[attemps > 100,
         Echo["[wljs-manipulate/Kernel] Widget instance is still offline; aborting synchronization."];
         exitAndCleanUp; TaskRemove[task]; TaskAbort[task]; 
-        EventFire[promise, Resolve, $Failed];
+        EventFire[promise, "Resolve", $Failed];
         Return[];
         ];
         If[instance["Online"] === True,
@@ -1642,7 +1642,7 @@ renderAnimation[widget_AnimationHelper, opts: OptionsPattern[] ] := Module[{
         FrontSubmit[RecorderView["Dispose"], "Window" -> window];
         exitAndCleanUp;
         spinner["Cancel"];
-        EventFire[promise, Resolve, frames];
+        EventFire[promise, "Resolve", frames];
         ] ]
     ];
 
@@ -1685,7 +1685,7 @@ renderAnimation[packedAnimation[body_, {"AnimatedTrace", start_Integer, end_Inte
       ClearAll[collectFrames];
       ClearAll[run];
       ClearAll[exitAndCleanUp];
-      EventFire[windowPromise, Resolve, True];
+      EventFire[windowPromise, "Resolve", True];
       progressBar["Cancel"];
     ];
 
@@ -1718,7 +1718,7 @@ renderAnimation[packedAnimation[body_, {"AnimatedTrace", start_Integer, end_Inte
         FrontSubmit[RecorderView["Dispose"], "Window" -> window];
         exitAndCleanUp;
         spinner["Cancel"];
-        EventFire[promise, Resolve, frames];
+        EventFire[promise, "Resolve", frames];
       ] ]
     ];
 

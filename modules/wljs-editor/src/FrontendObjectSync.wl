@@ -72,7 +72,7 @@ EventHandler[NotebookEditorChannel // EventClone, {
                 (* we release any possible deferred compression wrappers *)
                 With[{result = CoffeeLiqueur`Extensions`FrontendObject`Internal`Objects[data["UId"] ]},
                     With[{c =  If[AssociationQ[result], result, $Failed]},
-                        GenericKernel`SendAsync[kernel, EventFire[promise, Resolve, c ] ];
+                        GenericKernel`SendAsync[kernel, EventFire[promise, "Resolve", c ] ];
                     ];
                 ];
            ];       
@@ -82,18 +82,18 @@ EventHandler[NotebookEditorChannel // EventClone, {
 fetchFromKernel[keys_, kernel_, test_, default_, function_] := With[{promise = Promise[], prePromise = Promise[]}, {
     watchdog = SetTimeout[
             Echo["[wljs-editor/FrontendObjectSync] Kernel fetch request timed out!"];
-            EventFire[promise, Resolve, $TimedOut], 
+            EventFire[promise, "Resolve", $TimedOut], 
         1000 12]
 }, 
     Then[prePromise, Function[results,
         TaskRemove[watchdog];
-        EventFire[promise, Resolve, If[test[results], results, default]];
+        EventFire[promise, "Resolve", If[test[results], results, default]];
     ]];
     
     GenericKernel`SendAsync[kernel, 
         EventFire[
             Internal`Kernel`RemoteEvent[prePromise // First], 
-            Resolve, 
+            "Resolve",
             function[keys]
         ] 
     ];

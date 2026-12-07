@@ -44,7 +44,7 @@ checkQue[hash_] := Module[{q = que[hash]},
                     item["State"] = "Pending";
                     item["Date"] = Now;
                     With[{back = Promise[]}, 
-                        EventFire[item["Promise"], Resolve, <|"Window"->windowObject[hash], "Promise"->back|>];
+                        EventFire[item["Promise"], "Resolve", <|"Window"->windowObject[hash], "Promise"->back|>];
                         Then[back, Function[Null, item["State"] = "Finished"]];
                     ];
                 ]
@@ -277,8 +277,8 @@ RasterizeAsync[any_, ___, opts: OptionsPattern[] ] := With[{p = Promise[], chann
       EventHandler[channel, Function[Null,
         Then[FrontFetchAsync[OverlayView["Capture", 1 ], "Window" -> window], Function[base,
           FrontSubmit[OverlayView["Dispose"], "Window" -> window];
-          EventFire[back, Resolve, True];
-          EventFire[p, Resolve, ImportString[StringDrop[base, StringLength["data:image/png;base64,"] ], "Base64"] ];
+          EventFire[back, "Resolve", True];
+          EventFire[p, "Resolve", ImportString[StringDrop[base, StringLength["data:image/png;base64,"] ], "Base64"] ];
           spinner["Cancel"];
         ] ]
       ] ];
@@ -308,8 +308,8 @@ producePDF[any_, opts: OptionsPattern[] ] := With[{ p = Promise[], channel = Cre
         Then[FrontFetchAsync[GetPDF["crop"->crop, "printBackground"->True, "preferCSSPageSize"->True, "scale"->1, "margins"-><|"right"->0, "left"->0, "top"->0, "bottom"->0|>], "Window" -> window], Function[payload,
           
           FrontSubmit[OverlayView["Dispose"], "Window" -> window];
-          EventFire[promise, Resolve, True];
-          EventFire[p, Resolve,  ByteArray[payload] ];
+          EventFire[promise, "Resolve", True];
+          EventFire[p, "Resolve",  ByteArray[payload] ];
           spinner["Cancel"];
         ] ]
       ] ];
@@ -331,9 +331,9 @@ ExportAsync[out_String | File[out_String], content_, maybe___, opts: OptionsPatt
   Then[producePDF[content, Sequence @@ Flatten[{opts}] ], Function[char,
     strm = OpenWrite[out, BinaryFormat->True];
     If[FailureQ[BinaryWrite[strm, char] ],
-      EventFire[p, Resolve,  $Failed];
+      EventFire[p, "Resolve",  $Failed];
     ,
-      EventFire[p, Resolve,  out];
+      EventFire[p, "Resolve",  out];
     ];
     Close[strm];
 
