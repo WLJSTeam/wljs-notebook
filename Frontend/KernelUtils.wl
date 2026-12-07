@@ -43,7 +43,11 @@ initializeKernel[parameters_][kernel_] := With[{
     Echo[StringJoin["[Frontend/KernelUtils] Loading expression into the evaluation kernel: ", #]];
     filename
   ] &/@ WLJSPackages`Includes["kernel"]},
-    GenericKernel`Send[kernel, Get[#, Path->paths]&/@files // Quiet;];
+    GenericKernel`Send[kernel,
+        (
+            Get[#, Path->paths];
+            LinkWrite[$ParentLink, MessagePacket["Silent", StringJoin["[Frontend/KernelUtils] Loaded: ", #]]];
+        )&/@files // Quiet; ];
   ];
 
   (* load shared paclets *)
