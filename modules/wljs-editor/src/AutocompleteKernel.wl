@@ -154,8 +154,8 @@ scanGlobalNames;
 
 (* Never use $NewSymbol, it switches the context and slows down the evaluation!!! *)
 
-makeName[symbolName_String] := If[StringContainsQ[(WordCharacter|DigitCharacter)..~~"`"][symbolName], "User's defined symbol", symbolName]
-makeName[_] := "User's defined symbol";
+makeUsage[symbolName_String] := If[StringContainsQ[(WordCharacter|DigitCharacter)..~~"`"][symbolName], "User's defined symbol", symbolName]
+makeUsage[_] := "User's defined symbol";
 
 StartTracking := (
     StartTracking = Null;
@@ -169,7 +169,7 @@ StartTracking := (
     
         If[added =!= {},
             With[{
-                new = {#, makeName[Information[#, "Usage"]]} & /@ added
+                new = {#, makeUsage[Information[#, "Usage"]]} & /@ added
             },
                 definitions = DeleteDuplicates@Join[definitions, new];
                 extend[new];
