@@ -60,7 +60,8 @@ class JSCell {
     constructor(parent, data) {
       this.origin = parent;
       this.scope = new ScopedEval({}, data)
-      
+
+      const symbols = Object.keys(core);
       const result = this.scope.eval();
 
       if (this.scope.error) {
@@ -69,6 +70,10 @@ class JSCell {
         errorDiv.classList.add('err-js');
         this.origin.element.appendChild(errorDiv);
         return this;
+      }
+
+      if (server?.kernel?.connected) {
+        server.kernel.io.fire('_jsKernelSymbols_populate', Object.keys(core).filter(n => !symbols.includes(n)).map(String));
       }
 
       if (__isElement(result)) {
@@ -115,6 +120,7 @@ class JSCell {
       this.scope = new ScopedEval({}, data, true);
 
       const self = this;
+      const symbols = Object.keys(core);
       
       this.scope.eval().then((result) => {
         if (self.scope.error) {
@@ -123,6 +129,10 @@ class JSCell {
           errorDiv.classList.add('err-js');
           self.origin.element.appendChild(errorDiv);
           return;
+        }
+
+        if (server?.kernel?.connected) {
+          server.kernel.io.fire('_jsKernelSymbols_populate', Object.keys(core).filter(n => !symbols.includes(n)).map(String));
         }
 
         if (__isElement(result)) {

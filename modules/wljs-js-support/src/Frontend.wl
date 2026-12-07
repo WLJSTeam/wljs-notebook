@@ -28,11 +28,23 @@ StandardEvaluator`ReadyQ[evaluator, k_] := (
                     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> t["Data"], "Meta" -> Sequence["Display"->"js"] |> ];
                     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
                 ];
+
+                (* populate autocomplete with symbols defined on JS side *)
+                EventHandler["_jsKernelSymbols_populate", Function[list,
+                 If[Length[Names[#]]==0,
+                  With[{s = Symbol[#]},
+                    s::usage = "Frontend's defined symbol"
+                  ];
+                 ]&/@list;
+                ]];
+                
         , "Once"->True];
 
         True
     ]
 );
+
+
 
 StandardEvaluator`EvaluateTransaction[evaluator, k_, t_] := Module[{list},
     t["Evaluator"] = Notebook`Kernel`JSEvaluator;
