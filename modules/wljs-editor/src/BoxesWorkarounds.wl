@@ -2316,24 +2316,46 @@ gitLikeDiffInlineHTML[changes_List, kind_String] := Module[
 ];
 
 gitLikeDiff[d_DiffObject] := Module[
-  {kind = d[[2]], changes = d[[3]]["Changes"], lineHunk},
+  {kind = d[[2]], changes = d[[3]]["Changes"], contextRows, lineHunk},
   Switch[kind,
     "Characters" | "Words" | "Elements",
       gitLikeDiffInlineHTML[changes, kind],
     "Lines",
-      lineHunk[group_] := Module[
-        {oldRule = First[group], newRule = Last[group], oldRows, newRows, lineText},
+      contextRows[index_, before_] := Module[{rows},
+        If[index < 1 || index > Length[changes] || Length[changes[[index]]] != 1,
+          Return[{}]
+        ];
+        rows = Last[First[changes[[index]]]];
+        If[before, rows = Reverse[rows]];
+        (* Omitted matches do not contain actual lines to use as context. *)
+        rows = TakeWhile[Take[rows, UpTo[2]],
+          !MatchQ[#, Wolfram`DiffTools`MoreMatches[_Integer]] &];
+        If[before, Reverse[rows], rows]
+      ];
+      lineHunk[index_] := Module[
+        {group = changes[[index]], oldRule, newRule, oldRows, newRows,
+         beforeRows, afterRows, oldCount, newCount, start, lineText},
+        oldRule = First[group];
+        newRule = Last[group];
         oldRows = Last[oldRule];
         newRows = Last[newRule];
+        beforeRows = contextRows[index - 1, True];
+        afterRows = contextRows[index + 1, False];
+        oldCount = Length[oldRows] + Length[beforeRows] + Length[afterRows];
+        newCount = Length[newRows] + Length[beforeRows] + Length[afterRows];
+        start[rule_, count_] := First[rule] +
+          If[Last[rule] === {} && count > 0, 1, 0] - Length[beforeRows];
         lineText[value_] := If[StringQ[value], value, ToString[value, InputForm]];
         Join[
-          {"@@ -" <> ToString[First[oldRule]] <> "," <> ToString[Length[oldRows]] <>
-           " +" <> ToString[First[newRule]] <> "," <> ToString[Length[newRows]] <> " @@"},
+          {"@@ -" <> ToString[start[oldRule, oldCount]] <> "," <> ToString[oldCount] <>
+           " +" <> ToString[start[newRule, newCount]] <> "," <> ToString[newCount] <> " @@"},
+          (" " <> lineText[#]) & /@ beforeRows,
           ("-" <> lineText[#]) & /@ oldRows,
-          ("+" <> lineText[#]) & /@ newRows
+          ("+" <> lineText[#]) & /@ newRows,
+          (" " <> lineText[#]) & /@ afterRows
         ]
       ];
-      With[{replacements = Select[changes, Length[#] == 2 &]},
+      With[{replacements = Select[Range[Length[changes]], Length[changes[[#]]] == 2 &]},
         If[replacements === {},
           gitLikeDiffHTML[{"No textual changes"}],
           gitLikeDiffHTML[Flatten[lineHunk /@ replacements, 1]]
