@@ -15,7 +15,7 @@ PacletObject[
         "Kernel",
         "Root" -> "Kernel",
         "Context" -> {
-          {"CoffeeLiqueur`CUSockets`", "CSockets.wl"}, 
+          {"CoffeeLiqueur`CUSockets`", "SocketBackend.wl"},
           {"CoffeeLiqueur`CUSockets`EventsExtension`", "EventsExtension.wl"},
           {"CoffeeLiqueur`CUSockets`Interface`Windows`", "Windows.wl"},
           {"CoffeeLiqueur`CUSockets`Interface`Unix`", "Unix.wl"},

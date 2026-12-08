@@ -371,7 +371,7 @@ http["MessageHandler", "File"]  = GetFileURequestQ[AppExtensions`HTTPFileExtensi
 )
 
 (* Open HTTP port *)
-SocketListen[USocketOpen[$Env["host"], $Env["http"]], tcp@#&]
+StartSocketServer[$Env["host"], $Env["http"], tcp@#&]
 
 Print["Staring WS/HTTP server..."];
 
@@ -382,9 +382,9 @@ $Server["WebSocketUHandler"] = ws;
 ws["MessageHandler", "Evaluate"]  = Function[True] -> WLJSTransportHandler
 
 (* Open WebSockets port *)
-SocketListen[USocketOpen[$Env["host"], $Env["ws"] ], Function[packet,
+StartSocketServer[$Env["host"], $Env["ws"], Function[packet,
   WebSocketUStreamHandler[ws, packet["SourceSocket"], packet["DataByteArray"]]
-], "SocketEventsHandler" -> Function[{event, client},
+], Function[{event, client},
   If[MemberQ[{"Closed", "Error"}, event], WebSocketUDisconnect[ws, client]];
   CSocketsClosingHandler[event, client]
 ]];
@@ -393,7 +393,7 @@ SocketListen[USocketOpen[$Env["host"], $Env["ws"] ], Function[packet,
 Map[Function[key, 
   With[{server = AppExtensions`WebServers[key]},
     Echo[StringJoin["[Startup] Starting application extension server ", ToString[key], " on ", ToString[server["Host"]], ":", ToString[server["Port"]]]];
-    SocketListen[USocketOpen[server["Host"], server["Port"]], server["Handler"]];
+    StartSocketServer[server["Host"], server["Port"], server["Handler"]];
   ]
 ], Keys[AppExtensions`WebServers]];
 
@@ -463,5 +463,5 @@ ElectronIPCSend["runningAt", $Env["host"], $Env["http"] ];
 
 While[True,
   MicrotasksRun[];
-  Pause[0.01];
+  PollSocketServers[];
 ];

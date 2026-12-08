@@ -1,4 +1,4 @@
-BeginPackage["CoffeeLiqueur`Notebook`LocalKernel`", {"CoffeeLiqueur`Misc`Async`", "CoffeeLiqueur`Misc`Events`", "CoffeeLiqueur`Misc`Events`Promise`", "CoffeeLiqueur`UObjects`", "CoffeeLiqueur`UInternal`",  "CoffeeLiqueur`TCPUServer`", "CoffeeLiqueur`CUSockets`"}]
+BeginPackage["CoffeeLiqueur`Notebook`LocalKernel`", {"CoffeeLiqueur`Misc`Async`", "CoffeeLiqueur`Misc`Events`", "CoffeeLiqueur`Misc`Events`Promise`", "CoffeeLiqueur`UObjects`", "CoffeeLiqueur`UInternal`",  "CoffeeLiqueur`TCPUServer`", "CoffeeLiqueur`CUSockets`", "CoffeeLiqueur`Notebook`LTP`"}]
 
 (*
 	Implementation of generic kernel
@@ -13,6 +13,7 @@ Begin["`Private`"]
 
 $loadedPackages = {
   "<<CoffeeLiqueur`CUSockets`",
+  "<<CoffeeLiqueur`Notebook`LTP`",
   "<<CoffeeLiqueur`UObjects`",
   "<<CoffeeLiqueur`UInternal`",
   "<<CoffeeLiqueur`TCPUServer`",
@@ -51,7 +52,8 @@ heartBeat[k_] := Module[{ok = True, orig}, With[{secret = CreateUUID[]},
             ];
         ];
         ok = False;
-        If[FailureQ[LinkWrite[k["Link"], EvaluatePacket[ Internal`Kernel`Ping[secret] ] ] ] && TrueQ[k["ReadyQ"]],
+        If[FailureQ[If[Internal`WolframQ, LinkWrite[k["SecondaryLink"], Unevaluated[Internal`Kernel`Ping[secret]]],
+            LinkWrite[k["Link"], EvaluatePacket[Internal`Kernel`Ping[secret]]]]] && TrueQ[k["ReadyQ"]],
             EventFire[k, "Error", "Evaluation kernel "<>k["Name"]<>" crashed. Please, restart it from the evaluation menu"];
             TaskRemove[k["HeartBeat"]];
         ];
@@ -67,7 +69,7 @@ HoldRemotePacket[any_] := any // Hold // Compress // HeldRemotePacket
 SetAttributes[HoldRemotePacket, HoldFirst]
 
 generateConnectFunction[o_LocalKernelObject] := With[{
-    shared = af`SharedDir, host = o["Host"], uid = o["Hash"], 
+    shared = af`SharedDir, host = o["Host"], uid = o["Hash"], stdout = o["StandardOutput"],
     env = System`$Env, electronQ = (System`$Env["ElectronCode"] === 1),
     promise = Promise[],
     asyncLinkId = StringTake[StringReplace[CreateUUID[], "-"->""],4],
@@ -95,9 +97,14 @@ generateConnectFunction[o_LocalKernelObject] := With[{
         Internal`Kernel`WolframQ = Internal`WolframQ;
         
         (* event forwarder Evaluation Kernel -> Master *)
-        Internal`Kernel`RemoteEvent /: EventFire[Internal`Kernel`RemoteEvent[ev_], topic_, payload_] := LinkWrite[$ParentLink, Internal`Kernel`EvaluationPacketAsync[ Hold[ EventFire[ev, topic, payload] ] ] ];
-        Internal`Kernel`RemoteEvent /: EventFire[Internal`Kernel`RemoteEvent[ev_], payload_] := LinkWrite[$ParentLink, Internal`Kernel`EvaluationPacketAsync[ Hold[ EventFire[ev, payload] ] ] ];
-        
+        Internal`Kernel`RemoteEvent /: EventFire[Internal`Kernel`RemoteEvent[ev_], args__] :=
+            If[Internal`WolframQ,
+                SendExpression[Internal`Kernel`ResultSocket, EventFire[ev, args]],
+                LinkWrite[$ParentLink, Internal`Kernel`EvaluationPacketAsync[Hold[EventFire[ev, args]]]]
+            ];
+
+        Internal`Kernel`Log[text_String] := EventFire[Internal`Kernel`RemoteEvent[stdout], MessagePacket["Silent", text], Null];
+
         (* helper symbols *)
         Internal`Kernel`Apply[e_, t_] := e[t];
         Internal`Kernel`Type = "LocalKernel";
@@ -157,7 +164,7 @@ generateConnectFunction[o_LocalKernelObject] := With[{
                     
                     Internal`Kernel`Watchdog`state[key] = ReleaseHold[value[[1]]];
                     With[{msg = StringTemplate[Internal`Kernel`Watchdog::assert][key]},
-                        LinkWrite[$ParentLink, MessagePacket["Silent", msg]];
+                        Internal`Kernel`Log[msg];
                     ];
                 ];
             ], Internal`Kernel`Watchdog`store ];
@@ -167,33 +174,52 @@ generateConnectFunction[o_LocalKernelObject] := With[{
 
         Internal`Kernel`Watchdog["QuickTest"] := Internal`Kernel`Watchdog["Test"];
 
-        With[{pid = $ProcessID},  
-            EventFire[Internal`Kernel`RemoteEvent[promise], "Resolve", pid];
+        If[Internal`WolframQ, Internal`Kernel`LTPListener = USocketOpen["127.0.0.1", 0]];
+        With[{pid = {$ProcessID, If[Internal`WolframQ, Internal`Kernel`LTPListener["LocalAddress"], None]}},
+            LinkWrite[$ParentLink, Internal`Kernel`EvaluationPacketAsync[Hold[EventFire[promise, "Resolve", pid]]]];
         ];
 
     ] // HoldRemotePacket},
 
-    Then[promise, Function[pid, 
+    Then[promise, Function[connection,
         Echo["[Kernel/LocalKernel] Local kernel link connected!"];
-        Echo[StringJoin["[Kernel/LocalKernel] ", "Local kernel PID: ", ToString[pid]]];
+        Echo[StringJoin["[Kernel/LocalKernel] ", "Local kernel PID: ", ToString[First[connection]]]];
 
         
-        o["PID"] = pid;
+        o["PID"] = First[connection];
         o["SecondaryLink"] = LinkConnect[asyncLinkId];
 
         If[FailureQ[LinkActivate[o["SecondaryLink"] ] ],
             o["State"]  = "Problem";
             Echo["[Kernel/LocalKernel] Failed to establish the secondary local-kernel link."];
-            LinkClose[k["Link"] ];
+            LinkClose[o["Link"] ];
         ,
+            If[Internal`WolframQ,
+                With[{socket = USocketConnect[Last[connection]], async = USocketConnect[Last[connection]]},
+                    If[!AllTrue[{socket, async}, MatchQ[#, _USocketObject]&],
+                        Scan[Close, Cases[{socket, async}, _USocketObject]];
+                        EventFire[o, "Error", "Could not connect the evaluation channel."];
+                        unlink[o]; Return[$Failed]
+                    ];
+                    o["LTPSocket"] = socket;
+                    o["AsyncSocket"] = async;
+                    socket["Handler"] = FrameHandler[ReleaseHold, Function[
+                        o["LTPSocket"] = None; o["ReadyQ"] = False;
+                        EventFire[o, "Error", "The evaluation channel closed."]
+                    ]];
+                    async["Handler"] = FrameHandler[ReleaseHold, Function[o["AsyncSocket"] = None]];
+                    With[{addresses = {socket["LocalAddress"], async["LocalAddress"]}},
+                        LinkWrite[o["Link"], Unevaluated[RunServer[Internal`Kernel`LTPListener, addresses]]]
+                    ];
+                ]
+            ];
             o["ReadyQ"] = True;
             TaskRemove[o["WatchDog"] ];
             o["HeartBeat"] = heartBeat[o];
 
             EventFire[o, "State", o["State"] ];
             EventFire[o, "Connected", "Please wait until initialization is complete!"]; 
-            GenericKernel`SendAsync[o, 1+1]; (* there is a bug, that it gets frozen if no data is sent in the first place. 
-            Why?! [FIXME]*)
+            If[!Internal`WolframQ, GenericKernel`SendAsync[o, 1+1]];
         ];   
     ] ];
 
@@ -201,10 +227,15 @@ generateConnectFunction[o_LocalKernelObject] := With[{
 ]
 
 
+closeEvaluationSockets[k_] := Scan[Function[key,
+    If[MatchQ[k[key], _USocketObject], Close[k[key]]; k[key] = None]
+], {"LTPSocket", "AsyncSocket"}];
+
 (* launch kernel *)
 restart[k_LocalKernelObject] := With[{},
     k["InitList"] = {};
 
+    closeEvaluationSockets[k];
     LinkClose[k["Link"] ];
     LinkClose[k["SecondaryLink"] ];
     TaskRemove[k["HeartBeat"] ];
@@ -229,6 +260,7 @@ SetAttributes[setProp, HoldFirst];
 
 unlink[k_LocalKernelObject] := With[{},
     k["InitList"] = {};
+    closeEvaluationSockets[k];
     LinkClose[k["Link"] ];
     LinkClose[k["SecondaryLink"] ];
     TaskRemove[k["HeartBeat"] ];
@@ -338,13 +370,13 @@ start[k_LocalKernelObject] := Module[{link},
             }];
 
             k["PrintTask"] = MicrotaskSubmit[
-                If[LinkReadyQ[kernel["Link"] ], EventFire[kernel["StandardOutput"], LinkRead[kernel["Link"] ], kernel] ];
-                If[LinkReadyQ[kernel["SecondaryLink"] ], Echo[LinkRead[kernel["SecondaryLink"] ], "[Kernel/LocalKernel] Flushed secondary-link packet: "] (* just flush the buffer *) ] // Quiet;
+                If[kernel["State"] =!= "Stopped" && LinkReadyQ[kernel["Link"] ], EventFire[kernel["StandardOutput"], LinkRead[kernel["Link"] ], kernel] ];
+                If[kernel["State"] =!= "Stopped" && LinkReadyQ[kernel["SecondaryLink"] ], Echo[LinkRead[kernel["SecondaryLink"] ], "[Kernel/LocalKernel] Flushed secondary-link packet: "] (* just flush the buffer *) ] // Quiet;
             , "Continuous" -> True];
         ];
     ] ];
 
-    kernel["CreatedQ"] = True;
+    k["CreatedQ"] = True;
 
 
     LinkWrite[link, generateConnectFunction[ k ]  ];
@@ -359,40 +391,29 @@ checkState[k_LocalKernelObject] := Module[{},
 ]
 
 LocalKernelObject /: GenericKernel`SubmitTransaction[k_LocalKernelObject, t_] := With[{ev = t["Evaluator"], s = Transaction`Serialize[t]},
-    LinkWrite[k["Link"], EnterExpressionPacket[ Internal`Kernel`Apply[ ev, s ] ] // Unevaluated  ]
+    If[Internal`WolframQ,
+        SendExpression[k["LTPSocket"], Internal`Kernel`Apply[ev, s]],
+        LinkWrite[k["Link"], Unevaluated[EnterExpressionPacket[Internal`Kernel`Apply[ev, s]]]]
+    ]
 ]
 
 LocalKernelObject /: GenericKernel`SendAsync[k_LocalKernelObject, expr_] := With[{},
-    LinkWrite[k["SecondaryLink"],  expr // Unevaluated  ]
+    If[Internal`WolframQ, SendExpression[k["AsyncSocket"], expr],
+        LinkWrite[k["SecondaryLink"], Unevaluated[expr]]]
 ]
 
 
 SetAttributes[GenericKernel`SendAsync, HoldRest]
 
-LocalKernelObject /: GenericKernel`Send[k_LocalKernelObject, expr_, OptionsPattern[] ] := With[{once = OptionValue["Once"], tracker = OptionValue["TrackingProgress"]},
-    If[!once,
-        With[{
-                value = expr // Hold // Compress // HeldRemotePacket
-            },
-                Echo["[Kernel/LocalKernel] Initializing the local kernel for regular reuse."];
-                
-                LinkWrite[k["Link"], value];
-        ];    
-    , 
-        If[!MemberQ[k["InitList"], Hash[expr // Hold] ] ,
-            Echo["[Kernel/LocalKernel] Initializing the local kernel for one evaluation."];
-            With[{
-                value = expr // Hold // Compress // HeldRemotePacket
-            },
-                
-                LinkWrite[k["Link"], value];
-            ];
-
-            k["InitList"] = Append[k["InitList"], Hash[expr // Hold] ];
-        ,
-            Echo["[Kernel/LocalKernel] The local kernel is already initialized."];
-        ];
-    ];
+LocalKernelObject /: GenericKernel`Send[k_LocalKernelObject, expr_, OptionsPattern[] ] := With[{once = OptionValue["Once"]},
+    If[once && MemberQ[k["InitList"], Hash[Hold[expr]]], Return[]];
+    With[{result = If[Internal`WolframQ,
+        SendExpression[k["LTPSocket"], expr],
+        With[{packet = HoldRemotePacket[expr]}, LinkWrite[k["Link"], packet]]
+    ]},
+        If[once && !FailureQ[result], k["InitList"] = Append[k["InitList"], Hash[Hold[expr]]]];
+        result
+    ]
 ]
 
 SetAttributes[GenericKernel`Send, HoldRest]
@@ -405,7 +426,7 @@ LocalKernelObject /: GenericKernel`Restart[k_LocalKernelObject] := restart[k];
 LocalKernelObject /: GenericKernel`AbortEvaluation[k_LocalKernelObject] := With[{},
     LinkInterrupt[k["Link"], 3]; 
     Print["localkernel >> aborted"];
-    LinkWrite[k["Link"], Unevaluated[$Aborted] ];     
+    If[!Internal`WolframQ, LinkWrite[k["Link"], Unevaluated[$Aborted]]];
 ];
 
 End[]

@@ -45,7 +45,7 @@ initializeKernel[parameters_][kernel_] := With[{
     GenericKernel`Send[kernel,
         (
             Get[#, Path->paths];
-            LinkWrite[$ParentLink, MessagePacket["Silent", StringJoin["[Frontend/KernelUtils] Loaded: ", #]]];
+            Internal`Kernel`Log[StringJoin["[Frontend/KernelUtils] Loaded: ", #]];
         )&/@files // Quiet; ];
   ];
 
@@ -117,16 +117,16 @@ wsStartListerning[kernel_, port_, host_] := With[{},
                 callback[ToExpression[exprString, InputForm]];
               ,
                 callback[$Failed];
-                LinkWrite[$ParentLink, MessagePacket["Silent", "Failed attempt to fetch "<>exprString<>" as symbol"]];
+                Internal`Kernel`Log["Failed attempt to fetch "<>exprString<>" as symbol"];
               ]
           ];
 
           (*Echo[StringTemplate["starting @ ``:port ``"][Internal`Kernel`Host, port] ];*)
-          SocketListen[USocketOpen[host, port ], Function[packet,
+          StartSocketServer[host, port, Function[packet,
               WebSocketUStreamHandler[Internal`Kernel`ws,
                 packet["SourceSocket"], packet["DataByteArray"]]
             ],
-            "SocketEventsHandler" -> Function[{event, client},
+            Function[{event, client},
               If[MemberQ[{"Closed", "Error"}, event],
                 WebSocketUDisconnect[Internal`Kernel`ws, client]];
               CSocketsClosingHandler[event, client]

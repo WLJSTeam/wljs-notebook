@@ -27,6 +27,7 @@ PacletObject[
           {"CoffeeLiqueur`Notebook`Utils`", "Utils.wl"},
           {"CoffeeLiqueur`Notebook`FrontendObject`", "FrontendObject.wl"},
           {"CoffeeLiqueur`Notebook`Kernel`", "Kernel.wl"},
+          {"CoffeeLiqueur`Notebook`LTP`", "LTP.wl"},
           {"CoffeeLiqueur`Notebook`LocalKernel`", "LocalKernel.wl"},
           {"CoffeeLiqueur`Notebook`FrontendObject`", "FrontendObject.wl"},
           {"CoffeeLiqueur`Notebook`MasterKernel`", "MasterKernel.wl"},
