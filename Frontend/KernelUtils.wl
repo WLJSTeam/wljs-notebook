@@ -33,7 +33,6 @@ initializeKernel[parameters_][kernel_] := With[{
   paths = {FileNameJoin[{Directory[], "modules"}], AppExtensions`ExtensionsDir},
   pacletsDir = AppExtensions`PacletsDir
 },
-  Print["Init Kernel!!!"];
   EventFire[kernel, spinner, Null];  
 
   (* load to evaluation kernel *)
@@ -51,7 +50,7 @@ initializeKernel[parameters_][kernel_] := With[{
   ];
 
   (* load shared paclets *)
-  Echo[StringJoin["[Frontend/KernelUtils] Loading paclets directory: ", pacletsDir]];
+  Echo[StringJoin["[Frontend/KernelUtils] Loading shared paclets directory: ", pacletsDir]];
   GenericKernel`Send[kernel, 
      Map[PacletDirectoryLoad] @  Map[DirectoryName] @  DeleteDuplicatesBy[FileNames["PacletInfo.wl" | "PacletInfo.m", {#}, {2}], DirectoryName]& @ pacletsDir
   ];
@@ -90,7 +89,7 @@ deinitializeKernel[kernel_] := With[{},
 wsStartListerning[kernel_, port_, host_] := With[{},
     
     GenericKernel`Send[kernel,  (  
-        (*Print["Establishing WS link..."];*)
+        (* we use here Internal context to avoid leaking the context name of the master package, actually not really necessary *)
         
         With[{Internal`Kernel`ws = Unique["Internal`Kernel`ws"], Internal`Kernel`updateSymbol = Unique["Internal`Kernel`updateSymbol"]},
           Internal`Kernel`ws = WebSocketUHandler[];
