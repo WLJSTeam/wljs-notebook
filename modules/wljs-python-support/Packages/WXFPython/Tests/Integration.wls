@@ -1,0 +1,77 @@
+root = DirectoryName[DirectoryName[$InputFileName]];
+PacletDirectoryLoad[root];
+Needs["CoffeeLiqueur`PyWorker`"];
+handles = {}; checks = 0;
+check[label_, value_] := If[TrueQ[value], ++checks; Print["PASS ", label],
+  Print["FAIL ", label, " ", Short[value, 3]]; Scan[pyKill, handles]; Exit[1]];
+SetAttributes[await, HoldFirst];
+await[test_] := Module[{end = AbsoluteTime[] + 15},
+  While[!TrueQ[test] && AbsoluteTime[] < end, Pause[.005]]; TrueQ[test]];
+launch[args___] := Module[{w = pyLaunch[args]},
+  If[!MatchQ[w, _pyWorker], Print[w]; Exit[1]]; AppendTo[handles, w]; w];
+(* A synchronous adapter only for test assertions. *)
+request[f_, w_, data_, opts___] := Module[{answer, id},
+  id = f[w, data, (answer = #)&, (answer = #)&, opts];
+  If[FailureQ[id], Return[id]];
+  If[await[ValueQ[answer]], answer, Print["Timeout ", id]; Exit[1]]];
+run[data_] := request[pyRun, worker, data];
+execute[source_, opts___] := request[pyExec, worker, source, opts];
+
+worker = launch["Packages" -> {"numpy"}];
+check["NumPy available at launch", TrueQ[execute["import numpy as np; np.__version__ != ''"]]];
+check["printed output", execute["print('hello')"] === "hello\n"];
+check["printed output and result", execute["print('a'); 2+2"] === <|"Output"->"a\n", "Result"->4|>];
+check["unsupported value", execute["object()"] === "[object]"];
+check["persistent definitions", execute["
+factor = 5
+def my_symbol(args, env):
+    a = interpretate(args[0], env)
+    b = interpretate(args[1], env)
+    return a * factor + b
+core.MySymbol = my_symbol
+core.FirstOnly = lambda args, env: interpretate(args[0], env)
+core.Info = lambda args, env: [args[0].flags.writeable, args[0].flags.owndata, list(args[0].shape)]
+core.FromScope = lambda args, env: interpretate(args[0], {'scope': {'LocalX': lambda a,e: 12}})
+"] === Null];
+check["lazy nested dispatch", run[MySymbol[2,FirstOnly[MySymbol[1,2],UnknownHead[]]]] === 17];
+pyRun[MySymbol[2,3], (shortAnswer = #)&, Print];
+check["single worker shorthand", await[shortAnswer === 13]];
+check["bare symbol and scope", run[FromScope[LocalX]] === 12];
+check["associations and scalar types", run[FirstOnly[<|"π" -> {True,False,Null,2^100,-3,2.25,1.+2. I,ByteArray[{0,1,255}]}, 9 -> MySymbol[2,1]|>]] ===
+  <|"π" -> {True,False,Null,2^100,-3,2.25,1.+2. I,ByteArray[{0,1,255}]}, 9 -> 11|>];
+check["Python traceback", MatchQ[run[MissingCallback[1]], Failure["PythonError", _]]];
+check["exception recovery", FailureQ[execute["raise RuntimeError('oops')"]] && execute["factor"] === 5];
+dir = CreateDirectory[]; Export[FileNameJoin[{dir, "example_local.py"}], "value=39", "Text"];
+before = execute["import os; os.getcwd()"];
+check["working directory and imports", execute["import example_local; example_local.value", "WorkingDirectory"->dir] === 39];
+check["directory restored on error", FailureQ[execute["raise ValueError()", dir]] && execute["os.getcwd()"] === before];
+DeleteDirectory[dir, DeleteContents->True];
+
+data = ArrayReshape[N[Range[1000000]], {1000,1000}];
+check["large input is a borrowed read-only view", run[Info[data]] === {False,False,{1000,1000}}];
+result = run[FirstOnly[data]];
+check["8 MB packed round trip", Developer`PackedArrayQ[result] && result === data];
+check["NumPy noncontiguous output", execute["np.arange(12).reshape(3,4).T"] === Transpose[Partition[Range[0,11],4]]];
+Do[
+  arr = NumericArray[{{1,2},{3,4}}, type];
+  result = run[FirstOnly[arr]];
+  check["NumericArray " <> type, Head[result] === NumericArray && NumericArrayType[result] === type && Normal[result] === Normal[arr]],
+  {type, {"Integer8","Integer16","Integer32","Integer64","UnsignedInteger8","UnsignedInteger16",
+          "UnsignedInteger32","UnsignedInteger64","Real32","Real64","ComplexReal32","ComplexReal64"}}];
+check["too large output", FailureQ[execute["np.zeros(3000000)"]] && execute["6"] === 6];
+w2 = launch["AutoInstall" -> False, "BufferSize" -> 4096];
+check["ambiguous shorthand", MatchQ[pyRun[MySymbol[1,2], Print, Print], Failure["WorkerRequired", _]]];
+check["isolated session", FailureQ[request[pyExec, w2, "factor"]]];
+check["standard library round trip", request[pyRun, w2, NumericArray[{1,2}, "Real32"]] === NumericArray[{1,2}, "Real32"]];
+check["oversized input", MatchQ[pyRun[w2, data, None], Failure["InputTooLarge", _]]];
+answers = {};
+Do[pyExec[w2, ToString[k], (AppendTo[answers,#])&, Print], {k, 30}];
+check["queue order", await[Length[answers] === 30] && answers === Range[30]];
+cancelled = {};
+pyExec[w2,"import time; time.sleep(3)",None,(AppendTo[cancelled,#])&];
+pyRun[w2,1,None,(AppendTo[cancelled,#])&];
+pyKill[w2];
+check["cancel active and queued", MatchQ[cancelled, {Failure["Cancelled",_],Failure["Cancelled",_]}]];
+check["crash reported", FailureQ[execute["import os; os._exit(23)"]] && pyWorkerInformation[worker]["State"] === "Failed"];
+Scan[pyKill, handles];
+Print["Passed ", checks, " integration checks."];

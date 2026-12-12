@@ -1,0 +1,88 @@
+"""Persistent Python namespace and lazy WL symbol dispatch."""
+import ast
+import contextlib
+import io
+import os
+import sys
+from types import SimpleNamespace
+
+from wxf import Association, Call, Symbol
+
+
+core = SimpleNamespace()
+
+
+def interpretate(expr, env=None):
+    if env is None:
+        env = {}
+    if isinstance(expr, list):
+        return [interpretate(item, env) for item in expr]
+    if isinstance(expr, Association):
+        return {interpretate(k, env): interpretate(v, env) for k, v in expr.pairs}
+    if isinstance(expr, Symbol):
+        head, args = expr, None
+    elif isinstance(expr, Call):
+        head, args = expr
+    else:
+        return expr
+    if not isinstance(head, Symbol):
+        raise TypeError("Expected a symbol as the function head")
+    name = head.name
+    short = name.rsplit("`", 1)[-1]
+    for namespace in (env.get("scope", {}), vars(core)):
+        for key in (name, short):
+            if key in namespace:
+                return namespace[key](args, env)
+    if name == "Complex":
+        return complex(*(interpretate(x, env) for x in args))
+    if name == "Rational":
+        return interpretate(args[0], env) / interpretate(args[1], env)
+    raise NameError(f"Unknown Python symbol: {name}")
+
+
+namespace = {"__name__": "__main__", "core": core, "interpretate": interpretate}
+
+
+@contextlib.contextmanager
+def working_directory(directory):
+    if directory is None:
+        yield
+        return
+    previous, paths = os.getcwd(), sys.path[:]
+    try:
+        os.chdir(directory)
+        sys.path.insert(0, os.getcwd())
+        yield
+    finally:
+        sys.path[:] = paths
+        os.chdir(previous)
+
+
+def execute(source, directory):
+    # A single module retains future imports and evaluates the last expression once.
+    tree = ast.parse(source, filename="<pyExec>")
+    key = "__pyworker_last_value__"
+    if tree.body and isinstance(tree.body[-1], ast.Expr):
+        last = tree.body[-1]
+        tree.body[-1] = ast.copy_location(ast.Assign(
+            targets=[ast.Name(id=key, ctx=ast.Store())], value=last.value), last)
+        ast.fix_missing_locations(tree)
+    output = io.StringIO()
+    with working_directory(directory), contextlib.redirect_stdout(output):
+        try:
+            exec(compile(tree, "<pyExec>", "exec"), namespace)
+        finally:
+            value = namespace.pop(key, None)
+    text = output.getvalue()
+    if text and value is not None:
+        return {"Output": text, "Result": value}
+    return text if text else value
+
+
+def dispatch(request):
+    op, *args = request
+    if op == "exec":
+        return execute(*args)
+    if op == "run":
+        return interpretate(args[0], {})
+    raise ValueError(f"Unknown request: {op}")

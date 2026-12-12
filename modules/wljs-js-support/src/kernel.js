@@ -66,7 +66,7 @@ class JSCell {
 
       if (this.scope.error) {
         const errorDiv = document.createElement('div');
-        errorDiv.innerText = this.scope.error;
+        errorDiv.innerText = '⚠️ '+this.scope.error;
         errorDiv.classList.add('err-js');
         this.origin.element.appendChild(errorDiv);
         return this;
@@ -125,7 +125,7 @@ class JSCell {
       this.scope.eval().then((result) => {
         if (self.scope.error) {
           const errorDiv = document.createElement('div');
-          errorDiv.innerText = self.scope.error;
+          errorDiv.innerText = "⚠️ "+self.scope.error;
           errorDiv.classList.add('err-js');
           self.origin.element.appendChild(errorDiv);
           return;

@@ -35,7 +35,7 @@ ae = async (args, env) => {
 
     const data = await interpretate(args[0], env);
     console.log('Autocomplete populate with ' + data.length + ' symbols');
-    
+    console.log(data.map(el => el[0]));
     
     data.forEach((element)=>{
       const name = element[0];

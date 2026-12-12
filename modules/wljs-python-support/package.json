@@ -1,0 +1,23 @@
+{
+  "name": "wljs-python-support",
+  "version": "0.1.0",
+  "description": "Python cells for WLJS Editor",
+  "scripts": {
+    "build": "node --max-old-space-size=8192 ./node_modules/.bin/rollup --config rollup.config.mjs"
+  },
+  "defaultPackage": true,
+  "wljs-meta": {
+    "frontend": "src/Frontend.wl",
+    "styles": "src/styles.css",
+    "priority": 500,
+    "category": "Cell types",
+    "exportable": true,
+    "deferred": ["Packages/WXFPython"]
+  },
+  "dependencies": {
+    "rollup": "^3.21.6"
+  },
+  "resolutions": {
+    "@babel/preset-env": "7.13.8"
+  }
+}

@@ -93,7 +93,7 @@ checkContext[_] := False
 timer = Null;
 lastTime = AbsoluteTime[];
 
-
+Internal`Kernel`RefreshAutocomplete[] := reBuildVocabulary;
 
 reBuildVocabulary := With[{},
     lastTime = AbsoluteTime[];

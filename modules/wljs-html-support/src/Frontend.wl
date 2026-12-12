@@ -27,7 +27,7 @@ evaluator  = StandardEvaluator`StandardEvaluator["Name" -> "HTML/WSP Evaluator",
             False
         ,
             (* load kernels stuff. i.e. do it on demand, otherwise it takes too long on the startup *)
-            With[{p = Import[FileNameJoin[{rootFolder, "Preload.wl"}], "String"]},
+            With[{p = Import[FileNameJoin[{rootFolder, "Preload.wl"}], "String"] // Once},
                 Module[{},
 
                     GenericKernel`Send[k,   ToExpression[p, InputForm]; , "Once"->True];
