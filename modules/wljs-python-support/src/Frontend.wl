@@ -47,8 +47,9 @@ StandardEvaluator`EvaluateTransaction[evaluator, k_, t_] := Module[{list},
     GenericKernel`SubmitTransaction[k, t];    
 ];  
 
-StandardEvaluator`TerminateTransactions[evaluator, _] := With[{},
-    
+StandardEvaluator`TerminateTransactions[evaluator, k_] := With[{},
+    Echo["[PyWorker] Interrupt Python kernel (sent to WL kernel)"];
+    GenericKernel`Send[k, Internal`Kernel`PyEvaluator`Interrupt[]];
 ]
 
 init[k_] := Module[{},

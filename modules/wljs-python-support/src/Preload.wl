@@ -21,10 +21,11 @@ Begin["`Private`"]
 Needs["CoffeeLiqueur`PyWorker`", FileNameJoin[{"WXFPython","Kernel","PyWorker.wl"}]];
 
 worker = $Failed;
+$lastId;
 startWorker := (worker = pyLaunch["OnCrash" -> onCrash]) /; FailureQ[worker];
 
 onCrash[msg_] := With[{},
-    EchoLabel["Warning"]["Python worker crashed. Please, reevaluate .py cells to continue"];
+    EchoLabel["Warning"]["Python worker crashed. Please, reevaluate .py cells to resume"];
     pyKill[worker];
     worker = $Failed;
 ];
@@ -55,6 +56,9 @@ failedQ[t_, hash_][data_] := With[{},
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 
+
+Internal`Kernel`PyEvaluator`Interrupt[] := pyInterrupt[worker, $lastId];
+
 Internal`Kernel`PyEvaluator = Function[t,  With[{hash = CreateUUID[]},
         Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>]},
             If[FailureQ[startWorker],
@@ -62,20 +66,28 @@ Internal`Kernel`PyEvaluator = Function[t,  With[{hash = CreateUUID[]},
                 Return[];
             ];
 
-            pyExec[worker, t["Data"], finishedQ[t, hash], failedQ[t, hash], "WorkingDirectory" -> Directory[]];
+            $lastId = pyExec[worker, t["Data"], finishedQ[t, hash], failedQ[t, hash], "WorkingDirectory" -> Directory[], "OnNewSymbols" -> Function[names, 
+                Map[Function[name,
+                    If[Length[Names[name]] == 0,
+                        With[{s = Symbol[name]},
+                            s::usage = "Python's defined symbol"
+                        ];
+                    ];
+                ], names];
+            ]];
         ];
     ]
 ];
 
 PySubmit::failure = "``";
 
-PySubmit[expr_] := If[FailureQ[worker], $Failed, pyRun[worker, expr, Null, Function[result, Message[PySubmit::failure, result]]]]
+PySubmit[expr_] := If[FailureQ[worker], $Failed, $lastId = pyRun[worker, expr, Null, Function[result, Message[PySubmit::failure, result]]]]
 
 PyEvaluate = PyFetch;
 PyEvaluateAsync = PyFetchAsync;
 
 PyFetchAsync[expr_] := If[FailureQ[worker], $Failed, With[{p = Promise[]},
-    pyRun[worker, expr, Function[result, p["Resolve", result]], Function[result, p["Resolve", Message[PySubmit::failure, If[Head[result]===Failure, result["Message"], result]]; $Failed]]];
+    $lastId = pyRun[worker, expr, Function[result, p["Resolve", result]], Function[result, p["Resolve", Message[PySubmit::failure, If[Head[result]===Failure, result["Message"], result]]; $Failed]]];
     p
 ]]
 
