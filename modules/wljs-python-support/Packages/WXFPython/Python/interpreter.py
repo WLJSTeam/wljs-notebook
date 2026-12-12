@@ -83,6 +83,11 @@ def dispatch(request):
     op, *args = request
     if op == "exec":
         return execute(*args)
+    if op == "execWithNewSymbols":
+        previous = set(vars(core))
+        result = execute(*args)
+        names = [name for name in vars(core) if isinstance(name, str) and name not in previous]
+        return [result, names]
     if op == "run":
         return interpretate(args[0], {})
     raise ValueError(f"Unknown request: {op}")

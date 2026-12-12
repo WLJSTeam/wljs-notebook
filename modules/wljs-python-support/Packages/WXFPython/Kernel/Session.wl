@@ -136,24 +136,35 @@ pyLaunch[path_String, onCrash : Except[_Rule | _RuleDelayed] : None, OptionsPatt
 	];
 
 pyExec[w_, source_String, ok_, error : Except[_Rule | _RuleDelayed] : None, OptionsPattern[]] :=
-	Module[{dir = OptionValue["WorkingDirectory"]},
+	Module[{
+		dir = OptionValue["WorkingDirectory"],
+		onNewSymbols = OptionValue["OnNewSymbols"],
+		operation, onResult
+	},
 		If[!MatchQ[dir, Automatic | _String],
 			Return[problem["InvalidWorkingDirectory"]]
 		];
+		If[onNewSymbols === None,
+			operation = "exec";
+			onResult = ok,
+			operation = "execWithNewSymbols";
+			onResult = execResultWithSymbols[ok, onNewSymbols]
+		];
 		enqueue[
 			w,
-			{
-				"exec",
-				source,
-				If[dir === Automatic, Null, ExpandFileName[dir]]
-			},
-			ok,
+			{operation, source, If[dir === Automatic, Null, ExpandFileName[dir]]},
+			onResult,
 			error
 		]
 	];
 
-pyExec[w_, source_String, ok_, error_, dir_String] :=
-	pyExec[w, source, ok, error, "WorkingDirectory" -> dir];
+execResultWithSymbols[onResult_, onNewSymbols_][{value_, names_List}] := (
+	safeCallback[onResult, value];
+	safeCallback[onNewSymbols, names]
+);
+
+pyExec[w_, source_String, ok_, error_, dir_String, opts : OptionsPattern[]] :=
+	pyExec[w, source, ok, error, "WorkingDirectory" -> dir, opts];
 
 pyRun[w_pyWorker, expression_, ok_, error_:None] := enqueue[w, {"run", expression}, ok, error];
 

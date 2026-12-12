@@ -28,11 +28,38 @@ def my_symbol(args, env):
     a = interpretate(args[0], env)
     b = interpretate(args[1], env)
     return a * factor + b
+def summarize(args, env):
+    data = np.asanyarray(interpretate(args[0], env))
+    return {'mean': data.mean(), 'doubled': data * 2}
+core.SummarizeData = summarize
 core.MySymbol = my_symbol
 core.FirstOnly = lambda args, env: interpretate(args[0], env)
 core.Info = lambda args, env: [args[0].flags.writeable, args[0].flags.owndata, list(args[0].shape)]
 core.FromScope = lambda args, env: interpretate(args[0], {'scope': {'LocalX': lambda a,e: 12}})
 "] === Null];
+check["SummarizeData literal List",
+  run[SummarizeData[{1, 2, 3, 4, 5}]] === <|"mean" -> 3., "doubled" -> {2, 4, 6, 8, 10}|>];
+check["SummarizeData packed Range",
+  run[SummarizeData[Range[1000]]] === <|"mean" -> 500.5, "doubled" -> 2 Range[1000]|>];
+(* Each reply carries the additions made by that request, including an empty list. *)
+events = CreateDataStructure["DynamicArray"];
+record[tag_] := Function[value, events["Append", {tag, value}]];
+pyExec[worker, "
+ordinary_global = 1
+core.Second = core.FirstOnly
+setattr(core, 'Demo`First', core.FirstOnly)
+core.Temporary = core.FirstOnly
+del core.Temporary
+42", record["result"], Print, "OnNewSymbols" -> record["first"]];
+pyExec[worker, "core.Second = core.MySymbol", None, Print, Directory[],
+  "OnNewSymbols" -> record["second"]];
+check["queued core additions are local to each exec",
+  await[events["Length"] === 3] && events["Elements"] === {
+    {"result", 42}, {"first", {"Second", "Demo`First"}}, {"second", {}}
+  }];
+check["failed exec only calls error handler",
+  FailureQ[execute["raise ValueError('bad')", "OnNewSymbols" -> record["unexpected"]]] &&
+  events["Length"] === 3];
 check["lazy nested dispatch", run[MySymbol[2,FirstOnly[MySymbol[1,2],UnknownHead[]]]] === 17];
 pyRun[MySymbol[2,3], (shortAnswer = #)&, Print];
 check["single worker shorthand", await[shortAnswer === 13]];
