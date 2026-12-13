@@ -44,7 +44,7 @@ toString[a_Association] := "<i>"<>toString[a["Output"]] <>"</i>\n<code>"<> toStr
 
 toString[f_Failure] := f["Message"]//escapeHTML
 
-wrap[str_String] := "<div class=\"text-sm\">"<>str<>"</div>"
+wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
 
 finishedQ[t_, hash_][data_] := With[{},
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[toString[data]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
@@ -52,7 +52,7 @@ finishedQ[t_, hash_][data_] := With[{},
 ]
 
 failedQ[t_, hash_][data_] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["⚠️ "<>toString[data]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
+    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 

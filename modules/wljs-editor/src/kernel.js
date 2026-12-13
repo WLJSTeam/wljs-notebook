@@ -1424,6 +1424,7 @@ class CodeMirrorCell {
   window.SupportedCells['codemirror'] = {
     view: CodeMirrorCell,
     context: {
+      StreamLanguage,
       EditorAutocomplete: EditorAutocomplete,
       javascriptLanguage: javascriptLanguage,
       javascript: javascript,
