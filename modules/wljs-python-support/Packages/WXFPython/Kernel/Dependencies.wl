@@ -26,11 +26,13 @@ preparePython[path_, requested_, install_] := Module[{packages, command, result,
 	};
 	result = Quiet[RunProcess[command]];
 	If[!AssociationQ[result] || result["ExitCode"] =!= 0,
-		Return[$Failed]
+		Return[problem["DependencySetupFailed", <|"MessageTemplate" -> "Python could not run the dependency setup script.",
+			"Diagnostics" -> If[AssociationQ[result], result["StandardError"], result]|>]]
 	];
 	response = Quiet[ImportString[result["StandardOutput"], "RawJSON"]];
 	If[!AssociationQ[response],
-		Return[$Failed]
+		Return[problem["DependencySetupFailed", <|"MessageTemplate" -> "Python returned an invalid dependency setup response.",
+			"Diagnostics" -> result["StandardError"]|>]]
 	];
 	If[StringQ[response["Python"]],
 		Return[response["Python"]]

@@ -1,3 +1,11 @@
+usablePythonQ[path_] := FileExistsQ[path] && !DirectoryQ[path] && With[{
+	probe = Quiet[RunProcess[{path, "-E", "-c",
+		"import ctypes, sys; print(sys.implementation.name == 'cpython' and sys.version_info >= (3, 9) and ctypes.sizeof(ctypes.c_void_p) == 8)"
+	}]]
+},
+	AssociationQ[probe] && probe["ExitCode"] === 0 && StringTrim[probe["StandardOutput"]] === "True"
+];
+
 findPython[] := Module[{windows = $OperatingSystem === "Windows", dirs, names},
 	dirs = StringSplit[
 		Replace[Environment["PATH"], Except[_String] -> ""],
@@ -11,8 +19,8 @@ findPython[] := Module[{windows = $OperatingSystem === "Windows", dirs, names},
 		{"python3", "python"}
 	];
 	SelectFirst[
-		Flatten[Table[FileNameJoin[{d, name}], {d, dirs}, {name, names}]],
-		FileExistsQ[#] && !DirectoryQ[#] &,
+		DeleteDuplicates[Flatten[Table[FileNameJoin[{d, name}], {d, dirs}, {name, names}]]],
+		usablePythonQ,
 		Missing["Python"]
 	]
 ];

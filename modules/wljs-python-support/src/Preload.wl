@@ -63,8 +63,10 @@ finishedQ[t_, hash_][{output_String, result_}] := With[{},
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 
-failedQ[t_, hash_][data_] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
+failedQ[t_, hash_][data_, missingPython_:False] := With[{
+    link = If[missingPython, "<a class=\"underline\" href=\"https://www.python.org/downloads/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Python</a>", ""]
+},
+    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"<>link], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 
@@ -79,7 +81,7 @@ Internal`Kernel`PyEvaluator = Function[t, With[{hash = CreateUUID[]},
     Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>]},
         With[{w = startWorker[]},
             If[FailureQ[w],
-                failedQ[t, hash][Replace[w, $Failed -> "Failed to start the Python interpreter."]],
+                failedQ[t, hash][Replace[w, $Failed -> "No compatible 64-bit CPython 3.9+ interpreter was found."], w === $Failed],
                 With[{request = pyExec[w, t["Data"], finishedQ[t, hash], failedQ[t, hash],
                     "WorkingDirectory" -> Directory[], "SeparateOutput" -> True, "OnNewSymbols" -> registerSymbols]},
                     If[FailureQ[request], failedQ[t, hash][request]]

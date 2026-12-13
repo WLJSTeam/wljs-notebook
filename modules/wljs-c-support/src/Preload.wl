@@ -108,9 +108,12 @@ preformatted[text_] := "<pre style=\"margin: 0; font: inherit; white-space: pre;
 
 finishedQ[t_, hash_][data_, stdout_String] := With[{
     output = If[stdout === "", "", preformatted[escapeHTML[stdout]]],
-    status = If[FailureQ[data], preformatted["⚠️ " <> toString[data]], toString[data]]
+    status = If[FailureQ[data], preformatted["⚠️ " <> toString[data]], toString[data]],
+    link = If[MatchQ[data, Failure["CompilerNotFound", _] |
+        Failure["LibraryUnavailable", KeyValuePattern["Cause" -> Failure["CompilerNotFound", _]]]],
+        "<a class=\"underline\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Zig</a>", ""]
 },
-    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Result", <|"Data" -> wrap[output <> status, True], "Meta" -> Sequence["Display" -> "html", "Hash" -> hash]|>];
+    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Result", <|"Data" -> wrap[output <> status <> link, True], "Meta" -> Sequence["Display" -> "html", "Hash" -> hash]|>];
     EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Finished", True];
 ]
 

@@ -88,76 +88,68 @@ Options[SystemShellRun] = {ProcessEnvironment -> Inherited,
 processEnv = Inherited;
 If[$OperatingSystem === "MacOSX", processEnv = <|"PATH"->Import["!source ~/.bash_profile; echo $PATH", "Text"]|>];
 
-checkPackageJSON[path_] := Module[{jsonPath = FileNameJoin[{path, "package.json"}], res = True},
-    If[!FileExistsQ[jsonPath], 
-        Echo["[wljs-js-support/Frontend] No package.json found"];
-        Echo["[wljs-js-support/Frontend] Making one."];
-        res = SystemShellRun["npm i esbuild --prefix .", ProcessDirectory->path, ProcessEnvironment->processEnv];
-        If[res["ExitCode"] =!= 0, Return[res["StandardError"]] ];
-        If[!FileExistsQ[jsonPath], Return["Failed to create package.json"] ];
-        Return[True];
+processError[result_, fallback_] := If[AssociationQ[result] && StringQ[result["StandardError"]] &&
+    StringLength[StringTrim[result["StandardError"]]] > 0, result["StandardError"], fallback];
+
+checkPackageJSON[path_] := Module[{jsonPath = FileNameJoin[{path, "package.json"}], command, result},
+    command = If[FileExistsQ[jsonPath],
+        If[StringContainsQ[Import[jsonPath, "Text"], "esbuild"], Return[True]];
+        "npm i esbuild",
+        "npm i esbuild --prefix ."
     ];
-
-    Echo["[wljs-js-support/Frontend] Found package.json"];
-
-    json = Import[jsonPath, "Text"];
-    If[StringCases[json, ___~~"esbuild"~~___] === {},
-        Echo["[wljs-js-support/Frontend] Adding esbuild to dependencies."];
-        res = SystemShellRun["npm i esbuild", ProcessDirectory->path, ProcessEnvironment->processEnv];
-        If[res["ExitCode"] =!= 0, Return[res["StandardError"]] ];
-        Return[True];
+    result = SystemShellRun[command, ProcessDirectory -> path, ProcessEnvironment -> processEnv];
+    If[!AssociationQ[result] || result["ExitCode"] =!= 0,
+        Return[processError[result, "Could not run npm to install esbuild."]]
     ];
-
-    Echo["[wljs-js-support/Frontend] esbuild is already in dependencies"];
-    Return[True];
+    If[FileExistsQ[jsonPath], True, "Failed to create package.json"]
 ];
 
-limitString[s_, rest___] := limitString[ToString[s], rest];
-limitString[s_String, lim_:1000] := StringTake[s, Min[StringLength[s], lim]];
+buildESM[path_, source_] := With[{executable = FileNameJoin[If[$OperatingSystem === "Windows",
+    {path, "node_modules", "@esbuild", "win32-x64", "esbuild.exe"},
+    {path, "node_modules", "esbuild", "bin", "esbuild"}
+]]},
+    Quiet[RunProcess[{executable, "--bundle", "--format=esm", "--define:this=g0this"}, All, source,
+        ProcessDirectory -> path, ProcessEnvironment -> processEnv]]
+];
 
-buildESM[cmd_, All, stdin_, opts__] := RunProcess[Join[{FileNameJoin[{"node_modules", "esbuild", "bin", "esbuild"}]}, cmd], All, stdin, opts];
+(* Probe only on a tool startup or installation failure, using the build environment. *)
+missingTool[path_, tools_] := SelectFirst[tools, Function[tool,
+    Quiet[SystemShellRun[tool <> " --version", "ExitCode", ProcessDirectory -> path,
+        ProcessEnvironment -> processEnv]] =!= 0
+], None];
 
-If[StringContainsQ[$OperatingSystem, "Windows"],
-    buildESM[cmd_, All, stdin_, opts__] := With[{},
-      Print[{$SystemShell, "/c", FileNameJoin[{"node_modules", "@esbuild", "bin", "esbuild.exe"}]<>" "<>StringRiffle[cmd, " "]}];
-      RunProcess[{$SystemShell, "/c", FileNameJoin[{"node_modules", "@esbuild", "win32-x64", "esbuild.exe"}]<>" "<>StringRiffle[cmd, " "]}, All, stdin, opts]  
+mjsFailure[t_, message_String, tool_:None] := With[{
+    escaped = StringReplace[message, {"&" -> "&amp;", "<" -> "&lt;", ">" -> "&gt;"}],
+    link = If[tool === None, "", If[tool === "node", "Node.js", "npm"] <>
+        " is unavailable. <a class=\"underline\" href=\"https://nodejs.org/en/download\" target=\"_blank\" rel=\"noopener noreferrer\">Download Node.js</a>"]
+},
+    EventFire[t, "Result", <|"Data" -> "<div style=\"font-size: small;\"><pre style=\"font-size: inherit; white-space: pre-wrap;\">⚠️ " <> escaped <> "</pre>" <> link <> "</div>",
+        "Meta" -> Sequence["Display" -> "html"]|>];
+    EventFire[t, "Error", message];
+];
+
+StandardEvaluator`EvaluateTransaction[mjs, k_, t_] := Module[{refCell, path, check, result, tool},
+    t["Data"] = StringTrim[StringDrop[t["Data"], 5]];
+    If[!MemberQ[t["Properties"], "EvaluationContext"],
+        Return[mjsFailure[t, "EvaluationContext is missing"]]
+    ];
+    refCell = cell`HashMap[t["EvaluationContext"]["Ref"]];
+    If[!MatchQ[refCell, _cell`CellObj], Return[mjsFailure[t, "Reference cell not found"]]];
+
+    path = refCell["Notebook"]["Path"];
+    If[!DirectoryQ[path], path = DirectoryName[path]];
+    check = checkPackageJSON[path];
+    If[check =!= True, Return[mjsFailure[t, check, missingTool[path, {"node", "npm"}]]]];
+
+    result = buildESM[path, t["Data"]];
+    If[AssociationQ[result] && result["ExitCode"] === 0,
+        EventFire[t, "Result", <|"Data" -> result["StandardOutput"], "Meta" -> Sequence["Display" -> "mjs"]|>];
+        EventFire[t, "Finished", True],
+        tool = If[!AssociationQ[result] || MemberQ[{126, 127, 9009}, result["ExitCode"]],
+            missingTool[path, {"node", "npm"}], None];
+        mjsFailure[t, StringTake[processError[result, "Could not start esbuild in the notebook directory."], UpTo[1000]], tool]
     ]
 ];
-
-StandardEvaluator`EvaluateTransaction[mjs, k_, t_] := Module[{list},
-    t["Data"] = StringTrim[StringDrop[t["Data"], 5]];
-
-    If[MemberQ[t["Properties"], "EvaluationContext"],
-        With[{refCell = cell`HashMap[t["EvaluationContext"]["Ref"]]},
-            If[MatchQ[refCell, _cell`CellObj],
-                With[{path = If[DirectoryQ[#], #, DirectoryName[#] ] &@ refCell["Notebook"]["Path"]},
-                    
-                    With[{check = checkPackageJSON[path]},
-                        If[!TrueQ[check],
-                            EventFire[t, "Error", check];
-                            Return[];
-                        ];
-                    ];
-
-
-                    With[{result = buildESM[{"--bundle", "--format=esm", "--define:this=g0this"}, All, t["Data"], ProcessDirectory->path, ProcessEnvironment->processEnv]},
-                        If[result["ExitCode"] === 0,
-                            EventFire[t, "Result", <|"Data" -> result["StandardOutput"], "Meta" -> Sequence["Display"->"mjs"] |> ];
-                            EventFire[t, "Finished", True];
-                        ,
-                            EventFire[t, "Error", limitString @ result["StandardError"]];
-                        ]
-                    ]
-                ]
-            ,
-                EventFire[t, "Error", "Reference cell not found"];
-            ]
-        ]
-    ,
-        EventFire[t, "Error", "EvaluationContext is missing"];
-    ];
-
-]; 
 
 
 End[]
