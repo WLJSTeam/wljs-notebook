@@ -15,8 +15,10 @@ llFindCompiler[override_:Automatic] := Module[{candidates, probe, compiler},
 	compiler = SelectFirst[
 		candidates,
 		(
-			probe = Quiet[Check[RunProcess[Join[#, {"--version"}]], $Failed]];
-			AssociationQ[probe] && probe["ExitCode"] === 0
+			(* zig cc --version can create a.o in the caller's working directory. *)
+			probe = Quiet[Check[RunProcess[Join[#, {"-std=c11", "-E", "-P", "-x", "c", "-"}],
+				All, "#if __STDC_VERSION__ >= 201112L\nwxfc_c11_ready\n#endif\n"], $Failed]];
+			AssociationQ[probe] && probe["ExitCode"] === 0 && StringTrim[probe["StandardOutput"]] === "wxfc_c11_ready"
 		)&,
 		Missing["Compiler"]
 	];
