@@ -100,22 +100,27 @@ toString[a_Association] := "<i>"<>toString[a["Output"]] <>"</i>\n<code>"<> toStr
 
 toString[f_Failure] := escapeHTML[Replace[f["Message"], Except[_String] :> ToString[f[[1]]]]]
 
-wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: small; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
-
-wrap[str_String, True] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
+wrap[str_String, size_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: " <> size <> "; padding-left: 0.1rem; padding-bottom: 0.15rem;\">" <> str <> "</div>"
 
 preformatted[text_] := "<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\"><span>" <> text <> "</span></pre>";
 
-finishedQ[t_, hash_][data_, stdout_String] := With[{
-    output = If[stdout === "", "", preformatted[escapeHTML[stdout]]],
-    status = If[FailureQ[data], preformatted["⚠️ " <> toString[data]], toString[data]],
-    link = If[MatchQ[data, Failure["CompilerNotFound", _] |
-        Failure["LibraryUnavailable", KeyValuePattern["Cause" -> Failure["CompilerNotFound", _]]]],
-        "<a class=\"underline\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Zig</a>", ""]
+cellResult[t_, hash_, stdout_, body_, size_] := With[{output = If[stdout === "", "", preformatted[escapeHTML[stdout]]]},
+    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Result", <|"Data" -> wrap[output <> body, size], "Meta" -> Sequence["Display" -> "html", "Hash" -> hash]|>]
+];
+
+failedQ[t_, hash_][error_, stdout_String] := With[{
+    missingCompiler = MatchQ[error, Failure["CompilerNotFound", _] |
+        Failure["LibraryUnavailable", KeyValuePattern["Cause" -> Failure["CompilerNotFound", _]]]]
 },
-    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Result", <|"Data" -> wrap[output <> status <> link, True], "Meta" -> Sequence["Display" -> "html", "Hash" -> hash]|>];
-    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Finished", True];
-]
+    cellResult[t, hash, stdout, preformatted["⚠️ " <> toString[error]] <>
+        If[missingCompiler, "<a class=\"underline\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Zig</a>", ""], "small"];
+    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Error", Which[
+        missingCompiler, "C compiler not found",
+        MatchQ[error, Failure["CompilationFailed", _]], "Compile-time error",
+        MatchQ[error, Failure["LaunchFailed", _]], "C worker failed to start",
+        True, "C evaluation failed"
+    ]]
+];
 
 Internal`Kernel`CEvaluator`Interrupt[] := If[MatchQ[worker, _cWorker], releaseWorker[worker]];
 
@@ -124,11 +129,12 @@ Internal`Kernel`CEvaluator = Function[t, With[{hash = CreateUUID[]},
         With[{result = compile[t["Data"], Function[text, stdout = text], "IncludeDirectories" -> {Directory[]},
             "OnNewSymbols" -> Function[heads, names = heads]]},
             If[FailureQ[result],
-                finishedQ[t, hash][result, stdout],
+                failedQ[t, hash][result, stdout],
                 Scan[Function[name,
                     If[Names[name] === {}, With[{s = Symbol[name]}, s::usage = "C worker callback"]]
                 ], names];
-                finishedQ[t, hash][StringTemplate["PID: ``"][cWorkerInformation[result]["PID"]], stdout]
+                cellResult[t, hash, stdout, StringTemplate["PID: ``"][cWorkerInformation[result]["PID"]], "medium"];
+                EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Finished", True]
             ]
         ]
     ]

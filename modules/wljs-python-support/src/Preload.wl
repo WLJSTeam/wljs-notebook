@@ -49,25 +49,31 @@ toString[a_Association] := escapeHTML[ToString[a, InputForm]];
 
 toString[f_Failure] := f["Message"]//escapeHTML
 
-wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: small; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
+wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: small; white-space: pre-wrap; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
 wrap[str_String, True] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
 
 cellHTML[output_String, result_] := Which[
     output === "", toString[result],
-    result === Null, toString[output],
-    True, "<i>" <> toString[output] <> "</i>\n<code>" <> toString[result] <> "</code>"
+    result === Null, escapeHTML[output],
+    True, "<i>" <> escapeHTML[output] <> "</i>" <> If[StringEndsQ[output, "\n"], "", "\n"] <>
+        "<code>" <> toString[result] <> "</code>"
 ];
 
 finishedQ[t_, hash_][{output_String, result_}] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |>, True];
+    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |>];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 
 failedQ[t_, hash_][data_, missingPython_:False] := With[{
-    link = If[missingPython, "<a class=\"underline\" href=\"https://www.python.org/downloads/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Python</a>", ""]
+    link = If[missingPython, "<a class=\"underline\" href=\"https://www.python.org/downloads/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Python</a>", ""],
+    status = Which[
+        missingPython, "Python interpreter not found",
+        MatchQ[data, Failure["PythonError", _]], "CPython exception",
+        True, "Python evaluation failed"
+    ]
 },
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"<>link], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
+    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Error", status];
 ]
 
 

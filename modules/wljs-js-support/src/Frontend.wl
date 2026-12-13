@@ -118,28 +118,28 @@ missingTool[path_, tools_] := SelectFirst[tools, Function[tool,
         ProcessEnvironment -> processEnv]] =!= 0
 ], None];
 
-mjsFailure[t_, message_String, tool_:None] := With[{
+mjsFailure[t_, message_String, status_String, tool_:None] := With[{
     escaped = StringReplace[message, {"&" -> "&amp;", "<" -> "&lt;", ">" -> "&gt;"}],
     link = If[tool === None, "", If[tool === "node", "Node.js", "npm"] <>
         " is unavailable. <a class=\"underline\" href=\"https://nodejs.org/en/download\" target=\"_blank\" rel=\"noopener noreferrer\">Download Node.js</a>"]
 },
     EventFire[t, "Result", <|"Data" -> "<div style=\"font-size: small;\"><pre style=\"font-size: inherit; white-space: pre-wrap;\">⚠️ " <> escaped <> "</pre>" <> link <> "</div>",
         "Meta" -> Sequence["Display" -> "html"]|>];
-    EventFire[t, "Error", message];
+    EventFire[t, "Error", Switch[tool, "node", "Node.js is unavailable", "npm", "npm is unavailable", _, status]];
 ];
 
 StandardEvaluator`EvaluateTransaction[mjs, k_, t_] := Module[{refCell, path, check, result, tool},
     t["Data"] = StringTrim[StringDrop[t["Data"], 5]];
     If[!MemberQ[t["Properties"], "EvaluationContext"],
-        Return[mjsFailure[t, "EvaluationContext is missing"]]
+        Return[mjsFailure[t, "EvaluationContext is missing", "MJS evaluation context is missing"]]
     ];
     refCell = cell`HashMap[t["EvaluationContext"]["Ref"]];
-    If[!MatchQ[refCell, _cell`CellObj], Return[mjsFailure[t, "Reference cell not found"]]];
+    If[!MatchQ[refCell, _cell`CellObj], Return[mjsFailure[t, "Reference cell not found", "Reference cell not found"]]];
 
     path = refCell["Notebook"]["Path"];
     If[!DirectoryQ[path], path = DirectoryName[path]];
     check = checkPackageJSON[path];
-    If[check =!= True, Return[mjsFailure[t, check, missingTool[path, {"node", "npm"}]]]];
+    If[check =!= True, Return[mjsFailure[t, check, "MJS dependency setup failed", missingTool[path, {"node", "npm"}]]]];
 
     result = buildESM[path, t["Data"]];
     If[AssociationQ[result] && result["ExitCode"] === 0,
@@ -147,7 +147,7 @@ StandardEvaluator`EvaluateTransaction[mjs, k_, t_] := Module[{refCell, path, che
         EventFire[t, "Finished", True],
         tool = If[!AssociationQ[result] || MemberQ[{126, 127, 9009}, result["ExitCode"]],
             missingTool[path, {"node", "npm"}], None];
-        mjsFailure[t, StringTake[processError[result, "Could not start esbuild in the notebook directory."], UpTo[1000]], tool]
+        mjsFailure[t, StringTake[processError[result, "Could not start esbuild in the notebook directory."], UpTo[1000]], "MJS build failed", tool]
     ]
 ];
 
