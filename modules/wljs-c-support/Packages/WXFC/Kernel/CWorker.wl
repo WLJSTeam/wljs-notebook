@@ -29,9 +29,9 @@ If[!ValueQ[$cMessageInterval], $cMessageInterval = 5];
 
 Options[cLaunch] = {
 	"OnStandardOutput" -> None,
-	"BufferSize" -> 1024*1024,
+	"BufferSize" -> 1024*1024*64,
 	"MaxQueueLength" -> 1024,
-	"MaxQueueBytes" -> 16*1024*1024,
+	"MaxQueueBytes" -> 64*1024*1024,
 	"AutoRestart" -> False,
 	"RetryFailedCommand" -> True,
 	"MaxRetries" -> 1,

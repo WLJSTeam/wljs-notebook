@@ -60,7 +60,7 @@ cellHTML[output_String, result_] := Which[
 ];
 
 finishedQ[t_, hash_][{output_String, result_}] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |>];
+    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result], True], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |>];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 

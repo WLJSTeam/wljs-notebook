@@ -28,7 +28,7 @@ Options[pyLaunch] = {
 	"OnCrash" -> None,
 	"AutoInstall" -> True,
 	"Packages" -> {},
-	"BufferSize" -> 16 * 1024 * 1024,
+	"BufferSize" -> 64 * 1024 * 1024,
 	"MaxQueueLength" -> 1024,
 	"MaxQueueBytes" -> Infinity,
 	"AutoRestart" -> False,
