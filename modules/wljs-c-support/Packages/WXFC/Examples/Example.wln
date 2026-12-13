@@ -1,0 +1,845 @@
+%-------------------------------%Notebook%--------------------------------%
+ObjectFields:
+  - Objects
+  - Symbols
+%-------------------------------------------------------------------------%
+
+
+%---------------------------------%Cells%---------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+# Queued C workers
+
+Each worker has its own persistent process, shared input/output buffers, FIFO queue, and event handlers. Calls return immediately after serialization and submission/enqueueing. Several workers calculate concurrently in the same WL kernel.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+# Queued C workers
+
+Each worker has its own persistent process, shared input/output buffers, FIFO queue, and event handlers. Calls return immediately after serialization and submission/enqueueing. Several workers calculate concurrently in the same WL kernel.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+PacletDirectoryLoad[ParentDirectory[NotebookDirectory[]]];
+Needs["CoffeeLiqueur`CWorker`"];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Define basic C symbol
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Define basic C symbol
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+w = cCompile["
+static WxfValue plusOne(WxfArgs *args, uint32_t argc) {
+    int64_t n = wxf_next_int(args);
+    return wxf_int(n + 1);
+}
+static const WxfBinding bindings[] = {
+    {\"Global`PlusOne\", plusOne}
+};
+", "justRandomName"];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Start worker
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Start worker
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+s = cLaunch[w];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+cRun[s, PlusOne[RandomInteger[]], 
+  Print, Print]
+
+%-------------------------------------------------------------------------%
+Display: print
+Type: Output
+%-------------------------------------------------------------------------%
+2
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+1
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+cKill[s]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Check the info
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Check the info
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+cWorkerInformation[s]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+Failure[(*VB[*) "InvalidWorker", <||> (*,*)(*"1:eJyVUcluwjAQTTd1kXrppVJP7SFHJAgESG8xEKClNMJsyamO40RREhucUEI/tN9TG2jhWsma5b3n8XjmyWOj4ExRlOxBGMAKi/H0w+Qc0ZD4cJWmiG8EHJxIzZ0wFmc071C/UxC8ypGXEKhK2MOkHiDsl4xGpV6qeSQoGaiKS9hoanrQQGWjhoNTWeVcmEGU5buaf9mWuz/qYv96PyfpNCJreCm4DueMPz/uxDcS8KOccckfyvVY4u+ya2Emo0GbYOYT+C0yVWuqmgmAqgPhVc3YAlqXUMIjLKJfSHCtI4UItIpaNclLMR6/MRumw8jpmkwPMTQnc91148USUlUDAM5c4ebUQs46bI1rYWdawNS1l0KB5/rIiRNj8mX2JzjjNnR6DNjdFqRDGBrUfGXZpmkMgBNZ1gLF5qJSdmCoVtvyyO6OOtLbYP+Jw2BHK7GQKxkQ5L/TZLNFx3xF/jvuW8H16SdKIn/GeEw4VOSVC7lslGTkB2IXlvk="*)(*]VB*)]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Let's crash it on purpose
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Let's crash it on purpose
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+cRun[s, PlusOne[0.1], Print, Print]; 
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+You can always relaunch worker if needed.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+You can always relaunch worker if needed
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### DOOM Fire Example
+Let's try something more interesting
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### DOOM Fire Example
+Let's try something more interesting
+
+%-------------------------------------------------------------------------%
+Props:
+  Fade: true
+Type: Input
+%-------------------------------------------------------------------------%
+doom.c
+#include <stdlib.h>
+
+static int clip(int value, int low, int high)
+{
+    return value < low ? low : (value > high ? high : value);
+}
+
+void propagate_fire(int height, int width, int max, uint8_t *grid)
+{
+    for (int y = height - 2; y >= 0; --y) {
+        for (int x = 0; x < width; ++x) {
+            int r = rand() % 4;
+            int destination_x = clip(x - r + 2, 0, width - 1);
+
+            grid[y*width + destination_x] =
+                clip(grid[(y + 1)*width + x] - (r & 1), 0, max);
+        }
+    }
+}
+
+static WxfValue propagateFire(WxfArgs *args, uint32_t argc) {
+    int width = (int)wxf_next_int(args);
+    int height = (int)wxf_next_int(args);
+    int max = (int)wxf_next_int(args);
+    
+    const WxfArray *array = wxf_next_array(args);
+
+    uint8_t *grid = wxf_alloc(args, array->count);
+    wxf_array_copy_native(array, grid);
+    propagate_fire(height, width, max, grid);
+    return wxf_make_array(args, WXF_U8, grid, array->rank, array->dims);
+}
+
+static const WxfBinding bindings[] = {
+    {"Global`propagateFire", propagateFire}
+};
+
+
+%-------------------------------------------------------------------------%
+Display: fileprint
+Type: Output
+%-------------------------------------------------------------------------%
+/Users/kirill/Github/WXFC/doom.c
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Compile it
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Compile it
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+w = cCompile[Import["doom.c", "Text"], "doomFire"];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Launch
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Launch
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+cKill[thread];
+thread = cLaunch[w];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Try single evaluation:
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Try single evaluation:
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+width = 900;
+height = 300;
+fire = NumericArray[
+  Table[If[y == height, 255, 0], {y, height}, {x, width}],
+  "Byte"
+];
+
+cRun[thread, propagateFire[width, height, 255, fire],
+  Function[result, fire = result], Print]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+1
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Run in a loop
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Run in a loop
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+fire = overwrite = NumericArray[
+  Table[0, {y, height}, {x, width}],
+  "Byte"
+];
+
+Image[fire//Offload, "Byte", Epilog->EventHandler[AnimationFrameListener[fire//Offload], Function[Null,
+  cRun[thread, propagateFire[width, height, 255, fire],
+  Function[result, 
+    fire = If[overwrite=!=Null, overwrite, result];
+    overwrite = Null;
+  ], Print]
+]]]
+
+Row[{Button["Ignite", 
+ overwrite = NumericArray[
+  Table[If[y == height, 255, fire[[y,x]]], {y, height}, {x, width}],
+  "Byte"
+ ];
+], Button["Extinguish", 
+ overwrite = NumericArray[
+  Table[If[y == height, 0, fire[[y,x]]], {y, height}, {x, width}],
+  "Byte"
+ ];
+]}]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Compare to `Compile` variant:
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Compare to `Compile` variant:
+
+%-------------------------------------------------------------------------%
+Props:
+  Fade: true
+Type: Input
+%-------------------------------------------------------------------------%
+ClearAll[propagateFireCompiled];
+propagateFireCompiled[fire_] := NumericArray[$propagateFireCompiled[fire//Normal], "Byte"];
+
+$propagateFireCompiled = Compile[
+    {{ifire, _Integer, 2}},
+    Module[{fire = ifire, rand},
+        With[{h = Length[fire], w = Length[fire[[1]]]},
+            Do[
+                rand = RandomInteger[{0, 3}];
+                With[{icol = h - col - 1, irow = Clip[row - rand + 2, {1, w}]},
+                    fire[[icol, irow]] = Clip[
+                      fire[[icol + 1, row]] - BitAnd[rand, 1], 
+                      {0, 255}
+                    ];
+                ],
+                {col, 0, h - 2},
+                {row, 1, w}
+            ]
+        ];
+        fire
+    ],
+    RuntimeOptions -> "Speed"
+];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+fire = overwrite = NumericArray[
+  Table[0, {y, height}, {x, width}],
+  "Byte"
+];
+
+Image[fire//Offload, "Byte", Epilog->EventHandler[AnimationFrameListener[fire//Offload], Function[Null,
+  fire = If[overwrite=!=Null, overwrite, 
+    propagateFireCompiled[fire]];
+  overwrite = Null;
+]]]
+
+Row[{Button["Ignite", 
+ overwrite = NumericArray[
+  Table[If[y == height, 255, fire[[y,x]]], {y, height}, {x, width}],
+  "Byte"
+ ];
+], Button["Extinguish", 
+ overwrite = NumericArray[
+  Table[If[y == height, 0, fire[[y,x]]], {y, height}, {x, width}],
+  "Byte"
+ ];
+]}]
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+propagateFireCompiled[fire] // RepeatedTiming // First;
+% 1000 // Round 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+30
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+timed = AbsoluteTime[];
+cRun[thread, propagateFire[width, height, 255, fire],
+  Function[result, 
+    timed = AbsoluteTime[]-timed
+  ], Print];
+Pause[1];
+timed 1000 // Round 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+6
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Further improvements 1
+We can write to the output linear buffer which is shared with WL directly avoiding one extra copy
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Further improvements 1
+We can write to the output linear buffer which is shared with WL directly avoiding one extra copy
+
+%-------------------------------------------------------------------------%
+Props:
+  Fade: true
+Type: Input
+%-------------------------------------------------------------------------%
+doom.c
+#include <stdlib.h>
+
+static int clip(int value, int low, int high)
+{
+    return value < low ? low : (value > high ? high : value);
+}
+
+void propagate_fire(int height, int width, int max, uint8_t *grid)
+{
+    for (int y = height - 2; y >= 0; --y) {
+        for (int x = 0; x < width; ++x) {
+            int r = rand() % 4;
+            int destination_x = clip(x - r + 2, 0, width - 1);
+
+            grid[y*width + destination_x] =
+                clip(grid[(y + 1)*width + x] - (r & 1), 0, max);
+        }
+    }
+}
+
+static WxfValue propagateFire(WxfArgs *args, uint32_t argc) {
+    int width = wxf_next_int(args);
+    int height = wxf_next_int(args);
+    int maximum = wxf_next_int(args);
+    const WxfArray *a = wxf_next_array(args);
+
+    void *payload;
+    //direct access bypassing encoders
+    WxfValue result = wxf_output_array(args, WXF_U8, a->rank, a->dims, &payload);
+    uint8_t *grid = payload;
+    wxf_array_copy_native(a, grid);
+    propagate_fire((int)height, (int)width, (int)maximum, grid);
+    return result;
+}
+
+static const WxfBinding bindings[] = {
+    {"Global`propagateFire", propagateFire}
+};
+
+
+%-------------------------------------------------------------------------%
+Display: fileprint
+Type: Output
+%-------------------------------------------------------------------------%
+/Users/kirill/Github/WXFC/doom.c
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+w = cCompile[Import["doom.c", "Text"], "doomFire"];
+cKill[thread];
+thread = cLaunch[w];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+width = 900;
+height = 300;
+fire = NumericArray[
+  Table[If[y == height, 255, 0], {y, height}, {x, width}],
+  "Byte"
+];
+
+timed = AbsoluteTime[];
+cRun[thread, propagateFire[width, height, 255, fire],
+  Function[result, 
+    timed = AbsoluteTime[]-timed
+  ], Print];
+Pause[1];
+timed 1000 // Round 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+4
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Further improvements 2
+Another one is to get rid of `rand()` in every cycle
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Further improvements 2
+Another one is to get rid of `rand()` in every cycle
+
+%-------------------------------------------------------------------------%
+Props:
+  Fade: true
+Type: Input
+%-------------------------------------------------------------------------%
+doom.c
+#include <stdlib.h>
+
+static uint32_t fire_rng = 12345u; /* Nonzero seed. */
+
+static inline uint32_t fire_random(void)
+{
+    uint32_t x = fire_rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return fire_rng = x;
+}
+
+static int clip(int value, int low, int high)
+{
+    return value < low ? low : (value > high ? high : value);
+}
+
+void propagate_fire(int height, int width, int max, uint8_t *grid)
+{
+    for (int y = height - 2; y >= 0; --y) {
+        for (int x = 0; x < width; ++x) {
+            int r = (int)(fire_random() & 3u);
+            int destination_x = clip(x - r + 2, 0, width - 1);
+
+            grid[y*width + destination_x] =
+                clip(grid[(y + 1)*width + x] - (r & 1), 0, max);
+        }
+    }
+}
+
+static WxfValue propagateFire(WxfArgs *args, uint32_t argc) {
+    int width = wxf_next_int(args);
+    int height = wxf_next_int(args);
+    int maximum = wxf_next_int(args);
+    const WxfArray *a = wxf_next_array(args);
+
+    void *payload;
+    //direct access bypassing encoders
+    WxfValue result = wxf_output_array(args, WXF_U8, a->rank, a->dims, &payload);
+    uint8_t *grid = payload;
+    wxf_array_copy_native(a, grid);
+    propagate_fire((int)height, (int)width, (int)maximum, grid);
+    return result;
+}
+
+static const WxfBinding bindings[] = {
+    {"Global`propagateFire", propagateFire}
+};
+
+
+%-------------------------------------------------------------------------%
+Display: fileprint
+Type: Output
+%-------------------------------------------------------------------------%
+/Users/kirill/Github/WXFC/doom.c
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+w = cCompile[Import["doom.c", "Text"], "doomFire"];
+cKill[thread];
+thread = cLaunch[w];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+width = 900;
+height = 300;
+fire = NumericArray[
+  Table[If[y == height, 255, 0], {y, height}, {x, width}],
+  "Byte"
+];
+
+timed = AbsoluteTime[];
+cRun[thread, propagateFire[width, height, 255, fire],
+  Function[result, 
+    timed = AbsoluteTime[]-timed
+  ], Print];
+Pause[1];
+timed 1000 // Round 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+2
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Let's try to run it again
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Let's try to run it again
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+fire = overwrite = NumericArray[
+  Table[0, {y, height}, {x, width}],
+  "Byte"
+];
+
+Image[fire//Offload, "Byte", Epilog->EventHandler[AnimationFrameListener[fire//Offload], Function[Null,
+  cRun[thread, propagateFire[width, height, 255, fire],
+  Function[result, 
+    fire = If[overwrite=!=Null, overwrite, result];
+    overwrite = Null;
+  ], Print]
+]]]
+
+Row[{Button["Ignite", 
+ overwrite = NumericArray[
+  Table[If[y == height, 255, fire[[y,x]]], {y, height}, {x, width}],
+  "Byte"
+ ];
+], Button["Extinguish", 
+ overwrite = NumericArray[
+  Table[If[y == height, 0, fire[[y,x]]], {y, height}, {x, width}],
+  "Byte"
+ ];
+]}]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Further improvements 3
+The final optional improvement is to avoid copying entirely. Do it once, and keep the data on C side
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Further improvements 3
+The final optional improvement is to avoid copying entirely. Do it once, and keep the data on C side
+
+%-------------------------------------------------------------------------%
+Props:
+  Fade: true
+Type: Input
+%-------------------------------------------------------------------------%
+doom.c
+#include <stdlib.h>
+
+static uint32_t fire_rng = 12345u; /* Nonzero seed. */
+
+static inline uint32_t fire_random(void)
+{
+    uint32_t x = fire_rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return fire_rng = x;
+}
+
+static int clip(int value, int low, int high)
+{
+    return value < low ? low : (value > high ? high : value);
+}
+
+void propagate_fire(int height, int width, int max, uint8_t *grid)
+{
+    for (int y = height - 2; y >= 0; --y) {
+        for (int x = 0; x < width; ++x) {
+            int r = (int)(fire_random() & 3u);
+            int destination_x = clip(x - r + 2, 0, width - 1);
+
+            grid[y*width + destination_x] =
+                clip(grid[(y + 1)*width + x] - (r & 1), 0, max);
+        }
+    }
+}
+
+uint8_t *grid;
+int maximum;
+int width;
+int height;
+
+
+static WxfValue createFire(WxfArgs *args, uint32_t argc) {
+    width = wxf_next_int(args);
+    height = wxf_next_int(args);
+    maximum = wxf_next_int(args);
+    const WxfArray *a = wxf_next_array(args);
+    grid = (uint8_t*) malloc(width*height);
+    wxf_array_copy_native(a, grid);
+    return wxf_int(0);
+}
+
+
+static WxfValue propagateFire(WxfArgs *args, uint32_t argc)
+{
+    propagate_fire(height, width, maximum, grid);
+
+    uint32_t dims[] = {(uint32_t)height, (uint32_t)width};
+    void *payload;
+    WxfValue result =
+        wxf_output_array(args, WXF_U8, 2, dims, &payload);
+
+    memcpy(payload, grid, (size_t)width * (size_t)height);
+    return result;
+}
+
+static const WxfBinding bindings[] = {
+    {"Global`propagateFire", propagateFire},
+    {"Global`createFire", createFire}
+};
+
+
+%-------------------------------------------------------------------------%
+Display: fileprint
+Type: Output
+%-------------------------------------------------------------------------%
+/Users/kirill/Github/WXFC/doom.c
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+w = cCompile[Import["doom.c", "Text"], "doomFire"];
+cKill[thread];
+thread = cLaunch[w];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+width = 900;
+height = 300;
+fire = NumericArray[
+  Table[If[y == height, 255, 0], {y, height}, {x, width}],
+  "Byte"
+];
+
+cRun[createFire[width, height, 255, fire], Null, Print];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+timed = AbsoluteTime[];
+cRun[thread, propagateFire[],
+  Function[result, 
+    timed = AbsoluteTime[]-timed
+  ], Print];
+Pause[1];
+timed 1000 // Round 
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+1
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Finally 1ms! Just for comparison pure C-loop __would take 0.65 ms using the same hardware__
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Finally 1ms! Just for comparison pure C-loop __would take 0.65 ms using the same hardware__
+
+%------------------------------%EndOfCells%-------------------------------%
+
+
+
+%--------------------------------%Objects%--------------------------------%
+Key: Fbce6facd-9716-4bef-9a3c-c9825f7a094c
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[Graphics[{EdgeForm[RGBColor[1, 0, 0]], GrayLevel[1], Triangle[{{-1, -(1/Sqrt[2])}, {0, Sqrt[2]}, {1, -(1/Sqrt[2])}}], {RGBColor[1, 0, 0], Text[Style["!", FontSize -> 16], {0, 0}, {0, 0}]}}, ImageSize -> 30, PlotRange -> {{-1.15, 1.15}, {-0.8131727983645295, 1.6263455967290592}}]]|>
+
+%-----------------------------%EndOfObjects%------------------------------%
+
+
+
+%--------------------------------%Symbols%--------------------------------%
+%-----------------------------%EndOfSymbols%------------------------------%
+
+
+
+
+
+%-----------------------------%EndOfNotebook%-----------------------------%

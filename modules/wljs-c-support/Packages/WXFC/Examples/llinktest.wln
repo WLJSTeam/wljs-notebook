@@ -1,0 +1,284 @@
+%-------------------------------%Notebook%--------------------------------%
+ObjectFields:
+  - Objects
+  - Symbols
+%-------------------------------------------------------------------------%
+
+%---------------------------------%Cells%---------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+# Persistent asynchronous WXF worker
+
+Serialize a WL expression, submit it to a persistent C worker, and import its result from shared output pages. The WL kernel stays available while the worker calculates. A registered handler receives completion, crash, and exit events without a polling loop.
+
+The host reserves both buffers until that invocation's result is consumed or explicitly discarded. IDs prevent delayed events from consuming another invocation's output.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+# Persistent asynchronous WXF worker
+
+Serialize a WL expression, submit it to a persistent C worker, and import its result from shared output pages. The WL kernel stays available while the worker calculates. A registered handler receives completion, crash, and exit events without a polling loop.
+
+The host reserves both buffers until that invocation's result is consumed or explicitly discarded. IDs prevent delayed events from consuming another invocation's output.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+directory = ParentDirectory[NotebookDirectory[]];
+build = RunProcess[{"/usr/bin/make", "-C", directory, "llink"}];
+If[build["ExitCode"] =!= 0, Print[build], Get[FileNameJoin[{directory, "Kernel", "llink.wl"}]]];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Allocate and bind once
+
+The worker reads an OS-protected input region and writes a separate output region. Both are whole pages inside WL ByteArrays. Padding excludes allocator headers and neighboring objects; the returned indices locate the usable regions.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Allocate and bind once
+
+The worker reads an OS-protected input region and writes a separate output region. Both are whole pages inside WL ByteArrays. Padding excludes allocator headers and neighboring objects; the returned indices locate the usable regions.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+llRelease[];
+capacity = 1024*1024;
+page = llPageSize[];
+input = ByteArray[ConstantArray[0, capacity + 2 page]];
+output = ByteArray[ConstantArray[0, capacity + 2 page]];
+{inputFirst, outputFirst, capacity} = llBind[input, output, capacity];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Attach WL handlers before spawning
+
+Events carry `{requestID, status, code, outputLength}`. The C listener blocks on socket/process events and queues them into WL through LibraryLink's asynchronous API. It never evaluates WL or accesses ByteArrays from its background thread. The handler imports a completed result, then acknowledges it to free the slot.
+
+This uses the internal WL entry point ``Internal`CreateAsynchronousTask``, verified on the installed Wolfram Engine 15. Handler execution can be delayed while the kernel is busy; buffer ownership does not depend on handler timing.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Attach WL handlers before spawning
+
+Events carry `{requestID, status, code, outputLength}`. The C listener blocks on socket/process events and queues them into WL through LibraryLink's asynchronous API. It never evaluates WL or accesses ByteArrays from its background thread. The handler imports a completed result, then acknowledges it to free the slot.
+
+This uses the internal WL entry point ``Internal`CreateAsynchronousTask``, verified on the installed Wolfram Engine 15. Handler execution can be delayed while the kernel is busy; buffer ownership does not depend on handler timing.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+results = <||>;
+failures = <||>;
+eventLog = {};
+Clear[onWorkerEvent];
+onWorkerEvent[_, "Completed", {id_, 2, 0, bytes_}] := Module[{value},
+  value = llReadResult[output, outputFirst, id];
+  AssociateTo[results, id -> value];
+  AppendTo[eventLog, {"Completed", id, bytes}];
+];
+onWorkerEvent[_, event : ("Crashed" | "Exited"), {id_, status_, code_, 0}] := (
+  AssociateTo[failures, id -> <|"Event" -> event, "Code" -> code|>];
+  AppendTo[eventLog, {event, id, code}];
+  If[id > 0, llAcknowledge[id]];
+);
+task = llOnEvent[onWorkerEvent];
+pid = llStart[llinkWorker];
+{task, pid}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Submit without waiting
+
+`MyDelay` sleeps in the child for one second before evaluating the nested WXF call. `llSubmitWXF` returns its request ID immediately after the local input copy and command send. The callback receives the result later. Serialization and importing still run in WL.
+
+`ExportByteArray` creates a fresh object, so staging into a fixed input region requires one local copy. The worker then reads those pages directly and writes directly into the bound output. Neither payload travels through the socket.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Submit without waiting
+
+`MyDelay` sleeps in the child for one second before evaluating the nested WXF call. `llSubmitWXF` returns its request ID immediately after the local input copy and command send. The callback receives the result later. Serialization and importing still run in WL.
+
+`ExportByteArray` creates a fresh object, so staging into a fixed input region requires one local copy. The worker then reads those pages directly and writes directly into the bound output. Neither payload travels through the socket.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+{submitSeconds, job1} = AbsoluteTiming[
+  llSubmitWXF[ExportByteArray[
+    MyDelay[1000, MySymbol1[1, 2, 3]], "WXF", PerformanceGoal -> "Speed"]]
+];
+{submitSeconds, job1, Total[Range[10000]]}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+The kernel can perform other work now. A second submission before the callback has consumed this result returns `LibraryFunctionError` instead of overwriting either buffer. These raw arrays remain readable, but a raw output read during calculation may see partial bytes.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+The kernel can perform other work now. A second submission before the callback has consumed this result returns `LibraryFunctionError` instead of overwriting either buffer. These raw arrays remain readable, but a raw output read during calculation may see partial bytes.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+(* A bounded delay only to make this notebook demo deterministic when Run All is used.
+   Interactive use needs no Pause, llPoll, or llWait for notification. *)
+Pause[1.5];
+{results[job1], eventLog, llWorkerPID[] === pid}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Submit again to the same worker
+
+The first result has been imported and acknowledged. This call reuses the process, mappings, and scratch buffer. The parser sees the exact serialized request length, so stale bytes after shorter requests are ignored.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Submit again to the same worker
+
+The first result has been imported and acknowledged. This call reuses the process, mappings, and scratch buffer. The parser sees the exact serialized request length, so stale bytes after shorter requests are ignored.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+job2 = llSubmitWXF[ExportByteArray[
+  MySymbol[{{1, 2}, {3, 4, 5}}, 33., 90.], "WXF", PerformanceGoal -> "Speed"]];
+Pause[0.5];
+{results[job2], llWorkerPID[] === pid}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Crash notification and recovery
+
+The diagnostic operation below kills the child. The handler receives its signal and acknowledges the failed invocation; WL and both bound arrays survive. Restart is explicit only after a crash, never between successful calls. The original handler registration stays attached.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Crash notification and recovery
+
+The diagnostic operation below kills the child. The handler receives its signal and acknowledges the failed invocation; WL and both bound arrays survive. Restart is explicit only after a crash, never between successful calls. The original handler registration stays attached.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+llSubmit[3, 0, 0];
+crashedJob = llRequestID[];
+Pause[0.5];
+{failures[crashedJob], 2 + 2}
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+restartedPID = llStart[llinkWorker];
+job3 = llSubmitWXF[ExportByteArray[MySymbol1[10, 20, 30], "WXF", PerformanceGoal -> "Speed"]];
+Pause[0.5];
+{results[job3], restartedPID =!= pid}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Manual interface, when desired
+
+The low-level flow is `length = llLoadInput[bytes]; id = llInvoke[length]`. Avoid interleaving independent callers between these steps; `llSubmitWXF` combines them in one LibraryLink call.
+
+Without an importing handler, check readiness with `llPoll[]`, then get `n = llOutputLength[id]`, import `ImportByteArray[output[[outputFirst ;; outputFirst + n - 1]], "WXF"]`, and finally call `llAcknowledge[id]`. Acknowledgement can also discard a completed or failed invocation. Early/stale/duplicate acknowledgements are rejected.
+
+`llWait[ms]` is an optional blocking interface, useful in scripts and tests. Do not use it to wait interactively if the kernel must stay available. One shared input/output pair allows one pending invocation; a queue or multiple slots would be needed for overlapping jobs.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Manual interface, when desired
+
+The low-level flow is `length = llLoadInput[bytes]; id = llInvoke[length]`. Avoid interleaving independent callers between these steps; `llSubmitWXF` combines them in one LibraryLink call.
+
+Without an importing handler, check readiness with `llPoll[]`, then get `n = llOutputLength[id]`, import `ImportByteArray[output[[outputFirst ;; outputFirst + n - 1]], "WXF"]`, and finally call `llAcknowledge[id]`. Acknowledgement can also discard a completed or failed invocation. Early/stale/duplicate acknowledgements are rejected.
+
+`llWait[ms]` is an optional blocking interface, useful in scripts and tests. Do not use it to wait interactively if the kernel must stay available. One shared input/output pair allows one pending invocation; a queue or multiple slots would be needed for overlapping jobs.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Clean up
+
+Release stops and joins the listener, kills/reaps a running child, removes the asynchronous subscription, and releases retained array references. `llStop[]` only cancels the worker/job and keeps the buffers and subscription for restarting.
+
+Input is read-only in the child. Output is write-only by convention (its OS mapping permits reads). This is process crash isolation, not a filesystem/network security sandbox.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Clean up
+
+Release stops and joins the listener, kills/reaps a running child, removes the asynchronous subscription, and releases retained array references. `llStop[]` only cancels the worker/job and keeps the buffers and subscription for restarting.
+
+Input is read-only in the child. Output is write-only by convention (its OS mapping permits reads). This is process crash isolation, not a filesystem/network security sandbox.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+llRelease[];
+{results, failures}
+
+%------------------------------%EndOfCells%-------------------------------%
+
+%--------------------------------%Objects%--------------------------------%
+
+%-----------------------------%EndOfObjects%------------------------------%
+
+%--------------------------------%Symbols%--------------------------------%
+
+%-----------------------------%EndOfSymbols%------------------------------%
+
+%-----------------------------%EndOfNotebook%-----------------------------%

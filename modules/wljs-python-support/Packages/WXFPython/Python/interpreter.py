@@ -58,7 +58,7 @@ def working_directory(directory):
         os.chdir(previous)
 
 
-def execute(source, directory):
+def execute(source, directory, separate_output=False):
     # A single module retains future imports and evaluates the last expression once.
     tree = ast.parse(source, filename="<pyExec>")
     key = "__pyworker_last_value__"
@@ -74,6 +74,8 @@ def execute(source, directory):
         finally:
             value = namespace.pop(key, None)
     text = output.getvalue()
+    if separate_output:
+        return [text, value]
     if text and value is not None:
         return {"Output": text, "Result": value}
     return text if text else value

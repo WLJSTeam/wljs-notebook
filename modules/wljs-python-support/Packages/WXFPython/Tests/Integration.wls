@@ -21,6 +21,9 @@ worker = launch["Packages" -> {"numpy"}];
 check["NumPy available at launch", TrueQ[execute["import numpy as np; np.__version__ != ''"]]];
 check["printed output", execute["print('hello')"] === "hello\n"];
 check["printed output and result", execute["print('a'); 2+2"] === <|"Output"->"a\n", "Result"->4|>];
+check["separate stdout preserves dictionary keys",
+  execute["{'Output':'user', 'Result':6}", "SeparateOutput"->True] === {"", <|"Output"->"user","Result"->6|>} &&
+  execute["print('hello'); {'count':3}", "SeparateOutput"->True] === {"hello\n", <|"count"->3|>}];
 check["unsupported value", execute["object()"] === "[object]"];
 check["persistent definitions", execute["
 factor = 5

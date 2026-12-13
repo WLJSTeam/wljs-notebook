@@ -139,23 +139,21 @@ pyExec[w_, source_String, ok_, error : Except[_Rule | _RuleDelayed] : None, Opti
 	Module[{
 		dir = OptionValue["WorkingDirectory"],
 		onNewSymbols = OptionValue["OnNewSymbols"],
-		operation, onResult
+		operation, onResult, request, separate = OptionValue["SeparateOutput"]
 	},
 		If[!MatchQ[dir, Automatic | _String],
 			Return[problem["InvalidWorkingDirectory"]]
 		];
+		If[!BooleanQ[separate], Return[problem["InvalidOptions"]]];
 		If[onNewSymbols === None,
 			operation = "exec";
 			onResult = ok,
 			operation = "execWithNewSymbols";
 			onResult = execResultWithSymbols[ok, onNewSymbols]
 		];
-		enqueue[
-			w,
-			{operation, source, If[dir === Automatic, Null, ExpandFileName[dir]]},
-			onResult,
-			error
-		]
+		request = {operation, source, If[dir === Automatic, Null, ExpandFileName[dir]]};
+		If[separate, AppendTo[request, True]];
+		enqueue[w, request, onResult, error]
 	];
 
 execResultWithSymbols[onResult_, onNewSymbols_][{value_, names_List}] := (
