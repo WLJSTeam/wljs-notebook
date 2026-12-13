@@ -66,8 +66,13 @@ class JSCell {
 
       if (this.scope.error) {
         const errorDiv = document.createElement('div');
-        errorDiv.innerText = this.scope.error;
+        const err = this.scope.error;
+        errorDiv.innerText = '⚠️ '+String(err);
         errorDiv.classList.add('err-js');
+        errorDiv.style.fontFamily = "'Hasklig', monospace";
+        errorDiv.style.fontSize = "small";
+        errorDiv.style.paddingLeft = "0.1rem";
+        errorDiv.style.paddingBottom = "0.25rem";        
         this.origin.element.appendChild(errorDiv);
         return this;
       }
@@ -83,9 +88,12 @@ class JSCell {
       }
       
       const outputDom = document.createElement('div');
-      outputDom.innerText = String(result);
+      outputDom.innerText = JSON.stringify(result);
       outputDom.classList.add('text-sm');
-
+      outputDom.style.fontFamily = "'Hasklig', monospace";
+      outputDom.style.fontSize = "medium";
+      outputDom.style.paddingLeft = "0.1rem";
+      outputDom.style.paddingBottom = "0.25rem";
       this.origin.element.appendChild(outputDom);
       this.scope.after(outputDom);
       
@@ -125,8 +133,13 @@ class JSCell {
       this.scope.eval().then((result) => {
         if (self.scope.error) {
           const errorDiv = document.createElement('div');
-          errorDiv.innerText = self.scope.error;
+          const err = self.scope.error;
+          errorDiv.innerText = '⚠️ '+String(err);
           errorDiv.classList.add('err-js');
+          errorDiv.style.fontFamily = "'Hasklig', monospace";
+          errorDiv.style.fontSize = "small";
+          errorDiv.style.paddingLeft = "0.1rem";
+          errorDiv.style.paddingBottom = "0.25rem";
           self.origin.element.appendChild(errorDiv);
           return;
         }
@@ -142,9 +155,12 @@ class JSCell {
         }
 
         const outputDom = document.createElement('div');
-        outputDom.innerText = String(result);
+        outputDom.innerText = JSON.stringify(result);
         outputDom.classList.add('text-sm');
-  
+        outputDom.style.fontFamily = "'Hasklig', monospace";
+        outputDom.style.fontSize = "medium";
+        outputDom.style.paddingLeft = "0.1rem";
+        outputDom.style.paddingBottom = "0.25rem";
         self.origin.element.appendChild(outputDom);
         self.scope.after(outputDom);        
       });

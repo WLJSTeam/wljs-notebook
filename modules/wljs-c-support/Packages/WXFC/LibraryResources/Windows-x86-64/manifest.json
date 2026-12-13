@@ -1,0 +1,26 @@
+{
+  "system_id": "Windows-x86-64",
+  "abi": 1,
+  "compiler": "Homebrew clang version 22.1.8",
+  "zero_copy": false,
+  "runtime": "Windows 10+ (Universal C Runtime)",
+  "sources_sha256": {
+    "llink.c": "5a91d0347e0f3aeda4799e4a1f1fdac00c5955156306b2709655813cc9908957",
+    "llink_worker.c": "755d72c6c0382302eef7f3fccd59d23f50e375b02291cb203663f534aaf72ccb",
+    "wxfc.c": "7d1952d32f821bbefc15c69fc23b4e0393ec00d7099d7c8420c9574c62d0ee20",
+    "llink_api.h": "bfe081f927dd13d993770d418f39450e4186728c6b49efdb642e56477c5794ff",
+    "llink_ipc.h": "6668639547674845554b4aea22f8ffb56ff097faadfd1685eb437aafc2a79ba8",
+    "llink_linux_notify.h": "d4dac7fc4a1cdce70356608dd72bc80991798f9e9641694d6cb96213b6582a61",
+    "llink_linux_start.h": "a085fa644fb989984ae41f072892f4ddef6cd9a2db297a11902ea55257f9a437",
+    "llink_notify.h": "ac7632cb2c4b33c2938f99e6aecad63b7dd441fac019870cae316d08de42cdd8",
+    "llink_windows.h": "6905f9013d669effbec1c741f43f74fe6db0b6c2e056e3ac7f33e2525826abd1",
+    "llink_windows_notify.h": "e8b1b09f825acc660d2f73cf249d8ec48ce75ad471c88154ebab9340d8b01a4e",
+    "wxfc.h": "f2deec0bad95d9d3dd40c1f855d2cc5e7aced8b6d027cb8799d96b14a3620bdf",
+    "wxfc_examples.h": "cef083200c7265d79d883fb805034fc6eddd6fb41be88d0644582b564856ea92"
+  },
+  "binaries_sha256": {
+    "llink.dll": "411babf021a07fcbbefb7c6b60c3fd78e3fd5b53848039ec77a82536a7ec4402",
+    "llink_worker.exe": "8bd1efa41f12ac1b8a9e38a74c020f0275c5a32d930d89f516388b3f5e360255"
+  },
+  "validation": "Build only; see README for runtime test coverage."
+}

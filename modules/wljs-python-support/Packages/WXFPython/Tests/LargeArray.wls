@@ -1,0 +1,14 @@
+PacletDirectoryLoad[DirectoryName[DirectoryName[$InputFileName]]];
+Needs["CoffeeLiqueur`PyWorker`"];
+worker = pyLaunch["BufferSize" -> 40*1024^2, "Packages" -> {"numpy"}];
+If[FailureQ[worker], Print[worker]; Exit[1]];
+data = ArrayReshape[N[Range[4000000]], {2000,2000}];
+failed = False;
+error = Function[err, Print[err]; failed = True];
+setup = pyExec[worker, "core.Scale = lambda args, env: interpretate(args[0], env) * 2", None, error];
+request = pyRun[worker, Scale[data], (result = #)&, error];
+If[FailureQ[setup] || FailureQ[request], Print[{setup,request}]; failed = True];
+TimeConstrained[While[!failed && !ValueQ[result], Pause[.01]], 30, failed = True];
+pyKill[worker];
+If[failed || !Developer`PackedArrayQ[result] || result =!= 2 data, Print["FAIL"]; Exit[1]];
+Print["PASS 32 MB packed input and 32 MB computed result"];

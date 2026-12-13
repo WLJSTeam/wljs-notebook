@@ -8,12 +8,14 @@ BeginPackage["CoffeeLiqueur`Extensions`Communication`", {
 
 (*Offload::usage = "Offload[exp] to keep it from evaluation on Kernel"*)
 
-FrontSubmit::usage = "FrontSubmit[expr] _FrontEndInstanceGroup (taken from global stack) to evaluation on frontend"
-CurrentWindow::usage = "Gets current window representation"
+FrontSubmit::usage = "FrontSubmit[expr] submits expr for evaluation on frontend"
+CurrentWindow::usage = "CurrentWindow[] gets current window representation"
 
-FrontFetch::usage = "FrontFetch[expr] fetches an expression from frontend"
-FrontFetchAsync::usage = "FrontFetchAsync[expr] fetches an expression from frontend and returns Promise"
+FrontFetch::usage = "alias for FrontEvaluate"
+FrontFetchAsync::usage = "alias for FrontEvaluateAsync"
 
+FrontEvaluate::usage = "FrontEvaluate[expr] evaluates expr on the frontend and returns the result";
+FrontEvaluateAsync::usage = "FrontEvaluateAsync[expr] evaluates expr on the frontend and returns Promise";
 
 FrontInstanceGroup::usage = "FrontInstanceGroup[] a constructor for a frontend instance group wrapper"
 FrontInstanceReference::usage = "FrontInstanceReference[] a constructor to make a pointer to a frontend instance"
@@ -144,6 +146,9 @@ FrontFetch[expr_, rest___] := WaitAll[FrontFetchAsync[expr, rest], 60]
 
 Options[FrontFetch] = {"Window" :> CurrentWindow[]};
 Options[FrontFetchAsync] = {"Window" :> CurrentWindow[]};
+
+FrontEvaluate = FrontFetch;
+FrontEvaluateAsync = FrontFetchAsync;
 
 FrontSubmit[expr_String, opts: OptionsPattern[] ] := FrontSubmit[execJS[expr], opts ] 
 FrontSubmit[expr_, OptionsPattern[] ] := With[{win = OptionValue["Window"]},
