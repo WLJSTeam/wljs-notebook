@@ -71,7 +71,7 @@ class JSCell {
         errorDiv.style.fontFamily = "'Hasklig', monospace";
         errorDiv.style.fontSize = "medium";
         errorDiv.style.paddingLeft = "0.1rem";
-        errorDiv.style.paddingBottom = "0.15rem";        
+        errorDiv.style.paddingBottom = "0.25rem";        
         this.origin.element.appendChild(errorDiv);
         return this;
       }
@@ -92,7 +92,7 @@ class JSCell {
       outputDom.style.fontFamily = "'Hasklig', monospace";
       outputDom.style.fontSize = "medium";
       outputDom.style.paddingLeft = "0.1rem";
-      outputDom.style.paddingBottom = "0.15rem";
+      outputDom.style.paddingBottom = "0.25rem";
       this.origin.element.appendChild(outputDom);
       this.scope.after(outputDom);
       
@@ -137,7 +137,7 @@ class JSCell {
           errorDiv.style.fontFamily = "'Hasklig', monospace";
           errorDiv.style.fontSize = "medium";
           errorDiv.style.paddingLeft = "0.1rem";
-          errorDiv.style.paddingBottom = "0.15rem";
+          errorDiv.style.paddingBottom = "0.25rem";
           self.origin.element.appendChild(errorDiv);
           return;
         }
@@ -158,7 +158,7 @@ class JSCell {
         outputDom.style.fontFamily = "'Hasklig', monospace";
         outputDom.style.fontSize = "medium";
         outputDom.style.paddingLeft = "0.1rem";
-        outputDom.style.paddingBottom = "0.15rem";
+        outputDom.style.paddingBottom = "0.25rem";
         self.origin.element.appendChild(outputDom);
         self.scope.after(outputDom);        
       });
