@@ -1,9 +1,6 @@
 /* Linux >= 5.3 (pidfd), glibc >= 2.34 (spawn closefrom). */
-DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
+static int start_worker(WolframLibraryData lib, char *path, const char *capture, MArgument result)
 {
-	if (argc != 1)
-		return E_ARGUMENT;
-	char *path = MArgument_getUTF8String(args[0]);
 	int err = reap(), sockets[2] = {-1, -1}, descriptors[3] = {-1, -1, -1};
 	posix_spawn_file_actions_t actions;
 	posix_spawnattr_t attr;
@@ -36,7 +33,18 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 			err = E_SYSTEM;
 			goto finish;
 		}
-	if (posix_spawn_file_actions_addclosefrom_np(&actions, LLINK_FD + 3)) {
+	if (capture) {
+		/* Keep the stdout the child would ordinarily inherit for later cRun calls. */
+		int flags = fcntl(STDOUT_FILENO, F_GETFD);
+		int save = flags >= 0 && !(flags & FD_CLOEXEC)
+		               ? posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, LLINK_SAVED_STDOUT)
+		               : posix_spawn_file_actions_addopen(&actions, LLINK_SAVED_STDOUT, "/dev/null", O_WRONLY, 0);
+		if (save || posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, capture, O_WRONLY, 0)) {
+			err = E_SYSTEM;
+			goto finish;
+		}
+	}
+	if (posix_spawn_file_actions_addclosefrom_np(&actions, capture ? LLINK_SAVED_STDOUT + 1 : LLINK_FD + 3)) {
 		err = E_SYSTEM;
 		goto finish;
 	}
@@ -59,7 +67,7 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 	}
 	char capacity[32];
 	snprintf(capacity, sizeof(capacity), "%llu", (unsigned long long)current->byte_count);
-	char *argv[] = {path, capacity, NULL};
+	char *argv[] = {path, capacity, capture ? LLINK_CAPTURE_ARG : NULL, NULL};
 	if (posix_spawn(&current->child, path, &actions, &attr, argv, environ)) {
 		current->child = -1;
 		err = E_SYSTEM;
@@ -81,6 +89,8 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 	err = wait_worker(lib, 5000);
 	if (!err && current->state != LLINK_DONE)
 		err = E_TIMEOUT;
+	if (!err && capture && current->detail != LLINK_STDOUT_CLOSED)
+		err = E_PROTOCOL;
 	atomic_store(&current->notify.job, 0);
 	if (!err && notify_start(&current->notify, current->child, current->channel))
 		err = E_SYSTEM;
@@ -99,7 +109,6 @@ finish:
 	for (int i = 0; i < 2; ++i)
 		if (sockets[i] >= 0)
 			close(sockets[i]);
-	lib->UTF8String_disown(path);
 	if (err && err != E_STATE)
 		stop_child();
 	return err;

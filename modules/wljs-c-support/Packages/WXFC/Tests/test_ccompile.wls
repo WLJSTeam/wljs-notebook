@@ -23,6 +23,33 @@ pid = cWorkerInformation[w]["PID"];
 cRun[w, PlusOne[PlusOne[10]], (AppendTo[r, #])&];
 check["custom worker persists and handles nested calls", await[r === {42, 12}] && cWorkerInformation[w]["PID"] === pid]; cKill[w];
 check["compiled executable survives cKill", FileExistsQ[exe]];
+(* Constructors also run in the binding probe. Only report the launched worker's stdout. *)
+startupSource = "
+#include <stdio.h>
+#ifdef _WIN32
+#include <process.h>
+#define worker_pid _getpid
+#else
+#include <unistd.h>
+#define worker_pid getpid
+#endif
+__attribute__((constructor)) static void announce(void) {
+    for (int i = 0; i < 70000; ++i) putchar('x');
+    printf(\" pid=%d\", (int)worker_pid());
+}
+static WxfValue EchoArg(WxfArgs *args, uint32_t n) {
+    (void)n; puts(\"later output\"); return wxf_next(args);
+}";
+startupExe = cCompile[startupSource, workerName["stdout"], "OnNewSymbols" -> Function[names, Null]];
+AppendTo[executables, startupExe];
+outputs = {};
+w = cLaunch[startupExe, "OnStandardOutput" -> (AppendTo[outputs, #]&)];
+AppendTo[handles, w];
+expectedOutput = {StringRepeat["x", 70000] <> " pid=" <> ToString[cWorkerInformation[w]["PID"]]};
+check["startup stdout includes the actual PID and buffered final line", outputs === expectedOutput];
+r = {}; cRun[w, EchoArg[42], (AppendTo[r, #]&)];
+check["startup capture finishes before the first request", await[r === {42}] && outputs === expectedOutput];
+cKill[w];
 (* File input preserves relative local includes, even when source/output paths contain spaces. *)
 sourceDir = CreateDirectory[FileNameJoin[{root, "source folder"}]];
 Export[FileNameJoin[{sourceDir, "amount.h"}], "#define AMOUNT 5\n", "Text"];

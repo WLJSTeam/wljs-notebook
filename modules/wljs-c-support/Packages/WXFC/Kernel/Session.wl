@@ -25,6 +25,21 @@ subscribe[s_] := With[{id = s["Context"], generation = ++s["Generation"]},
 	s["Task"] = llOnEvent[Function[{task, event, data}, received[id, generation, event, data]]]
 ];
 
+startWorker[path_, None] := Quiet[llStart[path]];
+
+startWorker[path_, handler_] := With[{file = CreateFile[]},
+	If[!StringQ[file], Return[$Failed]];
+	WithCleanup[
+		With[{pid = Quiet[llStartWithOutput[path, file]]},
+			If[FileByteCount[file] > 0,
+				deferCallback[handler, Quiet[ByteArrayToString[ReadByteArray[file], "UTF-8"]]]
+			];
+			pid
+		],
+		DeleteFile[file]
+	]
+];
+
 cLaunch[] := cLaunch[Automatic];
 
 cLaunch[Automatic, onCrash : Except[_Rule | _RuleDelayed] : None, opts : OptionsPattern[]] := If[
@@ -102,7 +117,7 @@ cLaunch[path_String, onCrash : Except[_Rule | _RuleDelayed] : None, OptionsPatte
 								subscribe[s];
 								If[Head[s["Task"]] =!= AsynchronousTaskObject,
 									problem["SubscriptionFailed"],
-									s["PID"] = Quiet[llStart[s["Path"]]];
+									s["PID"] = startWorker[s["Path"], OptionValue["OnStandardOutput"]];
 									If[!IntegerQ[s["PID"]],
 										problem["LaunchFailed", <|"Cause" -> s["PID"]|>],
 										s["State"] = "Idle";

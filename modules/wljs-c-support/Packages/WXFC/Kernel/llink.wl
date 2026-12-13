@@ -18,6 +18,7 @@ llinkSignatures = {
 	{"llNewBuffer", {Integer}, "ByteArray"},
 	{"llBind", {{"ByteArray", "Shared"}, {"ByteArray", "Shared"}, Integer}, {Integer, 1}},
 	{"llStart", {"UTF8String"}, Integer},
+	{"llStartWithOutput", {"UTF8String", "UTF8String"}, Integer},
 	{"llSubmit", {Integer, Integer, Integer}, Integer},
 	{"llWait", {Integer}, Integer},
 	{"llDetail", {}, Integer},

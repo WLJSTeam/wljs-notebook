@@ -18,9 +18,8 @@ CEvaluateAsync::usage = "CEvaluateAsync[expr] evaluates expr in active C session
 
 Begin["`Private`"]
 
-Needs["CCompilerDriver`"];
-
 wlCompilerCommand[] := Module[{driver, options, name, dir},
+    Needs["CCompilerDriver`" -> None];
     driver = Quiet[CCompilerDriver`DefaultCCompiler[]];
     If[FailureQ[driver], Return[{}]];
     options = If[ListQ[CCompilerDriver`$CCompiler], Association[CCompilerDriver`$CCompiler], <||>];
@@ -40,12 +39,17 @@ compilerAvailableQ[command_] := Module[{probe},
     AssociationQ[probe] && probe["ExitCode"] === 0 && StringTrim[probe["StandardOutput"]] === "wljs_c11_ready"
 ];
 
-cellCompiler[] := Module[{commands},
-    commands = DeleteDuplicates[Cases[{wlCompilerCommand[], {"zig", "cc"}, {"gcc"}, {"clang"}, {"cc"}}, {__String}]];
-    SelectFirst[commands, compilerAvailableQ, Failure["CompilerNotFound", <|
-        "MessageTemplate" -> "No compatible C11 compiler was found. Tried " <>
-            StringRiffle[StringRiffle /@ commands, ", "] <> ".",
-        "Tried" -> commands|>]]
+cellCompiler[] := With[{zig = FileNameJoin[{CoffeeLiqueur`CWorker`Private`cWorkerDirectory,
+    "CCompiler", $SystemID, If[$OperatingSystem === "Windows", "zig.exe", "zig"]}]},
+    If[FileExistsQ[zig] && compilerAvailableQ[{zig, "cc"}],
+        {zig, "cc"},
+        With[{commands = DeleteDuplicates[Cases[{wlCompilerCommand[], {"zig", "cc"}, {"gcc"}, {"clang"}, {"cc"}}, {__String}]]},
+            SelectFirst[commands, compilerAvailableQ, Failure["CompilerNotFound", <|
+                "MessageTemplate" -> "No compatible C11 compiler was found. Checked bundled Zig at " <> zig <>
+                    " and tried " <> StringRiffle[StringRiffle /@ commands, ", "] <> ".",
+                "Tried" -> Prepend[commands, {zig, "cc"}]|>]]
+        ]
+    ]
 ];
 
 (* cLaunch uses a native host initialized at package load. Its build fallback
@@ -69,11 +73,11 @@ onCrash[failure_] := (
     EchoLabel["Warning"]["C worker crashed. Please reevaluate the .c cell to resume."];
 );
 
-compile[text_, opts___Rule] := Module[{compiler = cellCompiler[], path, next, previous},
+compile[text_, onOutput_, opts___Rule] := Module[{compiler = cellCompiler[], path, next, previous},
     If[FailureQ[compiler], Return[compiler]];
     path = cCompile[text, CreateUUID["wljs-c-"], "Compiler" -> compiler, opts];
     If[FailureQ[path], Return[path]];
-    next = cLaunch[path, onCrash];
+    next = cLaunch[path, onCrash, "OnStandardOutput" -> onOutput];
     If[FailureQ[next], DeleteFile[path]; Return[next]];
     previous = worker;
     workerFile[next] = path;
@@ -96,51 +100,75 @@ toString[a_Association] := "<i>"<>toString[a["Output"]] <>"</i>\n<code>"<> toStr
 
 toString[f_Failure] := escapeHTML[Replace[f["Message"], Except[_String] :> ToString[f[[1]]]]]
 
-wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
+wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: small; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
 
-finishedQ[t_, hash_][data_] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[toString[data]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
+wrap[str_String, True] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
+
+preformatted[text_] := "<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\"><span>" <> text <> "</span></pre>";
+
+finishedQ[t_, hash_][data_, stdout_String] := With[{
+    output = If[stdout === "", "", preformatted[escapeHTML[stdout]]],
+    status = If[FailureQ[data], preformatted["⚠️ " <> toString[data]], toString[data]]
+},
+    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Result", <|"Data" -> wrap[output <> status, True], "Meta" -> Sequence["Display" -> "html", "Hash" -> hash]|>];
+    EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Finished", True];
 ]
-
-failedQ[t_, hash_][data_] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
-]
-
 
 Internal`Kernel`CEvaluator`Interrupt[] := If[MatchQ[worker, _cWorker], releaseWorker[worker]];
 
-Internal`Kernel`CEvaluator = Function[t, Module[{hash = CreateUUID[], names = {}, result},
-    Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>]},
-        result = compile[t["Data"], "IncludeDirectories" -> {Directory[]},
-            "OnNewSymbols" -> Function[heads, names = heads]];
-        If[FailureQ[result],
-            failedQ[t, hash][result],
-            Scan[Function[name,
-                If[Names[name] === {}, With[{s = Symbol[name]}, s::usage = "C worker callback"]]
-            ], names];
-            finishedQ[t, hash][StringTemplate["PID: ``"][cWorkerInformation[result]["PID"]]]
+Internal`Kernel`CEvaluator = Function[t, With[{hash = CreateUUID[]},
+    Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>], names = {}, stdout = ""},
+        With[{result = compile[t["Data"], Function[text, stdout = text], "IncludeDirectories" -> {Directory[]},
+            "OnNewSymbols" -> Function[heads, names = heads]]},
+            If[FailureQ[result],
+                finishedQ[t, hash][result, stdout],
+                Scan[Function[name,
+                    If[Names[name] === {}, With[{s = Symbol[name]}, s::usage = "C worker callback"]]
+                ], names];
+                finishedQ[t, hash][StringTemplate["PID: ``"][cWorkerInformation[result]["PID"]], stdout]
+            ]
         ]
     ]
 ]];
 
 CSubmit::failure = "``";
 
-CSubmit[expr_] := If[FailureQ[worker], $Failed,
-    cRun[worker, expr, None, Function[result, Message[CSubmit::failure, result]]]];
+reportFailure[error_] := Message[CSubmit::failure, If[Head[error] === Failure, error["Message"], error]];
+
+inactiveReason[] := Replace[worker, $Failed -> "No active C worker. Evaluate a .c cell first."];
+
+submit[expr_, onResult_, onFailure_] := If[FailureQ[worker],
+    onFailure[inactiveReason[]]; $Failed,
+    With[{request = cRun[worker, expr, onResult, onFailure]},
+        If[FailureQ[request], onFailure[request]];
+        request
+    ]
+];
+
+CSubmit[expr_] := submit[expr, None, reportFailure];
 
 CEvaluate = CFetch;
 CEvaluateAsync = CFetchAsync;
 
-CFetchAsync[expr_] := Module[{p = Promise[], request, failed},
-    failed = Function[error, Message[CSubmit::failure, error]; p["Resolve", $Failed]];
-    request = cRun[worker, expr, Function[value, p["Resolve", value]], failed];
-    If[FailureQ[request], failed[request]];
+fetch[expr_, receive_] := submit[expr, receive, Function[error,
+    reportFailure[error];
+    receive[$Failed]
+]];
+
+CFetchAsync[expr_] := With[{p = Promise[]},
+    fetch[expr, Function[value, p["Resolve", value]]];
     p
 ];
 
-CFetch[expr_] := If[FailureQ[worker], $Failed, WaitAll[CFetchAsync[expr], 9999999]];
+(* A synchronous caller owns its reply; callbacks release their reference when the request finishes. *)
+CFetch[expr_] := With[{reply = CreateDataStructure["Queue"]},
+    fetch[expr, Function[value, reply["Push", value]]];
+    TimeConstrained[
+        While[reply["EmptyQ"], Pause[0.03]];
+        reply["Pop"],
+        9999999, reportFailure["Timed out waiting for the worker."]; $Failed
+    ]
+];
 
 (* rebuild autocomplete *)
 Internal`Kernel`RefreshAutocomplete[];

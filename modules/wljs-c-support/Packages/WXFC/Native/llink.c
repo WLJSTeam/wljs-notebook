@@ -405,11 +405,8 @@ static int handoff(mach_port_t rendezvous)
 	return 0;
 }
 
-DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
+static int start_worker(WolframLibraryData lib, char *path, const char *capture, MArgument result)
 {
-	if (argc != 1)
-		return E_ARGUMENT;
-	char *path = MArgument_getUTF8String(args[0]);
 	int err = 0, sockets[2] = {-1, -1}, source = -1;
 	mach_port_t rendezvous = MACH_PORT_NULL;
 	posix_spawnattr_t attr;
@@ -471,7 +468,11 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 		err = E_SYSTEM;
 		goto finish;
 	}
-	char *argv[] = {path, NULL};
+	if (capture && posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, capture, O_WRONLY, 0)) {
+		err = E_SYSTEM;
+		goto finish;
+	}
+	char *argv[] = {path, capture ? LLINK_CAPTURE_ARG : NULL, NULL};
 	if (posix_spawn(&current->child, path, &actions, &attr, argv, environ)) {
 		current->child = -1;
 		err = E_SYSTEM;
@@ -502,6 +503,8 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 	err = wait_worker(lib, 5000);
 	if (!err && current->state != LLINK_DONE)
 		err = E_TIMEOUT;
+	if (!err && capture && current->detail != LLINK_STDOUT_CLOSED)
+		err = E_PROTOCOL;
 	atomic_store(&current->notify.job, 0);
 	if (!err && notify_start(&current->notify, current->child, current->channel))
 		err = E_SYSTEM;
@@ -524,7 +527,6 @@ finish:
 		mach_port_mod_refs(mach_task_self(), rendezvous, MACH_PORT_RIGHT_RECEIVE, -1);
 		mach_port_deallocate(mach_task_self(), rendezvous);
 	}
-	lib->UTF8String_disown(path);
 	/* A rejected duplicate Start must not stop the existing worker. */
 	if (err && err != E_STATE)
 		stop_child();

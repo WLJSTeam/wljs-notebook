@@ -9,8 +9,9 @@
 #elif defined(__linux__)
 #include <sys/mman.h>
 #endif
-#ifdef LLINK_DESCRIBE_BINDINGS
 #include <stdio.h>
+#ifdef _WIN32
+#include <io.h>
 #endif
 #include <signal.h>
 #include <stdlib.h>
@@ -132,12 +133,13 @@ int main(int argc, char **argv)
 	struct rlimit core = {0, 0};
 	(void)setrlimit(RLIMIT_CORE, &core);
 #endif
+	int capture = argc > 1 && !strcmp(argv[argc - 1], LLINK_CAPTURE_ARG);
+	if (capture)
+		--argc;
 	uintptr_t input, output;
 	uint64_t size;
 	llink_channel channel;
 #ifdef __APPLE__
-	(void)argc;
-	(void)argv;
 	channel = LLINK_FD;
 	int one = 1;
 	if (setsockopt(LLINK_FD, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one)))
@@ -191,6 +193,24 @@ int main(int argc, char **argv)
 	}
 	wxf_dispatch_init(slots, slot_count, worker_bindings, binding_count);
 	LLinkReply reply = {.magic = LLINK_MAGIC};
+	if (capture) {
+		/* Commit even a partial line and release the capture file before reporting ready. */
+		if (fflush(stdout))
+			return 12;
+#ifdef __linux__
+		if (dup2(LLINK_SAVED_STDOUT, STDOUT_FILENO) < 0)
+			return 12;
+		close(LLINK_SAVED_STDOUT);
+#elif defined(_WIN32)
+		if (!freopen("NUL", "w", stdout) ||
+		    !SetStdHandle(STD_OUTPUT_HANDLE, (HANDLE)_get_osfhandle(_fileno(stdout))))
+			return 12;
+#else
+		if (!freopen("/dev/null", "w", stdout))
+			return 12;
+#endif
+		reply.result = LLINK_STDOUT_CLOSED;
+	}
 	if (llink_send(channel, &reply, sizeof(reply)))
 		return 12;
 	LLinkCommand command;

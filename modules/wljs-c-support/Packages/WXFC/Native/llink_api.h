@@ -10,6 +10,28 @@ DLLEXPORT int llABI(WolframLibraryData lib, mint argc, MArgument *args, MArgumen
 	return 0;
 }
 
+DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
+{
+	if (argc != 1)
+		return E_ARGUMENT;
+	char *path = MArgument_getUTF8String(args[0]);
+	int err = start_worker(lib, path, NULL, result);
+	lib->UTF8String_disown(path);
+	return err;
+}
+
+DLLEXPORT int llStartWithOutput(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
+{
+	if (argc != 2)
+		return E_ARGUMENT;
+	char *path = MArgument_getUTF8String(args[0]);
+	char *capture = MArgument_getUTF8String(args[1]);
+	int err = start_worker(lib, path, capture, result);
+	lib->UTF8String_disown(capture);
+	lib->UTF8String_disown(path);
+	return err;
+}
+
 DLLEXPORT int llZeroCopy(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
 {
 	(void)lib;

@@ -22,11 +22,10 @@ Needs["CoffeeLiqueur`PyWorker`", FileNameJoin[{"WXFPython","Kernel","PyWorker.wl
 
 worker = $Failed;
 
-startWorker[] := Module[{},
-    If[MatchQ[worker, _pyWorker],
-        If[MemberQ[{"Idle", "Running"}, pyWorkerInformation[worker]["State"]], Return[worker]];
-        pyKill[worker]
-    ];
+startWorker[] := If[
+    MatchQ[worker, _pyWorker] && MemberQ[{"Idle", "Running"}, pyWorkerInformation[worker]["State"]],
+    worker,
+    If[MatchQ[worker, _pyWorker], pyKill[worker]];
     worker = pyLaunch["OnCrash" -> onCrash]
 ];
 
@@ -50,7 +49,8 @@ toString[a_Association] := escapeHTML[ToString[a, InputForm]];
 
 toString[f_Failure] := f["Message"]//escapeHTML
 
-wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
+wrap[str_String] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: small; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
+wrap[str_String, True] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;\">"<>str<>"</div>"
 
 cellHTML[output_String, result_] := Which[
     output === "", toString[result],
@@ -59,7 +59,7 @@ cellHTML[output_String, result_] := Which[
 ];
 
 finishedQ[t_, hash_][{output_String, result_}] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
+    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result]], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |>, True];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 
@@ -71,43 +71,65 @@ failedQ[t_, hash_][data_] := With[{},
 
 Internal`Kernel`PyEvaluator`Interrupt[] := If[MatchQ[worker, _pyWorker], pyInterrupt[worker], False];
 
-Internal`Kernel`PyEvaluator = Function[t, Module[{hash = CreateUUID[], request},
-    Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>]},
-        If[FailureQ[startWorker[]],
-            failedQ[t, hash]["Failed to start python interpreter. See messages"];
-            Return[]
-        ];
+registerSymbols[names_List] := Scan[Function[name,
+    If[Names[name] === {}, With[{s = Symbol[name]}, s::usage = "Python's defined symbol"]]
+], names];
 
-        request = pyExec[worker, t["Data"], finishedQ[t, hash], failedQ[t, hash],
-            "WorkingDirectory" -> Directory[], "SeparateOutput" -> True,
-            "OnNewSymbols" -> Function[names,
-                Scan[Function[name,
-                    If[Names[name] === {}, With[{s = Symbol[name]}, s::usage = "Python's defined symbol"]]
-                ], names]
+Internal`Kernel`PyEvaluator = Function[t, With[{hash = CreateUUID[]},
+    Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>]},
+        With[{w = startWorker[]},
+            If[FailureQ[w],
+                failedQ[t, hash][Replace[w, $Failed -> "Failed to start the Python interpreter."]],
+                With[{request = pyExec[w, t["Data"], finishedQ[t, hash], failedQ[t, hash],
+                    "WorkingDirectory" -> Directory[], "SeparateOutput" -> True, "OnNewSymbols" -> registerSymbols]},
+                    If[FailureQ[request], failedQ[t, hash][request]]
+                ]
             ]
-        ];
-        If[FailureQ[request], failedQ[t, hash][request]]
+        ]
     ]
 ]];
 
 PySubmit::failure = "``";
 
-PySubmit[expr_] := If[FailureQ[worker], $Failed, pyRun[worker, expr, None, Function[result, Message[PySubmit::failure, result]]]]
+reportFailure[error_] := Message[PySubmit::failure, If[Head[error] === Failure, error["Message"], error]];
+
+inactiveReason[] := Replace[worker, $Failed -> "No active Python worker. Evaluate a .py cell first."];
+
+submit[expr_, onResult_, onFailure_] := If[FailureQ[worker],
+    onFailure[inactiveReason[]]; $Failed,
+    With[{request = pyRun[worker, expr, onResult, onFailure]},
+        If[FailureQ[request], onFailure[request]];
+        request
+    ]
+];
+
+PySubmit[expr_] := submit[expr, None, reportFailure];
 
 PyEvaluate = PyFetch;
 PyEvaluateAsync = PyFetchAsync;
 
-PyFetchAsync[expr_] := If[FailureQ[worker], $Failed, Module[{p = Promise[], request, failed},
-    failed = Function[error,
-        Message[PySubmit::failure, If[Head[error] === Failure, error["Message"], error]];
-        p["Resolve", $Failed]
-    ];
-    request = pyRun[worker, expr, Function[value, p["Resolve", value]], failed];
-    If[FailureQ[request], failed[request]];
-    p
+fetch[expr_, receive_] := submit[expr, receive, Function[error,
+    reportFailure[error];
+    receive[$Failed]
 ]];
 
-PyFetch[expr_] := If[FailureQ[worker], $Failed, WaitAll[PyFetchAsync[expr], 9999999]];
+PyFetchAsync[expr_] := If[FailureQ[worker],
+    reportFailure[inactiveReason[]]; $Failed,
+    With[{p = Promise[]},
+        fetch[expr, Function[value, p["Resolve", value]]];
+        p
+    ]
+];
+
+(* A synchronous caller owns its reply; callbacks release their reference when the request finishes. *)
+PyFetch[expr_] := With[{reply = CreateDataStructure["Queue"]},
+    fetch[expr, Function[value, reply["Push", value]]];
+    TimeConstrained[
+        While[reply["EmptyQ"], Pause[0.03]];
+        reply["Pop"],
+        9999999, reportFailure["Timed out waiting for the worker."]; $Failed
+    ]
+];
 
 (* rebuild autocomplete *)
 Internal`Kernel`RefreshAutocomplete[];

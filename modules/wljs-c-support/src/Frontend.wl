@@ -28,10 +28,7 @@ evaluator  = StandardEvaluator`StandardEvaluator["Name" -> "WXFC Evaluator", "In
         ,
          (* load kernels stuff. i.e. do it on demand, otherwise it takes too long on the startup *)
          With[{p = Import[FileNameJoin[{rootFolder, "Preload.wl"}], "String"] // Once},
-            Module[{},
-
-                GenericKernel`Send[k,   ImportString[p, "WL"]; , "Once"->True];
-            ];
+            GenericKernel`Send[k, ImportString[p, "WL"]; , "Once"->True];
          ];
 
 
@@ -39,13 +36,13 @@ evaluator  = StandardEvaluator`StandardEvaluator["Name" -> "WXFC Evaluator", "In
         ]
     );
 
-StandardEvaluator`EvaluateTransaction[evaluator, k_, t_] := Module[{list},
+StandardEvaluator`EvaluateTransaction[evaluator, k_, t_] := (
     t["Evaluator"] = Internal`Kernel`CEvaluator;
     t["Data"] = StringDrop[t["Data"], 3];
 
     Print[evaluator, "GenericKernel`SubmitTransaction!"];
-    GenericKernel`SubmitTransaction[k, t];    
-];  
+    GenericKernel`SubmitTransaction[k, t];
+);
 
 StandardEvaluator`TerminateTransactions[evaluator, k_] := With[{},
     Echo["[CWorker] Interrupt C kernel (sent to WL kernel)"];

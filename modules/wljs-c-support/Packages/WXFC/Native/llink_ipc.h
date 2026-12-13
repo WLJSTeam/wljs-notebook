@@ -20,6 +20,9 @@ typedef int llink_channel;
 #endif
 
 #define LLINK_FD 3
+#define LLINK_SAVED_STDOUT (LLINK_FD + 3)
+#define LLINK_CAPTURE_ARG "--capture-startup-stdout"
+#define LLINK_STDOUT_CLOSED 1
 #define LLINK_MAGIC 0x4c4c4932u
 
 /* One outstanding command; socket messages contain no ByteArray payload. */

@@ -1,7 +1,7 @@
 (* Persistent, queued LibraryLink workers. Load once with Get[.../CWorker.wl]. *)
 BeginPackage["CoffeeLiqueur`CWorker`"];
 
-cLaunch::usage = "cLaunch[path, onCrash, opts] allocates shared buffers and launches an independent persistent worker. onCrash receives a Failure with crash/recovery details.";
+cLaunch::usage = "cLaunch[path, onCrash, opts] allocates shared buffers and launches an independent persistent worker. onCrash receives a Failure with crash/recovery details. OnStandardOutput receives nonempty startup stdout as a single string.";
 
 cRun::usage = "cRun[worker, expression, onResult, onFailure] serializes and queues a request, returning its integer ID. onResult[value] or onFailure[Failure[...]] is called once.";
 
@@ -28,6 +28,7 @@ If[!ValueQ[$cMessageLimit], $cMessageLimit = 3];
 If[!ValueQ[$cMessageInterval], $cMessageInterval = 5];
 
 Options[cLaunch] = {
+	"OnStandardOutput" -> None,
 	"BufferSize" -> 1024*1024,
 	"MaxQueueLength" -> 1024,
 	"MaxQueueBytes" -> 16*1024*1024,

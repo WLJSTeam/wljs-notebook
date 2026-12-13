@@ -66,10 +66,11 @@ class JSCell {
 
       if (this.scope.error) {
         const errorDiv = document.createElement('div');
-        errorDiv.innerText = '⚠️ '+JSON.stringify(this.scope.error);
+        const err = this.scope.error;
+        errorDiv.innerText = '⚠️ '+String(err);
         errorDiv.classList.add('err-js');
         errorDiv.style.fontFamily = "'Hasklig', monospace";
-        errorDiv.style.fontSize = "medium";
+        errorDiv.style.fontSize = "small";
         errorDiv.style.paddingLeft = "0.1rem";
         errorDiv.style.paddingBottom = "0.25rem";        
         this.origin.element.appendChild(errorDiv);
@@ -132,10 +133,11 @@ class JSCell {
       this.scope.eval().then((result) => {
         if (self.scope.error) {
           const errorDiv = document.createElement('div');
-          errorDiv.innerText = "⚠️ "+JSON.stringify(self.scope.error);
+          const err = self.scope.error;
+          errorDiv.innerText = '⚠️ '+String(err);
           errorDiv.classList.add('err-js');
           errorDiv.style.fontFamily = "'Hasklig', monospace";
-          errorDiv.style.fontSize = "medium";
+          errorDiv.style.fontSize = "small";
           errorDiv.style.paddingLeft = "0.1rem";
           errorDiv.style.paddingBottom = "0.25rem";
           self.origin.element.appendChild(errorDiv);

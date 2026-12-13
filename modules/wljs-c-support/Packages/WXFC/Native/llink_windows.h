@@ -240,14 +240,13 @@ fail:
 	return err;
 }
 
-DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
+static int start_worker(WolframLibraryData lib, char *path, const char *capture, MArgument result)
 {
-	if (argc != 1)
-		return E_ARGUMENT;
-	char *path = MArgument_getUTF8String(args[0]);
 	int err = reap();
 	wchar_t *wide = NULL, *command = NULL;
-	HANDLE inherited[3] = {NULL, NULL, NULL};
+	HANDLE inherited[5] = {0};
+	wchar_t *output_path = NULL;
+	STARTUPINFOEXW startup = {0};
 	LPPROC_THREAD_ATTRIBUTE_LIST attributes = NULL;
 	int have_attributes = 0;
 	if (err)
@@ -295,6 +294,25 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 			err = E_SYSTEM;
 			goto finish;
 		}
+	if (capture) {
+		int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, capture, -1, NULL, 0);
+		if (!n || !(output_path = calloc((size_t)n, sizeof(wchar_t))) ||
+		    !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, capture, -1, output_path, n)) {
+			err = E_SYSTEM;
+			goto finish;
+		}
+		inherited[3] = CreateFileW(output_path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_DELETE,
+		                           &security, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+		inherited[4] = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE,
+		                           FILE_SHARE_READ | FILE_SHARE_WRITE, &security, OPEN_EXISTING, 0, NULL);
+		if (inherited[3] == INVALID_HANDLE_VALUE || inherited[4] == INVALID_HANDLE_VALUE) {
+			err = E_SYSTEM;
+			goto finish;
+		}
+		startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+		startup.StartupInfo.hStdOutput = inherited[3];
+		startup.StartupInfo.hStdInput = startup.StartupInfo.hStdError = inherited[4];
+	}
 	SIZE_T bytes = 0;
 	InitializeProcThreadAttributeList(NULL, 1, 0, &bytes);
 	attributes = malloc(bytes);
@@ -304,15 +322,15 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 	}
 	have_attributes = 1;
 	if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited,
-	                               sizeof(inherited), NULL, NULL)) {
+	                               (capture ? 5 : 3) * sizeof(HANDLE), NULL, NULL)) {
 		err = E_SYSTEM;
 		goto finish;
 	}
-	swprintf(command, (size_t)length + 160, L"\"%ls\" %llu %llu %llu %llu", wide,
+	swprintf(command, (size_t)length + 160, L"\"%ls\" %llu %llu %llu %llu%ls", wide,
 	         (unsigned long long)(uintptr_t)inherited[0],
 	         (unsigned long long)(uintptr_t)inherited[1],
-	         (unsigned long long)(uintptr_t)inherited[2], (unsigned long long)current->byte_count);
-	STARTUPINFOEXW startup = {0};
+	         (unsigned long long)(uintptr_t)inherited[2], (unsigned long long)current->byte_count,
+	         capture ? L" " LLINK_CAPTURE_ARG : L"");
 	startup.StartupInfo.cb = sizeof(startup);
 	startup.lpAttributeList = attributes;
 	PROCESS_INFORMATION process = {0};
@@ -342,6 +360,8 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
 	err = wait_worker(lib, 5000);
 	if (!err && current->state != LLINK_DONE)
 		err = E_TIMEOUT;
+	if (!err && capture && current->detail != LLINK_STDOUT_CLOSED)
+		err = E_PROTOCOL;
 	atomic_store(&current->notify.job, 0);
 	if (!err && notify_start(&current->notify, current->child, current->channel))
 		err = E_SYSTEM;
@@ -355,10 +375,10 @@ finish:
 	free(attributes);
 	free(wide);
 	free(command);
-	for (int i = 0; i < 3; ++i)
-		if (inherited[i])
+	free(output_path);
+	for (int i = 0; i < 5; ++i)
+		if (inherited[i] && inherited[i] != INVALID_HANDLE_VALUE)
 			CloseHandle(inherited[i]);
-	lib->UTF8String_disown(path);
 	if (err && err != E_STATE)
 		stop_child();
 	return err;

@@ -5,22 +5,22 @@
   "zero_copy": true,
   "runtime": "macOS 11+",
   "sources_sha256": {
-    "llink.c": "0299de1522c163181cca88fcdb599d498b456e8ace7efa78e29f202e8ce5353c",
-    "llink_worker.c": "66e99f87ae9b9ad62da210f6c5515c997f53ca8b218c20beba223cba4b9a343b",
+    "llink.c": "5a91d0347e0f3aeda4799e4a1f1fdac00c5955156306b2709655813cc9908957",
+    "llink_worker.c": "755d72c6c0382302eef7f3fccd59d23f50e375b02291cb203663f534aaf72ccb",
     "wxfc.c": "7d1952d32f821bbefc15c69fc23b4e0393ec00d7099d7c8420c9574c62d0ee20",
-    "llink_api.h": "7e5d947104cff5684461f3cc847609284477f0f752d08d2d10f01f01fcc7fcff",
-    "llink_ipc.h": "5c2e736386185d475ad60ddff567cea9801417c178454445b04386e973c574b2",
+    "llink_api.h": "bfe081f927dd13d993770d418f39450e4186728c6b49efdb642e56477c5794ff",
+    "llink_ipc.h": "6668639547674845554b4aea22f8ffb56ff097faadfd1685eb437aafc2a79ba8",
     "llink_linux_notify.h": "d4dac7fc4a1cdce70356608dd72bc80991798f9e9641694d6cb96213b6582a61",
-    "llink_linux_start.h": "48b13f7b96677d2d7cd458f8f97f308e4aae435b496b3aa799bff638a0541a68",
+    "llink_linux_start.h": "a085fa644fb989984ae41f072892f4ddef6cd9a2db297a11902ea55257f9a437",
     "llink_notify.h": "ac7632cb2c4b33c2938f99e6aecad63b7dd441fac019870cae316d08de42cdd8",
-    "llink_windows.h": "756ba34881564f3d1b6d05b9ce78ea6d54677b744dbc34686dcca36b88471a0b",
+    "llink_windows.h": "6905f9013d669effbec1c741f43f74fe6db0b6c2e056e3ac7f33e2525826abd1",
     "llink_windows_notify.h": "e8b1b09f825acc660d2f73cf249d8ec48ce75ad471c88154ebab9340d8b01a4e",
     "wxfc.h": "f2deec0bad95d9d3dd40c1f855d2cc5e7aced8b6d027cb8799d96b14a3620bdf",
     "wxfc_examples.h": "cef083200c7265d79d883fb805034fc6eddd6fb41be88d0644582b564856ea92"
   },
   "binaries_sha256": {
-    "llink.dylib": "ccdaae18c9a57333b3529ae42c4fbb05f26107bc764bfa4c2fe78be53c210c8c",
-    "llink_worker": "3bcc51af8be4c86648cc660211550270e9b70ae6887eaa30683039d14cb2bba2"
+    "llink.dylib": "8095a9abc4f6308e77b1957ac0c72a02f985af082be45a34bf4c237d34387d11",
+    "llink_worker": "ad63f72267185e5cba8643fa5d35733087d4b3dc7aee165e489a05b2121454da"
   },
   "validation": "Build only; see README for runtime test coverage."
 }
