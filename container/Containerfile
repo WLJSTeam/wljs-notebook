@@ -14,6 +14,12 @@ RUN set -eux; \
       build-essential cmake ninja-build pkg-config clang lld lldb; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
+# Python setup 
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends -o APT::Keep-Downloaded-Packages=false python3.11 python3.11-venv python3.11-dev; \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
 # NodeSource setup + nodejs (separate chunk, with no cached .debs kept)
 RUN set -eux; \
     curl -fsSL https://deb.nodesource.com/setup_18.x | bash -; \
