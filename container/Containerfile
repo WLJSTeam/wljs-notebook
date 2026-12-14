@@ -14,16 +14,22 @@ RUN set -eux; \
       build-essential cmake ninja-build pkg-config clang lld lldb; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
-# Python setup 
+# WLJS discovers python3 on PATH. Install its venv support alongside Python 3.11.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     software-properties-common \
     && add-apt-repository ppa:deadsnakes/ppa \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
+    python3-venv \
     python3.11 \
     python3.11-venv \
     python3.11-dev \
     && rm -rf /var/lib/apt/lists/*
+
+RUN su - wljs -c 'set -e; env_dir=$(mktemp -d); \
+    python3 -m venv "$env_dir"; \
+    "$env_dir/bin/python" -m pip --version; \
+    rm -rf "$env_dir"'
 
 # NodeSource setup + nodejs (separate chunk, with no cached .debs kept)
 RUN set -eux; \
