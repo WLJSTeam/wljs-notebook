@@ -312,10 +312,6 @@ EventHandler[Secret, {"Load" -> Function[Null,
             <ColorPicker Label={"Accent color"} Default={defaultColor} Pattern={"Color"} Event={controller}/>
 
             <Radio Label={"Background Material"} List={ {{"Mica", "mica"}, {"Acrylic", "acrylic"}, {"Tabbed", "tabbed"}, {"Auto", "auto"}} } Selected={defaultMaterial} Pattern={"Material"} Event={controller} />
-
-            <StringRiffle>
-                <Checkbox Label={"Inner window transparency"} Event={controller} Topic={"InnerWindowTransparency"} Description={"Allows notebook cells to be transparent if possible"} Checked={settings["InnerWindowTransparency"]}/>
-            </StringRiffle>
         
             <p class="mt-1 max-w-2xl text-sm  text-gray-500 dark:text-gray-400">Custom CSS</p>
             <textarea rows="8" id="FrontEndCustomCSS" placeholder="paste your CSS directly" class="dark:bg-gray-800 dark:text-gray-400 text-sm sc-b block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600"><FrontEndCustomCSS/></textarea> 
