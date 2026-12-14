@@ -15,10 +15,15 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
 # Python setup 
-RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends -o APT::Keep-Downloaded-Packages=false python3.11 python3.11-venv python3.11-dev; \
-    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    software-properties-common \
+    && add-apt-repository ppa:deadsnakes/ppa \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+    python3.11 \
+    python3.11-venv \
+    python3.11-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # NodeSource setup + nodejs (separate chunk, with no cached .debs kept)
 RUN set -eux; \
