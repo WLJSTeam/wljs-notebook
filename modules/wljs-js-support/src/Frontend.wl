@@ -121,7 +121,7 @@ missingTool[path_, tools_] := SelectFirst[tools, Function[tool,
 mjsFailure[t_, message_String, status_String, tool_:None] := With[{
     escaped = StringReplace[message, {"&" -> "&amp;", "<" -> "&lt;", ">" -> "&gt;"}],
     link = If[tool === None, "", If[tool === "node", "Node.js", "npm"] <>
-        " is unavailable. <a class=\"underline\" href=\"https://nodejs.org/en/download\" target=\"_blank\" rel=\"noopener noreferrer\">Download Node.js</a>"]
+        " is unavailable. <a class=\"underline\" style=\"text-decoration: underline;\" href=\"https://nodejs.org/en/download\" target=\"_blank\" rel=\"noopener noreferrer\">Download Node.js</a><br>Restart WLJS Notebook after installation to use .mjs cells."]
 },
     EventFire[t, "Result", <|"Data" -> "<div style=\"font-size: small;\"><pre style=\"font-size: inherit; white-space: pre-wrap;\">⚠️ " <> escaped <> "</pre>" <> link <> "</div>",
         "Meta" -> Sequence["Display" -> "html"]|>];

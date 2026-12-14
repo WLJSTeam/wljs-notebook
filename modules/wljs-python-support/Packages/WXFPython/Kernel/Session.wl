@@ -6,7 +6,16 @@ usablePythonQ[path_] := FileExistsQ[path] && !DirectoryQ[path] && With[{
 	AssociationQ[probe] && probe["ExitCode"] === 0 && StringTrim[probe["StandardOutput"]] === "True"
 ];
 
-findPython[] := Module[{windows = $OperatingSystem === "Windows", dirs, names},
+pythonFromLauncher[] := Module[{probe, path},
+	probe = Quiet[RunProcess[{"py.exe", "-3", "-E", "-c", "import sys; print(sys.executable)"}]];
+	If[!AssociationQ[probe] || probe["ExitCode"] =!= 0 || !StringQ[probe["StandardOutput"]],
+		Return[Missing["Python"]]
+	];
+	path = StringTrim[probe["StandardOutput"]];
+	If[usablePythonQ[path], path, Missing["Python"]]
+];
+
+findPython[] := Module[{windows = $OperatingSystem === "Windows", dirs, names, path},
 	dirs = StringSplit[
 		Replace[Environment["PATH"], Except[_String] -> ""],
 		If[windows, ";", ":"]
@@ -18,11 +27,12 @@ findPython[] := Module[{windows = $OperatingSystem === "Windows", dirs, names},
 		{"python.exe", "python3.exe"},
 		{"python3", "python"}
 	];
-	SelectFirst[
+	path = SelectFirst[
 		DeleteDuplicates[Flatten[Table[FileNameJoin[{d, name}], {d, dirs}, {name, names}]]],
 		usablePythonQ,
 		Missing["Python"]
-	]
+	];
+	If[MissingQ[path] && windows, pythonFromLauncher[], path]
 ];
 
 pyLaunch[opts : OptionsPattern[]] := pyLaunch[Automatic, None, opts];

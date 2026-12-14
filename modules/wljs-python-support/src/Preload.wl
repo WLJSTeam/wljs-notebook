@@ -65,7 +65,7 @@ finishedQ[t_, hash_][{output_String, result_}] := With[{},
 ]
 
 failedQ[t_, hash_][data_, missingPython_:False] := With[{
-    link = If[missingPython, "<a class=\"underline\" href=\"https://www.python.org/downloads/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Python</a>", ""],
+    link = If[missingPython, "<a class=\"underline\" style=\"text-decoration: underline;\" href=\"https://www.python.org/downloads/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Python</a><br>Restart WLJS Notebook after installation to use .py cells.", ""],
     status = Which[
         missingPython, "Python interpreter not found",
         MatchQ[data, Failure["PythonError", _]], "CPython exception",

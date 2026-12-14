@@ -55,8 +55,9 @@ the callbacks arrive, as in [QuickStart.wls](Examples/QuickStart.wls).
 ## Launch and dependencies
 
 Use a 64-bit CPython 3.9+ installation with ctypes. The default searches PATH
-and common Homebrew locations. Pass the Python executable to choose a specific
-interpreter, including one inside an existing virtual environment.
+and common Homebrew locations. On Windows, it also tries the `py -3` launcher
+when no compatible interpreter is found on PATH. Pass the Python executable to
+choose a specific interpreter, including one inside an existing virtual environment.
 
 ```wl
 w = pyLaunch["/path/to/venv/bin/python", "BufferSize" -> 64*1024^2];

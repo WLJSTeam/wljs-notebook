@@ -113,7 +113,7 @@ failedQ[t_, hash_][error_, stdout_String] := With[{
         Failure["LibraryUnavailable", KeyValuePattern["Cause" -> Failure["CompilerNotFound", _]]]]
 },
     cellResult[t, hash, stdout, preformatted["⚠️ " <> toString[error]] <>
-        If[missingCompiler, "<a class=\"underline\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Zig</a>", ""], "small"];
+        If[missingCompiler, "<a class=\"underline\" style=\"text-decoration: underline;\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Zig</a><br>Restart WLJS Notebook after installation to use .c cells.", ""], "small"];
     EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Error", Which[
         missingCompiler, "C compiler not found",
         MatchQ[error, Failure["CompilationFailed", _]], "Compile-time error",
