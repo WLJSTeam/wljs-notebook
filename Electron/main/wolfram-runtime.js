@@ -6,6 +6,7 @@ function createWolframRuntime({
     fs,
     isMac,
     path,
+    reportKernelCrash,
     server,
     session,
     shell,
@@ -170,6 +171,7 @@ Wolfram Engine is proprietary and distributed by Wolfram Research.
             }
 
             if (exitedWhileRunning) {
+                reportKernelCrash?.(code, signal);
                 console.error(
                     `Wolfram process exited unexpectedly (code: ${code}, signal: ${signal || 'none'})`
                 );

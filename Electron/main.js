@@ -31,6 +31,10 @@ if (isCli) {
   return;
 }
 
+const { startTelemetry } = require('./main/telemetry');
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+const reportKernelCrash = gotSingleInstanceLock ? startTelemetry(app) : undefined;
+
 const { createDevicePermissions } = require('./main/device-permissions');
 const { registerIpcHandlers } = require('./main/ipc-handlers');
 const { createMenuManager } = require('./main/menu-manager');
@@ -1333,7 +1337,6 @@ function parseArgs(args) {
     return result;
   }
 // Behaviour on the second instance for the parent process
-const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) app.quit();
 else {
     app.on('second-instance', async (_, argv) => {
@@ -1816,6 +1819,7 @@ wolframRuntime = createWolframRuntime({
     fs,
     isMac,
     path,
+    reportKernelCrash,
     server,
     session,
     shell,

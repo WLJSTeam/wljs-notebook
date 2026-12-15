@@ -9,6 +9,7 @@ const { createExtensionManager } = require('./main/extension-manager');
 const { createShowErrorBoxHandler } = require('./main/ipc-handlers');
 const { createMenuManager } = require('./main/menu-manager');
 const { createWolframRuntime } = require('./main/wolfram-runtime');
+const { startTelemetry } = require('./main/telemetry');
 const { createUpdateManager, compareVersions } = require('./main/update-manager');
 const {
     ProcessLogBuffer,
@@ -373,6 +374,102 @@ test('process log window is sandboxed and escapes captured text', async () => {
     win.closed();
 });
 
+test('telemetry counts profiles across launches and marks only interrupted sessions', async t => {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wljs-telemetry-'));
+    t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
+    const launches = [];
+    async function launch() {
+        const app = Object.assign(new EventEmitter(), {
+            getPath: () => profile, getVersion: () => '3.4.0', isPackaged: true
+        });
+        await new Promise(sent => {
+            startTelemetry(app, (_url, options) => {
+                launches.push(JSON.parse(options.body)[0]);
+                sent();
+                return new Response(null, { status: 403 });
+            }, new EventEmitter());
+        });
+        return app;
+    }
+    (await launch()).emit('quit');
+    await launch();
+    (await launch()).emit('quit');
+    assert.equal(launches.length, 3);
+    const [first, interrupted, next] = launches;
+    assert.equal(first.event, 'app_start');
+    assert.equal(first.os, process.platform);
+    assert.equal(first.architecture, process.arch);
+    assert.match(first.installation_id, /^[a-f0-9-]{36}$/);
+    assert.equal(new Set(launches.map(e => e.installation_id)).size, 1);
+    assert.equal(new Set(launches.map(e => e.session_id)).size, 3);
+    assert.equal(interrupted.previous_unclean_session_id, undefined);
+    assert.equal(next.previous_unclean_session_id, interrupted.session_id);
+});
+
+test('startup and crash handlers return while profile I/O and delivery are pending', async t => {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wljs-slow-telemetry-'));
+    t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
+    const profileRead = Promise.withResolvers();
+    const requestsStarted = Promise.withResolvers();
+    const delivery = Promise.withResolvers();
+    t.mock.method(fs.promises, 'readFile', () => profileRead.promise);
+    const app = Object.assign(new EventEmitter(), { getPath: () => profile, getVersion: () => 'test' });
+    const events = [];
+    const reportCrash = startTelemetry(app, (_url, options) => {
+        events.push(JSON.parse(options.body)[0]);
+        if (events.length === 2) requestsStarted.resolve();
+        return delivery.promise;
+    }, new EventEmitter());
+
+    reportCrash(23, 'SIGABRT');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(events.length, 0);
+    profileRead.resolve('null');
+    await requestsStarted.promise;
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(events.map(e => e.event), ['app_start', 'process_crash']);
+    assert.equal(events[0].installation_id, events[1].installation_id);
+    app.emit('quit');
+    delivery.resolve(new Response(null));
+});
+
+test('telemetry posts crash details and tolerates offline delivery and an unavailable profile', async () => {
+    const app = Object.assign(new EventEmitter(), {
+        getPath() { throw new Error('profile unavailable'); },
+        getVersion: () => 'test'
+    });
+    const processEvents = new EventEmitter();
+    const requests = [];
+    startTelemetry(app, async (url, options) => {
+        requests.push({ url, options });
+        throw new Error('offline');
+    }, processEvents);
+    app.emit('render-process-gone', {}, {}, { reason: 'clean-exit', exitCode: 0 });
+    app.emit('child-process-gone', {}, { type: 'GPU', reason: 'killed', exitCode: 9 });
+    app.emit('render-process-gone', {}, {}, { reason: 'oom', exitCode: 42 });
+    app.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed', exitCode: 11 });
+    processEvents.emit('uncaughtExceptionMonitor', new Error('private content'), 'uncaughtException');
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.equal(requests.length, 4);
+    for (const { url, options } of requests) {
+        assert.equal(url, 'https://eu-central-1.aws.edge.axiom.co/v1/ingest/wljsnotebook');
+        assert.equal(options.method, 'POST');
+        assert.ok(options.headers.Authorization.startsWith('Bearer '));
+        assert.equal(options.headers['Content-Type'], 'application/json');
+        assert.equal(options.redirect, 'error');
+        assert.ok(options.signal instanceof AbortSignal);
+        assert.doesNotMatch(options.body, /private content/);
+    }
+    const events = requests.map(({ options }) => JSON.parse(options.body)[0]);
+    assert.deepEqual(events.map(e => [e.event, e.process_type, e.reason, e.exit_code]), [
+        ['app_start', undefined, undefined, undefined],
+        ['process_crash', 'renderer', 'oom', 42],
+        ['process_crash', 'GPU', 'crashed', 11],
+        ['main_process_exception', 'main', 'uncaughtException', undefined]
+    ]);
+});
+
 test('Wolfram runtime opens process logs after an unexpected active-session exit', async () => {
     const harness = createWolframHarness();
 
@@ -384,6 +481,7 @@ test('Wolfram runtime opens process logs after an unexpected active-session exit
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(harness.processLogCalls(), 1);
+    assert.deepEqual(harness.kernelCrashes, [[23, 'SIGABRT']]);
 });
 
 test('Wolfram runtime does not open process logs during an intentional shutdown', async () => {
@@ -398,6 +496,7 @@ test('Wolfram runtime does not open process logs during an intentional shutdown'
     await new Promise(resolve => setImmediate(resolve));
 
     assert.equal(harness.processLogCalls(), 0);
+    assert.deepEqual(harness.kernelCrashes, []);
 });
 
 function createFakeStream() {
@@ -434,6 +533,7 @@ function createWolframHarness() {
         }
     };
     let logCalls = 0;
+    const kernelCrashes = [];
 
     const runtime = createWolframRuntime({
         app: { getVersion: () => 'test', quit() {} },
@@ -443,6 +543,7 @@ function createWolframHarness() {
         fs: { existsSync: () => false },
         isMac: false,
         path,
+        reportKernelCrash: (code, signal) => kernelCrashes.push([code, signal]),
         server,
         session: { defaultSession: { clearCache() {}, clearStorageData() {} } },
         shell: {},
@@ -453,5 +554,5 @@ function createWolframHarness() {
         workingDir: '/tmp'
     });
 
-    return { program, runtime, server, processLogCalls: () => logCalls };
+    return { program, runtime, server, kernelCrashes, processLogCalls: () => logCalls };
 }

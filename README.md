@@ -153,7 +153,7 @@ You can also help by:
 
 ## Privacy and security
 
-WLJS does not transfer information to networked systems unless requested by the person installing or operating it. See the [privacy and security policy](SECURITY.md) for details.
+The desktop app sends launch and crash diagnostics to Axiom. Notebook contents and process logs stay local. See the [privacy and security policy](SECURITY.md) for the fields included in each report.
 
 
 ## AI usage disclosure
