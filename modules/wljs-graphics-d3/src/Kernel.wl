@@ -107,7 +107,9 @@ Graphics /: EventHandler[Graphics[args_, opts:OptionsPattern[] ], list_List ] :=
 
 Options[Graphics] = Join[Options[Graphics], {"Controls"->True}];
 
-MakeExpressionBox[expr_, uid_] := CreateFrontEndObject[EditorView[ToString[ImportString[ToString[expr, OutputForm, CharacterEncoding -> "UTF8"], "ExpressionJSON"] , StandardForm], "ReadOnly"->True, "Selectable"->False], uid] // Quiet
+(* this is fucking stupid... *)
+(* one need just pre-process Graphics before submiting it to the frontend, so that you can use direct FrontEndExecutables *)
+MakeExpressionBox[expr_, uid_] := CreateFrontEndObject[EditorView[ToString[ImportByteArray[ToString[expr, OutputForm, CharacterEncoding -> "UTF8"]//StringToByteArray, "ExpressionJSON"] , StandardForm], "ReadOnly"->True, "Selectable"->False], uid] // Quiet
 
 Graphics /: MakeBoxes[g_Graphics?System`Dump`vizGraphicsQ,System`Dump`fmt:StandardForm|TraditionalForm] := If[ByteCount[g] < 2 1024,
     ViewBox[g, g]

@@ -315,6 +315,11 @@ ScriptTemplate[prefix_String, port_, host_, initCode_] :=
         Echo["[WLJS/Transport] PackedArrayWXF is not yet supported with Symja. It may lead to much less effective data packing for the frontend. Subsequent updates are not affected"];
     ];
     
+    If[! (14.1 <= $VersionNumber <= 15),
+        Echo["[WLJS/Transport] Warning: the ExpressionJSON override uses private converters and may be incompatible with Wolfram Language " <> ToString[$VersionNumber] <> " (expected 14.1 through 15.0)."];
+        Pause[1];
+    ];
+
     (* force the converter package to load *)
     ExportString[0, "ExpressionJSON"];
     ExportByteArray[0, "ExpressionJSON"];
@@ -403,25 +408,30 @@ ScriptTemplate[prefix_String, port_, host_, initCode_] :=
       x /. Internal`PackedArrayWXF[ba_ByteArray] :>
         Developer`ReadWXFByteArray[ba];
     
-    Unprotect[System`Convert`ExpressionJSONDump`readExpressionJSON];
-    
-    System`Convert`ExpressionJSONDump`readExpressionJSON[filename_String, opts___] :=
-      "Expression" -> fromExpressionJSONPackedWXF[
-        Developer`ReadExpressionJSONFile[
-          filename,
-          "IssueMessagesAs" -> Import
-        ]
-      ];
-    
-    System`Convert`ExpressionJSONDump`readExpressionJSON[stream_InputStream, opts___] :=
-      "Expression" -> fromExpressionJSONPackedWXF[
-        Developer`ReadExpressionJSONStream[
-          stream,
-          "IssueMessagesAs" -> Import
-        ]
-      ];
-    
-    Protect[System`Convert`ExpressionJSONDump`readExpressionJSON];
+    With[{reader = If[DownValues[System`Convert`ExpressionJSONDump`readExpressionJSON] =!= {},
+        System`Convert`ExpressionJSONDump`readExpressionJSON,
+        System`Convert`JSONDump`readExpressionJSON
+    ]},
+        Unprotect[reader];
+
+        reader[filename_String, opts___] :=
+          "Expression" -> fromExpressionJSONPackedWXF[
+            Developer`ReadExpressionJSONFile[
+              filename,
+              "IssueMessagesAs" -> Import
+            ]
+          ];
+
+        reader[stream_InputStream, opts___] :=
+          "Expression" -> fromExpressionJSONPackedWXF[
+            Developer`ReadExpressionJSONStream[
+              stream,
+              "IssueMessagesAs" -> Import
+            ]
+          ];
+
+        Protect[reader];
+    ];
 
     
 End[]
