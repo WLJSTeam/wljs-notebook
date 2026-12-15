@@ -1,8 +1,39 @@
-makeScript[_, _, _, _, _] := ""
-makeScript[Uid_, Event_String, Topic_String, Null, Automatic] := (
+
+WheelHandler[Rule["AllowWheel", any_]] := With[{WheelStep = Round[100/If[NumberQ[any], any, 1]]},
+    <Dummy>
+            const fineSlider = document.getElementById('f-#instanceId');
+            let lastStep = -1;
+            num.addEventListener('wheel', (event) => {
+                if (event.deltaY === 0 || event.ctrlKey) return;
+                event.preventDefault();
+        
+                const now = performance.now();
+                if (now - lastStep < <WheelStep/>) return;
+                lastStep = now;
+
+                const previous = num.value;
+                if (event.deltaY > 0) num.stepDown();
+                else num.stepUp();
+                if (num.value === previous) return;
+
+                ran.value = num.value;
+                if (fineSlider) fineSlider.value = 0;
+                ran.dispatchEvent(new Event('input', { bubbles: true }));
+                ran.dispatchEvent(new Event('change', { bubbles: true }));
+            }, { passive: false });
+    </Dummy>
+];
+
+WheelHandler[Rule["AllowWheel", False]] := With[{},
+    ""
+];
+
+makeScript[_, _, _, _, _, _] := ""
+makeScript[Uid_, Event_String, Topic_String, Null, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -27,10 +58,11 @@ makeScript[Uid_, Event_String, Topic_String, Null, Automatic] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, Topic_String, Controller_, Automatic] := (
+makeScript[Uid_, Event_String, Topic_String, Controller_, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -69,10 +101,11 @@ makeScript[Uid_, Event_String, Topic_String, Controller_, Automatic] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, Topic_String, {Controller_, "Debounce"}, Automatic] := (
+makeScript[Uid_, Event_String, Topic_String, {Controller_, "Debounce"}, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -111,10 +144,11 @@ makeScript[Uid_, Event_String, Topic_String, {Controller_, "Debounce"}, Automati
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, _}, Null, Automatic] := (
+makeScript[Uid_, Event_String, {InputTopic_String, _}, Null, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -138,10 +172,11 @@ makeScript[Uid_, Event_String, {InputTopic_String, _}, Null, Automatic] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, _}, Controller_, Automatic] := (
+makeScript[Uid_, Event_String, {InputTopic_String, _}, Controller_, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -180,10 +215,11 @@ makeScript[Uid_, Event_String, {InputTopic_String, _}, Controller_, Automatic] :
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, _}, {Controller_, "Debounce"}, Automatic] := (
+makeScript[Uid_, Event_String, {InputTopic_String, _}, {Controller_, "Debounce"}, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -222,10 +258,11 @@ makeScript[Uid_, Event_String, {InputTopic_String, _}, {Controller_, "Debounce"}
     </script>
 )
 
-makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Null, Automatic] := (
+makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Null, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -248,10 +285,11 @@ makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Null, Automatic] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Controller_, Automatic] := (
+makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Controller_, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -289,10 +327,11 @@ makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Controller_, Automatic] 
     </script>
 )
 
-makeScript[Uid_, Event_String, {_, ChangeTopic_String}, {Controller_, "Debounce"}, Automatic] := (
+makeScript[Uid_, Event_String, {_, ChangeTopic_String}, {Controller_, "Debounce"}, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -331,10 +370,11 @@ makeScript[Uid_, Event_String, {_, ChangeTopic_String}, {Controller_, "Debounce"
 )
 
 
-makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Null, Automatic] := (
+makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Null, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         function isNumber(value) { return typeof value === 'number'};
         num.addEventListener('input', (event)=> {
@@ -363,10 +403,11 @@ makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Null, Au
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Controller_, Automatic] := (
+makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Controller_, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         function isNumber(value) { return typeof value === 'number'};
         num.addEventListener('input', (event)=> {
@@ -411,10 +452,11 @@ makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Controll
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, {Controller_, "Debounce"}, Automatic] := (
+makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, {Controller_, "Debounce"}, Automatic, AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         function isNumber(value) { return typeof value === 'number'};
         num.addEventListener('input', (event)=> {
@@ -459,14 +501,15 @@ makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, {Control
     </script>
 )
 
-makeScript[Uid_, Event_, Topic_, Controller_, "Vertical"] := makeScript[Uid, Event, Topic, Controller, Automatic]
-makeScript[Uid_, Event_, Topic_, Controller_, "Number"] := makeScript[Uid, Event, Topic, Controller, Automatic]
+makeScript[Uid_, Event_, Topic_, Controller_, "Vertical", AllowWheel_] := makeScript[Uid, Event, Topic, Controller, Automatic, AllowWheel]
+makeScript[Uid_, Event_, Topic_, Controller_, "Number", AllowWheel_] := makeScript[Uid, Event, Topic, Controller, Automatic, AllowWheel]
 
-makeScript[Uid_, Event_String, Topic_String, Null, "FineTuning"] := (
+makeScript[Uid_, Event_String, Topic_String, Null, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -503,11 +546,12 @@ makeScript[Uid_, Event_String, Topic_String, Null, "FineTuning"] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, Topic_String, Controller_, "FineTuning"] := (
+makeScript[Uid_, Event_String, Topic_String, Controller_, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -560,11 +604,12 @@ makeScript[Uid_, Event_String, Topic_String, Controller_, "FineTuning"] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, Topic_String, {Controller_, "Debounce"}, "FineTuning"] := (
+makeScript[Uid_, Event_String, Topic_String, {Controller_, "Debounce"}, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -617,11 +662,12 @@ makeScript[Uid_, Event_String, Topic_String, {Controller_, "Debounce"}, "FineTun
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, _}, Null, "FineTuning"] := (
+makeScript[Uid_, Event_String, {InputTopic_String, _}, Null, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -657,11 +703,12 @@ makeScript[Uid_, Event_String, {InputTopic_String, _}, Null, "FineTuning"] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, _}, Controller_, "FineTuning"] := (
+makeScript[Uid_, Event_String, {InputTopic_String, _}, Controller_, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -714,11 +761,12 @@ makeScript[Uid_, Event_String, {InputTopic_String, _}, Controller_, "FineTuning"
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, _}, {Controller_, "Debounce"}, "FineTuning"] := (
+makeScript[Uid_, Event_String, {InputTopic_String, _}, {Controller_, "Debounce"}, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -771,11 +819,12 @@ makeScript[Uid_, Event_String, {InputTopic_String, _}, {Controller_, "Debounce"}
     </script>
 )
 
-makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Null, "FineTuning"] := (
+makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Null, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -810,11 +859,12 @@ makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Null, "FineTuning"] := (
     </script>
 )
 
-makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Controller_, "FineTuning"] := (
+makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Controller_, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -867,11 +917,12 @@ makeScript[Uid_, Event_String, {_, ChangeTopic_String}, Controller_, "FineTuning
     </script>
 )
 
-makeScript[Uid_, Event_String, {_, ChangeTopic_String}, {Controller_, "Debounce"}, "FineTuning"] := (
+makeScript[Uid_, Event_String, {_, ChangeTopic_String}, {Controller_, "Debounce"}, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         let harpticQ = true;
 
@@ -925,11 +976,12 @@ makeScript[Uid_, Event_String, {_, ChangeTopic_String}, {Controller_, "Debounce"
 )
 
 
-makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Null, "FineTuning"] := (
+makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Null, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         function isNumber(value) { return typeof value === 'number'};
         num.addEventListener('input', (event)=> {
@@ -983,11 +1035,12 @@ makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Null, "F
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Controller_, "FineTuning"] := (
+makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Controller_, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         function isNumber(value) { return typeof value === 'number'};
         num.addEventListener('input', (event)=> {
@@ -1059,11 +1112,12 @@ makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, Controll
     </script>
 )
 
-makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, {Controller_, "Debounce"}, "FineTuning"] := (
+makeScript[Uid_, Event_String, {InputTopic_String, ChangeTopic_String}, {Controller_, "Debounce"}, "FineTuning", AllowWheel_] := (
     <script type="module">
         const num = document.getElementById('n-#instanceId');
         const ran = document.getElementById('r-#instanceId');
         const fine = document.getElementById('f-#instanceId');
+        <WheelHandler AllowWheel={AllowWheel}/>
 
         function isNumber(value) { return typeof value === 'number'};
         num.addEventListener('input', (event)=> {
@@ -1164,7 +1218,8 @@ Component[OptionsPattern[]] := With[{
     CounterClass = OptionValue["CounterClass"],
     CounterStyle = OptionValue["CounterStyle"],
     SliderClass = OptionValue["SliderClass"],
-    SliderStyle = OptionValue["SliderStyle"]
+    SliderStyle = OptionValue["SliderStyle"],
+    MouseWheelRate = OptionValue["MouseWheelRate"]
 },
     {
         If[Mode === Automatic,
@@ -1204,10 +1259,10 @@ Component[OptionsPattern[]] := With[{
         ]
         ]
     ,
-        makeScript[_, Event, Topic, external, Mode]
+        makeScript[_, Event, Topic, external, Mode, MouseWheelRate]
     }
 ];
 
-Options[Component] = {Appearance->Automatic, "Event"->Null, "Label"->"", "Min"->0, "Max"->1, "Step"->1, "Initial"->0, "Topic"->"Default", "TrackedSymbolUId"->Null, "TrackedExpression"->Null, "LabelClass"->"", "LabelStyle"->"", "CounterClass"->"", "CounterStyle"->"", "SliderClass"->"", "SliderStyle"->""};
+Options[Component] = {Appearance->Automatic, "Event"->Null, "Label"->"", "Min"->0, "Max"->1, "Step"->1, "Initial"->0, "Topic"->"Default", "TrackedSymbolUId"->Null, "TrackedExpression"->Null, "LabelClass"->"", "LabelStyle"->"", "CounterClass"->"", "CounterStyle"->"", "SliderClass"->"", "SliderStyle"->"", "MouseWheelRate"->False};
 
 Component

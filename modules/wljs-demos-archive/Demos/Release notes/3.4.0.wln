@@ -631,6 +631,60 @@ Type: Output
 %-------------------------------------------------------------------------%
 2
 
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Use mouse wheel to adjust ranges
+We added support for the mouse wheel control on `InputRange` number input field
+
+> Just click on the number window with your mouse
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Use mouse wheel to adjust ranges
+We added support for the mouse wheel control on `InputRange` number input field
+
+> Just click on the number window with your mouse
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+InputRange[0,1,0.1, "MouseWheelRate"->Automatic]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(EventObject[<|"Id" -> "cb81b2f4-29a9-4466-963e-1d1c346be03e", "Initial" -> 0.5, "View" -> "F3a9494ab-766c-4866-b235-a527903573d4"|>])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJGydamliaJCbpmpuZJeuaWJiZ6SYZGZvqJpoamVsaGJuaG6eYAACO2xUH"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+You can specify the rate too:
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+You can specify the rate too:
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+InputRange[0,1,0.1, "MouseWheelRate"->10]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(EventObject[<|"Id" -> "ce603c9c-0098-4ffa-a6b0-00cbebdc0035", "Initial" -> 0.5, "View" -> "F41c4e71a-8faa-43a7-ad67-d6c47bda0615"|>])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJmxgmm6SaGybqWqQlJuqaGCea6yammJnrppglm5gnpSQamBmaAgCiVRZA"*)(*]VB*)
+
 %------------------------------%EndOfCells%-------------------------------%
 
 
@@ -639,6 +693,16 @@ Type: Output
 Key: -1209296809
 %-------------------------------------------------------------------------%
 <|"Public" -> Hold[EditorView["{}", "ReadOnly" -> True, "Selectable" -> False]]|>
+
+%-------------------------------------------------------------------------%
+Key: F3a9494ab-766c-4866-b235-a527903573d4
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[HTMLView["<div class=\"relative shrink-0 gap-y-3 pb-2 flex flex-col sm-controls\"><div class=\"flex gap-x-5 sm-controls\"><label class=\"block mb-2 text-sm  text-gray-800 \" style=\"\" for=\"default-range\"></label><input class=\"ml-auto h-2 grow max-w-60 block p-2.5 text-xs text-gray-800 rounded-md border-gray-300 wljs-card \" style=\"\" min=\"0\" max=\"1\" step=\"0.1\" value=\"0.5\" id=\"n-#instanceId\" type=\"number\"></input></div><input min=\"0\" max=\"1\" step=\"0.1\" value=\"0.5\" class=\"sm-controls native \" style=\"height:0.35rem; \" id=\"r-#instanceId\" type=\"range\"></input></div>\n<script type=\"module\"> const num = document.getElementById('n-#instanceId');\n        const ran = document.getElementById('r-#instanceId'); const fineSlider = document.getElementById('f-#instanceId');\n            let lastStep = -1;\n            num.addEventListener('wheel', (event) => {\n                if (event.deltaY === 0 || event.ctrlKey) return;\n                event.preventDefault();\n        \n                const now = performance.now();\n                if (now - lastStep <100) return;\n                lastStep = now;\n\n                const previous = num.value;\n                if (event.deltaY > 0) num.stepDown();\n                else num.stepUp();\n                if (num.value === previous) return;\n\n                ran.value = num.value;\n                if (fineSlider) fineSlider.value = 0;\n                ran.dispatchEvent(new Event('input', { bubbles: true }));\n                ran.dispatchEvent(new Event('change', { bubbles: true }));\n            }, { passive: false }); let harpticQ = true;\n\n        function isNumber(value) { return typeof value === 'number'}\n\n        num.addEventListener('input', (event)=> {\n            if (isNaN(num.value)) return;\n            ran.value = num.value;\n            server.kernel.io.fire('cb81b2f4-29a9-4466-963e-1d1c346be03e', Number(num.value), 'Default');      \n        });\n\n        ran.addEventListener('input', (event)=> {\n            if (isNaN(ran.value)) return;\n            num.value = ran.value;\n            server.kernel.io.fire('cb81b2f4-29a9-4466-963e-1d1c346be03e', Number(ran.value), 'Default');   \n            if (harpticQ) {\n                if (!window.electronAPI) {harpticQ = false; return}\n\n                window.electronAPI.harptic(2);\n            }               \n        });</script>", Prolog -> CoffeeLiqueur`Extensions`InputsOutputs`Tools`TemplateProcessor[Association["instanceId" -> CreateUUID[]]]]]|>
+
+%-------------------------------------------------------------------------%
+Key: F41c4e71a-8faa-43a7-ad67-d6c47bda0615
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[HTMLView["<div class=\"relative shrink-0 gap-y-3 pb-2 flex flex-col sm-controls\"><div class=\"flex gap-x-5 sm-controls\"><label class=\"block mb-2 text-sm  text-gray-800 \" style=\"\" for=\"default-range\"></label><input class=\"ml-auto h-2 grow max-w-60 block p-2.5 text-xs text-gray-800 rounded-md border-gray-300 wljs-card \" style=\"\" min=\"0\" max=\"1\" step=\"0.1\" value=\"0.5\" id=\"n-#instanceId\" type=\"number\"></input></div><input min=\"0\" max=\"1\" step=\"0.1\" value=\"0.5\" class=\"sm-controls native \" style=\"height:0.35rem; \" id=\"r-#instanceId\" type=\"range\"></input></div>\n<script type=\"module\"> const num = document.getElementById('n-#instanceId');\n        const ran = document.getElementById('r-#instanceId'); const fineSlider = document.getElementById('f-#instanceId');\n            let lastStep = -1;\n            num.addEventListener('wheel', (event) => {\n                if (event.deltaY === 0 || event.ctrlKey) return;\n                event.preventDefault();\n        \n                const now = performance.now();\n                if (now - lastStep <10) return;\n                lastStep = now;\n\n                const previous = num.value;\n                if (event.deltaY > 0) num.stepDown();\n                else num.stepUp();\n                if (num.value === previous) return;\n\n                ran.value = num.value;\n                if (fineSlider) fineSlider.value = 0;\n                ran.dispatchEvent(new Event('input', { bubbles: true }));\n                ran.dispatchEvent(new Event('change', { bubbles: true }));\n            }, { passive: false }); let harpticQ = true;\n\n        function isNumber(value) { return typeof value === 'number'}\n\n        num.addEventListener('input', (event)=> {\n            if (isNaN(num.value)) return;\n            ran.value = num.value;\n            server.kernel.io.fire('ce603c9c-0098-4ffa-a6b0-00cbebdc0035', Number(num.value), 'Default');      \n        });\n\n        ran.addEventListener('input', (event)=> {\n            if (isNaN(ran.value)) return;\n            num.value = ran.value;\n            server.kernel.io.fire('ce603c9c-0098-4ffa-a6b0-00cbebdc0035', Number(ran.value), 'Default');   \n            if (harpticQ) {\n                if (!window.electronAPI) {harpticQ = false; return}\n\n                window.electronAPI.harptic(2);\n            }               \n        });</script>", Prolog -> CoffeeLiqueur`Extensions`InputsOutputs`Tools`TemplateProcessor[Association["instanceId" -> CreateUUID[]]]]]|>
 
 %-------------------------------------------------------------------------%
 Key: Fa40ead6c-21a7-4847-8202-ff64ad5dba78

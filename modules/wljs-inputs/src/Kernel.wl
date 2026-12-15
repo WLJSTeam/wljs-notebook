@@ -274,7 +274,7 @@ InputRange[min_?NumberQ, max_?NumberQ, opts: OptionsPattern[] ] := InputRange[mi
 
 InputRange[EventObject[a_Association], rest__] := InputRange[rest, "Event" -> a["Id"] ]
 
-Options[InputRange] = {Appearance->Automatic, "Label"->"", "Event":>CreateUUID[], "Topic"->"Default", "Class"->"", "Style"->"", "LabelClass"->"", "LabelStyle"->"", "CounterClass"->"", "CounterStyle"->"", "SliderClass"->"", "SliderStyle"->"", "TrackedExpression"->Null}
+Options[InputRange] = {Appearance->Automatic, "Label"->"", "Event":>CreateUUID[], "Topic"->"Default", "Class"->"", "Style"->"", "LabelClass"->"", "LabelStyle"->"", "CounterClass"->"", "CounterStyle"->"", "SliderClass"->"", "SliderStyle"->"", "TrackedExpression"->Null, "MouseWheelRate"->Automatic}
 
 InputAutocompleteX = ImportComponent[FileNameJoin[{$troot, "Autocomplete.wlx"}] ];
 
