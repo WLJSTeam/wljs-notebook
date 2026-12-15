@@ -70,6 +70,8 @@ Status = Switch[
       "rgb(250 204 21)",
    "Link Failed!",
       "rgb(248 113 113)",
+   "Crashed",
+      "rgb(248 113 113)",      
    _,
       "rgb(156 163 175)"
 ];

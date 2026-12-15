@@ -685,6 +685,22 @@ Type: Output
 %-------------------------------------------------------------------------%
 (*VB[*)(EventObject[<|"Id" -> "ce603c9c-0098-4ffa-a6b0-00cbebdc0035", "Initial" -> 0.5, "View" -> "F41c4e71a-8faa-43a7-ad67-d6c47bda0615"|>])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJmxgmm6SaGybqWqQlJuqaGCea6yammJnrppglm5gnpSQamBmaAgCiVRZA"*)(*]VB*)
 
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Fixed compatibility with WL < 15.0
+We tested and fixed a few bugs related to older versions of WL down to `14.1`
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Fixed compatibility with WL < 15.0
+We tested and fixed a few bugs related to older versions of WL down to `14.1`
+
 %------------------------------%EndOfCells%-------------------------------%
 
 
@@ -723,6 +739,11 @@ Key: Ffa9d3ff1-af20-431d-a422-db9257e30b62
 Key: 48
 %-------------------------------------------------------------------------%
 <|"Public" -> Hold[EditorView["0", "ReadOnly" -> True, "Selectable" -> False]]|>
+
+%-------------------------------------------------------------------------%
+Key: 96
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[EditorView["0[0]", "ReadOnly" -> True, "Selectable" -> False]]|>
 
 %-----------------------------%EndOfObjects%------------------------------%
 
