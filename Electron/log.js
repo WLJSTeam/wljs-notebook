@@ -76,7 +76,7 @@ const escapeHtml = (text) => {
 const renderNewsItems = (items) => {
     if (!newsFeed) return;
     if (!Array.isArray(items) || items.length === 0) {
-        newsFeed.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8;">No WLJS news available.</div>';
+        newsFeed.innerHTML = '<div class="news-empty">No WLJS news available.</div>';
         return;
     }
 

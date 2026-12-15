@@ -2,57 +2,36 @@
 <html>
   <head>
     <meta charset="UTF-8" />
-    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
-    <!-- <script src="https://cdn.tailwindcss.com"></script>  -->
     <title>Launcher</title>
     <link rel="stylesheet" href="./../node_modules/xterm/css/xterm.css" />
-    <link rel="stylesheet" href="./electron.css">
-    <link rel="stylesheet" href="./tailwind.css">
+    <link rel="stylesheet" href="./electron.css" />
   </head>
-  <body style="border-width: 1px; border-color: rgba(148, 163, 184, 0.493);">
-    <div id="debug_background" style="position:absolute; z-index:-99; width:100%; height:100%; top:0; left:0; bottom:0; right:0"></div>
-    <div class="flex flex-col h-full" style="padding-top: 2rem; -webkit-app-region: drag;">
-      <div id="log" class="logs backdrop-blur-md mx-4 my-4 p-2 rounded outline shadow-inner outline-gray-400 outline-offset-2 outline-1"></div>
-      <div class="flex grow">
-          <div class="px-4 py-2 h-full w-full flex flex-col" id="modal_info">
-            
-            <div class="mt-2 w-full flex flex-row text-sm text-gray-500 dark:text-gray-400">
-              <div>Version <span id="modal_info_version"></span></div>
-              <a style="-webkit-app-region: no-drag;" class="ml-auto hover:underline text-blue-600 dark:text-blue-400 visited:text-purple-600" target="_blank" href="https://wljs.io" >Docs</a>
-              <a style="-webkit-app-region: no-drag;" class="ml-auto hover:underline text-blue-600 dark:text-blue-400 visited:text-purple-600" target="_blank" href="https://github.com/JerryI/wolfram-js-frontend/issues" >Github Issues</a>
-              <a style="-webkit-app-region: no-drag;" class="ml-auto hover:underline text-blue-600 dark:text-blue-400 visited:text-purple-600" target="_blank" href="https://wljs.io/frontend/Support" ><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-coffee-icon lucide-coffee"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></a>
-            </div>
-            
-            <div class="mt-2 w-full flex flex-row text-sm text-gray-500 dark:text-gray-400">
-              <button id="debug_button" style="-webkit-app-region: no-drag;" class="inline-flex bg-gray-100/50 dark:bg-gray-600/50 text-xs items-center px-4 outline-gray-400 outline-offset-2 ring-1 text-gray-800 ring-inset ring-gray-300 dark:ring-gray-400 hover:outline outline-1 placeholder:text-gray-400 rounded-md dark:text-gray-400">Debug</button>
-            </div>
-            <div id="news_feed" class="news-feed" style="-webkit-app-region: no-drag; margin-bottom:1rem;">
-              <div class="news-feed-title">Latest WLJS news</div>
-              <div id="news_feed_items" class="news-feed-items">Loading latest WLJS news…</div>
-            </div>
-            <div class="w-full mt-auto flex flex-row text-sm text-gray-500 dark:text-gray-400">
-              <div id="modal_info_state">Setting everything up...</div>
-              <div class="relative flex ml-auto mt-1 h-3 w-3">
-                <span class="relative inline-flex rounded-full h-3 w-3"></span>
-              </div>
-            </div>
-          </div>
-          <div class="px-4 py-2 hidden w-full" id="modal_dialog">
-            <h3 class="text-base font-semibold leading-6 text-gray-900 dark:text-gray-400">Action needed</h3>
-            <div class="mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">
-              <p id="modal_dialog_message">Wolfram ID</p>
-            </div>
-            <div class="mt-2 flex flex-row w-full">
-              <div class="grow mr-5">
-               
-                <input type="text" style="-webkit-app-region: no-drag;" id="modal_dialog_field" class="block w-full rounded-md border-0 px-2 bg-white/25 dark:bg-gray-500/25 py-1.5 text-gray-900 dark:text-gray-400 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 placeholder:text-gray-400" placeholder="">
-              </div>
-              <button id="modal_dialog_button" style="-webkit-app-region: no-drag;" class="inline-flex bg-gray-100/50 dark:bg-gray-600/50 items-center px-4 outline-gray-400 outline-offset-2 ring-1 text-gray-800 ring-inset ring-gray-300 dark:ring-gray-400 hover:outline outline-1 placeholder:text-gray-400 rounded-md dark:text-gray-400">Next</button>
-            </div>
-          </div>
+  <body class="launcher launcher-padded">
+    <main class="launcher-content">
+      <div id="log" class="logs"></div>
+      <div id="modal_info">
+        <div class="launcher-links">
+          <div>Version <span id="modal_info_version"></span></div>
+          <a target="_blank" href="https://wljs.io">Docs</a>
+          <a target="_blank" href="https://github.com/JerryI/wolfram-js-frontend/issues">Github Issues</a>
+          <a target="_blank" href="https://wljs.io/frontend/Support" aria-label="Support WLJS"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-coffee-icon lucide-coffee"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg></a>
+        </div>
+        <button id="debug_button">Debug</button>
+        <div id="news_feed" class="news-feed">
+          <div class="news-feed-title">Latest WLJS news</div>
+          <div id="news_feed_items" class="news-feed-items">Loading latest WLJS news…</div>
+        </div>
+        <div id="modal_info_state">Setting everything up...</div>
       </div>
-    </div>
+      <div id="modal_dialog" class="hidden">
+        <h3>Action needed</h3>
+        <p id="modal_dialog_message">Wolfram ID</p>
+        <div class="launcher-prompt">
+          <input type="text" id="modal_dialog_field" aria-labelledby="modal_dialog_message" />
+          <button id="modal_dialog_button">Next</button>
+        </div>
+      </div>
+    </main>
+    <script src="./bundle/log.js"></script>
   </body>
-  <script src="./bundle/log.js"></script>
-   
 </html>
