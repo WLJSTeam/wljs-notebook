@@ -421,7 +421,11 @@ test('startup and crash handlers return while profile I/O and delivery are pendi
         return delivery.promise;
     }, new EventEmitter());
 
-    reportCrash(23, 'SIGABRT');
+    const logs = new ProcessLogBuffer();
+    for (let i = 0; i < 110; i++) logs.append('stdout', `line ${i}\n`);
+    logs.append('stderr', '\x1b[31mfinal partial line\x1b[0m');
+    reportCrash(23, 'SIGABRT', logs.snapshot());
+    logs.append('stdout', 'after the crash\n');
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(events.length, 0);
     profileRead.resolve('null');
@@ -429,6 +433,11 @@ test('startup and crash handlers return while profile I/O and delivery are pendi
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(events.map(e => e.event), ['app_start', 'process_crash']);
     assert.equal(events[0].installation_id, events[1].installation_id);
+    assert.equal('recent_log_lines' in events[0], false);
+    assert.deepEqual(events[1].recent_log_lines, [
+        ...Array.from({ length: 9 }, (_, i) => `[stdout] line ${101 + i}`),
+        '[stderr] final partial line'
+    ]);
     app.emit('quit');
     delivery.resolve(new Response(null));
 });

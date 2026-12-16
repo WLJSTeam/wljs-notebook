@@ -1819,7 +1819,7 @@ wolframRuntime = createWolframRuntime({
     fs,
     isMac,
     path,
-    reportKernelCrash,
+    reportKernelCrash: (code, signal) => reportKernelCrash?.(code, signal, processLogCapture?.buffer.snapshot()),
     server,
     session,
     shell,

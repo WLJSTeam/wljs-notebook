@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { stripVTControlCharacters } = require('node:util');
 
 const ingestUrl = 'https://eu-central-1.aws.edge.axiom.co/v1/ingest/wljsnotebook';
 const encodedToken = 'eGFhdC03Y2EzNGM3OS04NDEzLTQ2MTgtOTliYi01N2JmZjk3Zjg4OTI=';
@@ -106,8 +107,14 @@ function startTelemetry(app, send = fetch, processEvents = process) {
         void report('main_process_exception', { process_type: 'main', reason: origin });
     });
 
-    return (exitCode, signal) => {
-        void report('process_crash', { process_type: 'wolfram', reason: 'unexpected-exit', exit_code: exitCode, signal });
+    return (exitCode, signal, logLines = []) => {
+        void report('process_crash', {
+            process_type: 'wolfram',
+            reason: 'unexpected-exit',
+            exit_code: exitCode,
+            signal,
+            recent_log_lines: logLines.slice(-10).map(line => stripVTControlCharacters(line))
+        });
     };
 }
 

@@ -150,6 +150,7 @@ Wolfram Engine is proprietary and distributed by Wolfram Research.
 
         program.on('close', (code, signal) => {
             const exitedWhileRunning = server.running;
+            if (exitedWhileRunning) reportKernelCrash?.(code, signal);
             console.log('on::close');
 
             if (_nohup) {
@@ -171,7 +172,6 @@ Wolfram Engine is proprietary and distributed by Wolfram Research.
             }
 
             if (exitedWhileRunning) {
-                reportKernelCrash?.(code, signal);
                 console.error(
                     `Wolfram process exited unexpectedly (code: ${code}, signal: ${signal || 'none'})`
                 );

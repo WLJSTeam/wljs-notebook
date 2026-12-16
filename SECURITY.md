@@ -6,7 +6,7 @@ WLJS Notebook runs locally. The Electron desktop app automatically sends launch 
 
 - Each app launch sends a timestamp, a random installation ID stored in the local WLJS profile, a fresh session ID, the OS and kernel release, CPU architecture, app and runtime versions, packaged-build status, and process uptime. The installation ID lets us estimate how many profiles use WLJS.
 - Crash events identify the affected process and include the exit reason, code, or signal when available. An uncaught main-process exception reports its origin. If the previous session ended without recording a clean quit, the next launch includes its session ID. Power loss and forced quits can also cause this.
-- Notebook contents, filenames, code, process logs, exception messages, and hardware serial numbers stay out of these reports. Diagnostics are best effort and the app works offline.
+- When a running Wolfram kernel exits unexpectedly, its crash report includes up to ten of the latest lines from the desktop app’s stdout and stderr. These lines can contain paths, code, notebook output, or error messages printed by the app or its packages. Diagnostics are best effort and the app works offline.
 
 ### When the app may use the network
 In addition to desktop diagnostics, WLJS Notebook can use the network when you use these features.
@@ -26,7 +26,7 @@ Those behaviors are governed by Wolfram’s licenses and policies, not ours. Ple
 
 ### Local data
 - Your notebooks and settings are stored on your device or on the storage locations you choose.
-- Any logs created by WLJS Notebook are written locally. You control if/when you share them for support.
+- The desktop app keeps up to 100 lines in memory for the process log window. Wolfram kernel crash reports use the last ten available lines from this history.
 
 ### Your choices
 - To block desktop diagnostics, restrict outbound connections to `eu-central-1.aws.edge.axiom.co`.
