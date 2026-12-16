@@ -79,27 +79,44 @@ EventHandler[NotebookEditorChannel // EventClone, {
     ]
 }];
 
-fetchFromKernel[keys_, kernel_, test_, default_, function_] := With[{promise = Promise[], prePromise = Promise[]}, {
+requestKernelFetch[send_] := With[{promise = Promise[], replyID = CreateUUID[]}, {
     watchdog = SetTimeout[
+            EventRemove[replyID];
             Echo["[wljs-editor/FrontendObjectSync] Kernel fetch request timed out!"];
             EventFire[promise, "Resolve", $TimedOut], 
         1000 12]
 }, 
-    Then[prePromise, Function[results,
+    EventHandler[replyID, {"Resolve" -> Function[results,
         TaskRemove[watchdog];
-        EventFire[promise, "Resolve", If[test[results], results, default]];
-    ]];
-    
-    GenericKernel`SendAsync[kernel, 
-        EventFire[
-            Internal`Kernel`RemoteEvent[prePromise // First], 
-            "Resolve",
-            function[keys]
-        ] 
-    ];
-
+        EventRemove[replyID];
+        EventFire[promise, "Resolve", If[AssociationQ[results], results, <||>]];
+    ]}];
+    send[replyID];
     promise
-]; 
+];
+
+fetchObjectsFromKernel[uids_, kernel_] := requestKernelFetch[Function[replyID,
+    GenericKernel`SendAsync[kernel, Module[{log, objects, writeResult},
+        log[message_] := LinkWrite[$ParentLink, MessagePacket["Silent",
+            "[wljs-editor/FrontendObjectSync] Evaluator PID " <> ToString[$ProcessID] <> " | " <> message
+        ]];
+        log["Starting KeyTake for " <> ToString[Length[uids]] <> " requested UIDs"];
+        objects = KeyTake[CoffeeLiqueur`Extensions`FrontendObject`Internal`Objects, uids];
+        log["KeyTake completed, entries = " <> ToString[Length[objects]]];
+        log["Starting reply LinkWrite, payload ByteCount = " <> ToString[ByteCount[objects]] <> " bytes"];
+        writeResult = EventFire[Internal`Kernel`RemoteEvent[replyID], "Resolve", objects];
+        log["Reply LinkWrite returned " <> ToString[writeResult]];
+        writeResult
+    ]]
+]];
+
+fetchSymbolsFromKernel[names_, kernel_] := requestKernelFetch[Function[replyID,
+    GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[replyID], "Resolve",
+        AssociationMap[Function[name,
+            ToExpression[name, InputForm, Function[s, If[ValueQ[s], s, $Failed], HoldAll]]
+        ], names]
+    ]]
+]];
 
 WLJSTransportHandler["GetSymbol"] = Function[{exprString, client, callback},
               Echo["[wljs-editor/FrontendObjectSync] Getting cached symbol"];
@@ -349,7 +366,7 @@ attachListeners[notebook_nb`NotebookObj] := With[{},
             kernel = notebook["Evaluator"]["Kernel"];
             If[TrueQ[kernel["ReadyQ"]] && Length[missing]>0,
                 Echo["[wljs-editor/FrontendObjectSync] Kernel is available, fetching from it"];
-                missing = fetchFromKernel[missing, kernel, AssociationQ, <||>, Function[x, KeyTake[x][CoffeeLiqueur`Extensions`FrontendObject`Internal`Objects] ]] // Await;
+                missing = fetchObjectsFromKernel[missing, kernel] // Await;
 
                 If[missing === $TimedOut,
                     timedOut = True;
@@ -398,7 +415,7 @@ attachListeners[notebook_nb`NotebookObj] := With[{},
 
             If[TrueQ[kernel["ReadyQ"]] && Length[extra[[2]]] > 0 && !timedOut,
                 Echo["[wljs-editor/FrontendObjectSync] Kernel is available, fetching from it"];
-                extra[[2]] = fetchFromKernel[extra[[2]], kernel, AssociationQ, <||>, Function[x, KeyTake[x][CoffeeLiqueur`Extensions`FrontendObject`Internal`Objects] ]] // Await;
+                extra[[2]] = fetchObjectsFromKernel[extra[[2]], kernel] // Await;
 
                 If[extra[[2]] === $TimedOut,
                     timedOut = True;
@@ -439,11 +456,7 @@ attachListeners[notebook_nb`NotebookObj] := With[{},
             If[TrueQ[kernel["ReadyQ"]] && Length[missing] > 0 && !timedOut,
                 Echo["[wljs-editor/FrontendObjectSync] Kernel is available, fetching from it"];
                 
-                missing = fetchFromKernel[missing, kernel, AssociationQ, <||>, Function[names, 
-                    AssociationMap[Function[name, With[{r = ToExpression[name]},
-                        If[MatchQ[_Symbol][r], $Failed, r]
-                    ]], names]
-                ]] // Await;
+                missing = fetchSymbolsFromKernel[missing, kernel] // Await;
 
                 If[missing === $TimedOut,
                     timedOut = True;

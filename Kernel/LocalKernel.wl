@@ -83,8 +83,11 @@ generateConnectFunction[o_LocalKernelObject] := With[{
 
         (* start backlink *)
         With[{Internal`Kernel`AsyncLink = LinkCreate[asyncLinkId]},
-            SetInterval[If[ LinkReadyQ[Internal`Kernel`AsyncLink],
-                LinkRead[ Internal`Kernel`AsyncLink ];
+            SetInterval[With[{deadline = SessionTime[] + 0.01},
+                (* Service queued requests together, yielding between batches for notebook evaluations. *)
+                While[SessionTime[] < deadline && TrueQ[LinkReadyQ[Internal`Kernel`AsyncLink]],
+                    LinkRead[Internal`Kernel`AsyncLink];
+                ]
             ];, 150];
         ];
 
