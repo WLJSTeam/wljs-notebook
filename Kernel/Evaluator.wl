@@ -51,7 +51,9 @@ InitializedContainer[k_(*Kernel*)][t_Transaction, context_Association] := Module
 ]
 
 
-InitializedContainer[k_(*Kernel*)][$Aborted] := Module[{diposableToken},
+TerminateTransactions[evaluator_, token_, kernel_, notebook_] := TerminateTransactions[evaluator, token];
+
+InitializedContainer[k_(*Kernel*)][$Aborted, notebook_:Automatic] := Module[{diposableToken},
     Print["Termination Eval"];
     diposableToken = Function[Null,
         Echo["[Kernel/Evaluator] Aborting Kernel"];
@@ -59,7 +61,7 @@ InitializedContainer[k_(*Kernel*)][$Aborted] := Module[{diposableToken},
         diposableToken = Null;
     ];
 
-    TerminateTransactions[#, diposableToken] &/@ Flatten[eList];
+    TerminateTransactions[#, diposableToken, k, notebook] &/@ Flatten[eList];
     ClearAll[diposableToken];
 ]
 

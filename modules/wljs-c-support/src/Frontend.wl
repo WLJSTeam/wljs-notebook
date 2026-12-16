@@ -44,10 +44,10 @@ StandardEvaluator`EvaluateTransaction[evaluator, k_, t_] := (
     GenericKernel`SubmitTransaction[k, t];
 );
 
-StandardEvaluator`TerminateTransactions[evaluator, k_] := With[{},
+StandardEvaluator`TerminateTransactions[evaluator, _, k_, notebook_] := (
     Echo["[CWorker] Interrupt C kernel (sent to WL kernel)"];
-    GenericKernel`Send[k, Internal`Kernel`CEvaluator`Interrupt[]];
-]
+    GenericKernel`Send[k, Internal`Kernel`CEvaluator`Interrupt[notebook]];
+)
 
 init[k_] := Module[{},
     Print["nothing to do..."];

@@ -225,7 +225,7 @@ core.IslandTerrain = island_terrain
 Display: html
 Type: Output
 %-------------------------------------------------------------------------%
-<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: small; white-space: pre-wrap; padding-left: 0.1rem; padding-bottom: 0.15rem;">Null</div>
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">Null</div>
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -630,6 +630,31 @@ Type: Output
 Type: Output
 %-------------------------------------------------------------------------%
 2
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Separate sessions
+Python and C workers are separate for each notebook (independent processes) like `FrontSubmit` can execute expressions on individual windows. By the default it takes `EvaluationNotebook` and `CurrentWindow` from the evaluation context. But in the case of its loss you can provide it explicitly
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Separate sessions
+Python and C workers are separate for each notebook (independent processes) like `FrontSubmit` can execute expressions on individual windows. By the default it takes `EvaluationNotebook` and `CurrentWindow` from the evaluation context. But in the case of its loss you can provide it explicitly
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+w = CurrentWindow[];
+n = EvaluationNotebook[];
+
+Button["Eval JS", FrontEvaluateAsync["Hey", "Window"->w]~Then~Print]
+Button["Eval Py", PyEvaluateAsync["Hey", "Notebook"->n]~Then~Print]
 
 %-------------------------------------------------------------------------%
 Props:

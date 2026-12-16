@@ -1249,7 +1249,7 @@ Component[OptionsPattern[]] := With[{
                 Return[];
             ];
 
-            notebook["Evaluator"][$Aborted];
+            notebook["Evaluator"][$Aborted, notebook["Hash"]];
             Map[Function[cell,
                 cell["State"] = "Idle";
                 EventFire[cell, "State", "Idle"];

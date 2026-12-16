@@ -8,13 +8,13 @@ BeginPackage["CoffeeLiqueur`Extensions`CCells`", {
     "CoffeeLiqueur`Extensions`Communication`"
 }];
 
-CSubmit::usage = "CSubmit[expr] submits expr for evaluation on active C session"
+CSubmit::usage = "CSubmit[expr] submits expr to the notebook's C session for evaluation"
 
 CFetch::usage = "alias for CEvaluate";
 CFetchAsync::usage = "alias for CEvaluateAsync";
 
-CEvaluate::usage = "CEvaluate[expr] evaluates expr in active C session and returns the result";
-CEvaluateAsync::usage = "CEvaluateAsync[expr] evaluates expr in active C session and returns Promise";
+CEvaluate::usage = "CEvaluate[expr] evaluates expr in the notebook's C session and returns the result";
+CEvaluateAsync::usage = "CEvaluateAsync[expr] evaluates expr in the notebook's C session and returns Promise";
 
 Begin["`Private`"]
 
@@ -59,30 +59,35 @@ Block[{CoffeeLiqueur`CWorker`Private`llinkCompiler},
     Needs["CoffeeLiqueur`CWorker`", FileNameJoin[{"WXFC","Kernel","CWorker.wl"}]]
 ];
 
-worker = $Failed;
+workers = <||>;
 
-releaseWorker[w_cWorker] := Module[{path = workerFile[w]},
-    If[worker === w, worker = $Failed];
+notebookKey[uid_String] := uid;
+notebookKey[_] := If[Length[workers] == 0, CreateUUID[], RandomChoice[Keys[workers]]];
+
+workerFor[uid_] := Lookup[workers, notebookKey[uid], $Failed];
+
+releaseWorker[uid_, w_cWorker] := With[{path = workerFile[w]},
+    If[workers[uid] === w, KeyDropFrom[workers, uid]];
     cKill[w];
     workerFile[w] =.;
     If[StringQ[path] && FileExistsQ[path], DeleteFile[path]];
 ];
 
-onCrash[failure_] := (
-    releaseWorker[failure["Worker"]];
+onCrash[uid_][failure_] := (
+    releaseWorker[uid, failure["Worker"]];
     EchoLabel["Warning"]["C worker crashed. Please reevaluate the .c cell to resume."];
 );
 
-compile[text_, onOutput_, opts___Rule] := Module[{compiler = cellCompiler[], path, next, previous},
+compile[uid_, text_, onOutput_, opts___Rule] := Module[{compiler = cellCompiler[], path, next, previous},
     If[FailureQ[compiler], Return[compiler]];
     path = cCompile[text, CreateUUID["wljs-c-"], "Compiler" -> compiler, opts];
     If[FailureQ[path], Return[path]];
-    next = cLaunch[path, onCrash, "OnStandardOutput" -> onOutput];
+    next = cLaunch[path, onCrash[uid], "OnStandardOutput" -> onOutput];
     If[FailureQ[next], DeleteFile[path]; Return[next]];
-    previous = worker;
+    previous = workers[uid];
     workerFile[next] = path;
-    worker = next;
-    If[MatchQ[previous, _cWorker], releaseWorker[previous]];
+    workers[uid] = next;
+    If[MatchQ[previous, _cWorker], releaseWorker[uid, previous]];
     next
 ];
 
@@ -122,11 +127,15 @@ failedQ[t_, hash_][error_, stdout_String] := With[{
     ]]
 ];
 
-Internal`Kernel`CEvaluator`Interrupt[] := If[MatchQ[worker, _cWorker], releaseWorker[worker]];
+Internal`Kernel`CEvaluator`Interrupt[notebook_:System`$EvaluationContext["Notebook"]] := With[{uid = notebookKey[notebook]},
+    With[{w = workers[uid]},
+        If[MatchQ[w, _cWorker] && cWorkerInformation[w]["PendingRequests"] > 0, releaseWorker[uid, w]]
+    ]
+];
 
 Internal`Kernel`CEvaluator = Function[t, With[{hash = CreateUUID[]},
     Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>], names = {}, stdout = ""},
-        With[{result = compile[t["Data"], Function[text, stdout = text], "IncludeDirectories" -> {Directory[]},
+        With[{result = compile[notebookKey[System`$EvaluationContext["Notebook"]], t["Data"], Function[text, stdout = text], "IncludeDirectories" -> {Directory[]},
             "OnNewSymbols" -> Function[heads, names = heads]]},
             If[FailureQ[result],
                 failedQ[t, hash][result, stdout],
@@ -144,34 +153,36 @@ CSubmit::failure = "``";
 
 reportFailure[error_] := Message[CSubmit::failure, If[Head[error] === Failure, error["Message"], error]];
 
-inactiveReason[] := Replace[worker, $Failed -> "No active C worker. Evaluate a .c cell first."];
+inactiveReason = "No active C worker. Evaluate a .c cell first.";
 
-submit[expr_, onResult_, onFailure_] := If[FailureQ[worker],
-    onFailure[inactiveReason[]]; $Failed,
-    With[{request = cRun[worker, expr, onResult, onFailure]},
-        If[FailureQ[request], onFailure[request]];
-        request
-    ]
+submit[$Failed, expr_, onResult_, onFailure_] := (onFailure[inactiveReason]; $Failed);
+submit[w_, expr_, onResult_, onFailure_] := With[{request = cRun[w, expr, onResult, onFailure]},
+    If[FailureQ[request], onFailure[request]];
+    request
 ];
 
-CSubmit[expr_] := submit[expr, None, reportFailure];
+Options[CSubmit] = Options[CFetch] = Options[CFetchAsync] = {
+    "Notebook" :> CoffeeLiqueur`Extensions`RemoteCells`RemoteNotebook[System`$EvaluationContext["Notebook"]]
+};
+
+CSubmit[expr_, OptionsPattern[]] := submit[workerFor[OptionValue["Notebook"][[1]]], expr, None, reportFailure];
 
 CEvaluate = CFetch;
 CEvaluateAsync = CFetchAsync;
 
-fetch[expr_, receive_] := submit[expr, receive, Function[error,
+fetch[w_, expr_, receive_] := submit[w, expr, receive, Function[error,
     reportFailure[error];
     receive[$Failed]
 ]];
 
-CFetchAsync[expr_] := With[{p = Promise[]},
-    fetch[expr, Function[value, p["Resolve", value]]];
+CFetchAsync[expr_, OptionsPattern[]] := With[{w = workerFor[OptionValue["Notebook"][[1]]], p = Promise[]},
+    fetch[w, expr, Function[value, p["Resolve", value]]];
     p
 ];
 
 (* A synchronous caller owns its reply; callbacks release their reference when the request finishes. *)
-CFetch[expr_] := With[{reply = CreateDataStructure["Queue"]},
-    fetch[expr, Function[value, reply["Push", value]]];
+CFetch[expr_, OptionsPattern[]] := With[{w = workerFor[OptionValue["Notebook"][[1]]], reply = CreateDataStructure["Queue"]},
+    fetch[w, expr, Function[value, reply["Push", value]]];
     TimeConstrained[
         While[reply["EmptyQ"], Pause[0.03]];
         reply["Pop"],

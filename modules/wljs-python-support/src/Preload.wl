@@ -8,32 +8,41 @@ BeginPackage["CoffeeLiqueur`Extensions`PyCells`", {
     "CoffeeLiqueur`Extensions`Communication`"
 }];
 
-PySubmit::usage = "PySubmit[expr] submits expr for evaluation on active Python session"
+PySubmit::usage = "PySubmit[expr] submits expr to the notebook's Python session for evaluation"
 
 PyFetch::usage = "alias for PyEvaluate";
 PyFetchAsync::usage = "alias for PyEvaluateAsync";
 
-PyEvaluate::usage = "PyEvaluate[expr] evaluates expr in active Python session and returns the result";
-PyEvaluateAsync::usage = "PyEvaluateAsync[expr] evaluates expr in active Python session and returns Promise";
+PyEvaluate::usage = "PyEvaluate[expr] evaluates expr in the notebook's Python session and returns the result";
+PyEvaluateAsync::usage = "PyEvaluateAsync[expr] evaluates expr in the notebook's Python session and returns Promise";
 
 Begin["`Private`"]
 
 Needs["CoffeeLiqueur`PyWorker`", FileNameJoin[{"WXFPython","Kernel","PyWorker.wl"}]];
 
-worker = $Failed;
+workers = <||>;
 
-startWorker[] := If[
-    MatchQ[worker, _pyWorker] && MemberQ[{"Idle", "Running"}, pyWorkerInformation[worker]["State"]],
-    worker,
-    If[MatchQ[worker, _pyWorker], pyKill[worker]];
-    worker = pyLaunch["OnCrash" -> onCrash]
+notebookKey[uid_String] := uid;
+notebookKey[_] := If[Length[workers] == 0, CreateUUID[], RandomChoice[Keys[workers]]];
+
+workerFor[uid_] := Lookup[workers, notebookKey[uid], $Failed];
+
+startWorker[uid_] := With[{w = workers[uid]},
+    If[MatchQ[w, _pyWorker] && MemberQ[{"Idle", "Running"}, pyWorkerInformation[w]["State"]],
+        w,
+        If[MatchQ[w, _pyWorker], KeyDropFrom[workers, uid]; pyKill[w]];
+        With[{next = pyLaunch["OnCrash" -> onCrash[uid]]},
+            If[MatchQ[next, _pyWorker], workers[uid] = next];
+            next
+        ]
+    ]
 ];
 
-onCrash[msg_] := (
-    If[worker === msg["Worker"], worker = $Failed];
-    pyKill[msg["Worker"]];
+onCrash[uid_][msg_] := With[{w = msg["Worker"]},
+    If[workers[uid] === w, KeyDropFrom[workers, uid]];
+    pyKill[w];
     EchoLabel["Warning"]["Python worker crashed. Please reevaluate a .py cell to resume."];
-);
+];
 
 escapeHTML[str_String] := StringReplace[str, {
    "&" -> "&amp;",
@@ -77,7 +86,9 @@ failedQ[t_, hash_][data_, missingPython_:False] := With[{
 ]
 
 
-Internal`Kernel`PyEvaluator`Interrupt[] := If[MatchQ[worker, _pyWorker], pyInterrupt[worker], False];
+Internal`Kernel`PyEvaluator`Interrupt[notebook_:System`$EvaluationContext["Notebook"]] := With[{w = workerFor[notebook]},
+    If[MatchQ[w, _pyWorker], pyInterrupt[w], False]
+];
 
 registerSymbols[names_List] := Scan[Function[name,
     If[Names[name] === {}, With[{s = Symbol[name]}, s::usage = "Python's defined symbol"]]
@@ -85,7 +96,7 @@ registerSymbols[names_List] := Scan[Function[name,
 
 Internal`Kernel`PyEvaluator = Function[t, With[{hash = CreateUUID[]},
     Block[{System`$EvaluationContext = Join[t["EvaluationContext"], <|"ResultCellHash" -> hash|>]},
-        With[{w = startWorker[]},
+        With[{w = startWorker[notebookKey[System`$EvaluationContext["Notebook"]]]},
             If[FailureQ[w],
                 failedQ[t, hash][Replace[w, $Failed -> "No compatible 64-bit CPython 3.9+ interpreter was found."], w === $Failed],
                 With[{request = pyExec[w, t["Data"], finishedQ[t, hash], failedQ[t, hash],
@@ -101,37 +112,39 @@ PySubmit::failure = "``";
 
 reportFailure[error_] := Message[PySubmit::failure, If[Head[error] === Failure, error["Message"], error]];
 
-inactiveReason[] := Replace[worker, $Failed -> "No active Python worker. Evaluate a .py cell first."];
+inactiveReason = "No active Python worker. Evaluate a .py cell first.";
 
-submit[expr_, onResult_, onFailure_] := If[FailureQ[worker],
-    onFailure[inactiveReason[]]; $Failed,
-    With[{request = pyRun[worker, expr, onResult, onFailure]},
-        If[FailureQ[request], onFailure[request]];
-        request
-    ]
+submit[$Failed, expr_, onResult_, onFailure_] := (onFailure[inactiveReason]; $Failed);
+submit[w_, expr_, onResult_, onFailure_] := With[{request = pyRun[w, expr, onResult, onFailure]},
+    If[FailureQ[request], onFailure[request]];
+    request
 ];
 
-PySubmit[expr_] := submit[expr, None, reportFailure];
+Options[PySubmit] = Options[PyFetch] = Options[PyFetchAsync] = {
+    "Notebook" :> CoffeeLiqueur`Extensions`RemoteCells`RemoteNotebook[System`$EvaluationContext["Notebook"]]
+};
+
+PySubmit[expr_, OptionsPattern[]] := submit[workerFor[OptionValue["Notebook"][[1]]], expr, None, reportFailure];
 
 PyEvaluate = PyFetch;
 PyEvaluateAsync = PyFetchAsync;
 
-fetch[expr_, receive_] := submit[expr, receive, Function[error,
+fetch[w_, expr_, receive_] := submit[w, expr, receive, Function[error,
     reportFailure[error];
     receive[$Failed]
 ]];
 
-PyFetchAsync[expr_] := If[FailureQ[worker],
-    reportFailure[inactiveReason[]]; $Failed,
-    With[{p = Promise[]},
-        fetch[expr, Function[value, p["Resolve", value]]];
-        p
-    ]
+PyFetchAsync[expr_, OptionsPattern[]] := fetchAsync[workerFor[OptionValue["Notebook"][[1]]], expr];
+
+fetchAsync[$Failed, expr_] := (reportFailure[inactiveReason]; $Failed);
+fetchAsync[w_, expr_] := With[{p = Promise[]},
+    fetch[w, expr, Function[value, p["Resolve", value]]];
+    p
 ];
 
 (* A synchronous caller owns its reply; callbacks release their reference when the request finishes. *)
-PyFetch[expr_] := With[{reply = CreateDataStructure["Queue"]},
-    fetch[expr, Function[value, reply["Push", value]]];
+PyFetch[expr_, OptionsPattern[]] := With[{w = workerFor[OptionValue["Notebook"][[1]]], reply = CreateDataStructure["Queue"]},
+    fetch[w, expr, Function[value, reply["Push", value]]];
     TimeConstrained[
         While[reply["EmptyQ"], Pause[0.03]];
         reply["Pop"],
