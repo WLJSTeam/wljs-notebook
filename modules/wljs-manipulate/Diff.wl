@@ -256,6 +256,24 @@ diff[RGBColor[data1__], RGBColor[data2__], level_, attributes_] :=
     $Failed
 ]
 
+diff[GrayLevel[data1_], GrayLevel[data2_], level_, attributes_] := 
+  If[Lookup[attributes, "Graphics3DQ", False] ||
+     ((Lookup[attributes, "GraphicsQ", False] || !Lookup[attributes, "Graphics3DQ", False] ) && !Lookup[attributes, "GraphicsComplexQ", False]),
+    diffObject[GrayLevel[data1], GrayLevel[data2], Hash[GrayLevel[data1]], Hash[GrayLevel[data2]]]
+  ,
+    failureMessage["Cannot link two GrayLevel primitives in this graphics context", {GrayLevel[data1], GrayLevel[data2]}];
+    $Failed
+]
+
+diff[LABColor[data1__], LABColor[data2__], level_, attributes_] := 
+  If[Lookup[attributes, "Graphics3DQ", False] ||
+     ((Lookup[attributes, "GraphicsQ", False] || !Lookup[attributes, "Graphics3DQ", False] ) && !Lookup[attributes, "GraphicsComplexQ", False]),
+    diffObject[LABColor[data1], LABColor[data2], Hash[LABColor[data1]], Hash[LABColor[data2]]]
+  ,
+    failureMessage["Cannot link two LABColor primitives in this graphics context", {LABColor[data1], LABColor[data2]}];
+    $Failed
+]
+
 diff[Hue[data1__], Hue[data2__], level_, attributes_] := 
   If[Lookup[attributes, "Graphics3DQ", False] ||
      ((Lookup[attributes, "GraphicsQ", False] || !Lookup[attributes, "Graphics3DQ", False] ) && !Lookup[attributes, "GraphicsComplexQ", False]),
@@ -381,6 +399,38 @@ transpile[Line[_,_], Line[d_, u_], hash1_, hash2_] := With[{
   |>
 ];
 
+
+transpile[GrayLevel[_], GrayLevel[level_], hash1_, hash2_] := With[{
+  symbol = Unique["cmpled"]
+},
+  symbol = N[List@@RGBColor[GrayLevel[level]]];
+  <|
+    "Priority"->1, "Rule" -> (GrayLevel[level] -> RGBColor[Offload[symbol] ]),
+    "Reset" -> Function[Null, symbol = N[List@@RGBColor[GrayLevel[level]]] ],
+    "Update" -> Function[{e1, e2, h1, h2},
+      symbol = N[List@@RGBColor[e2]];
+    ],
+    "Destroy" -> Function[Null,
+      ClearAll[symbol] // Quiet;
+    ]
+  |>
+];
+
+transpile[LABColor[_], LABColor[color__], hash1_, hash2_] := With[{
+  symbol = Unique["cmpled"]
+},
+  symbol = N[List@@RGBColor[LABColor[color]]];
+  <|
+    "Priority"->1, "Rule" -> (GrayLevel[level] -> RGBColor[Offload[symbol] ]),
+    "Reset" -> Function[Null, symbol = N[List@@RGBColor[LABColor[color]]] ],
+    "Update" -> Function[{e1, e2, h1, h2},
+      symbol = N[List@@RGBColor[e2]];
+    ],
+    "Destroy" -> Function[Null,
+      ClearAll[symbol] // Quiet;
+    ]
+  |>
+];
 
 transpile[RGBColor[__], RGBColor[color__], hash1_, hash2_] := With[{
   symbol = Unique["cmpled"]
