@@ -49,7 +49,8 @@ escapeHTML[str_String] := StringReplace[str, {
    "<" -> "&lt;",
    ">" -> "&gt;",
    "\"" -> "&quot;",
-   "'" -> "&#39;"
+   "'" -> "&#39;",
+   "\n" -> "<br/>"
 }]
 
 toString[str_] := ToString[str]//escapeHTML
@@ -64,7 +65,7 @@ wrap[str_String, True] := "<div class=\"text-sm\" style=\"font-family: 'Hasklig'
 cellHTML[output_String, result_] := Which[
     output === "", toString[result],
     result === Null, escapeHTML[output],
-    True, "<i>" <> escapeHTML[output] <> "</i>" <> If[StringEndsQ[output, "\n"], "", "\n"] <>
+    True, escapeHTML[output] <> "<br/>" <>
         "<code>" <> toString[result] <> "</code>"
 ];
 

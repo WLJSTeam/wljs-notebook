@@ -70,12 +70,22 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
+
+:::tip
+See new examples in 'Demos/for Python users'
+:::
+
 All `.py` cells share one Python session. As in JavaScript cells, you can register functions on `core` to make them available as symbols in your Wolfram session. Here, we register two NumPy functions as `SummarizeData` and `Double`.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
+
+:::tip
+See new examples in 'Demos/for Python users'
+:::
+
 All `.py` cells share one Python session. As in JavaScript cells, you can register functions on `core` to make them available as symbols in your Wolfram session. Here, we register two NumPy functions as `SummarizeData` and `Double`.
 
 %-------------------------------------------------------------------------%
@@ -655,6 +665,22 @@ n = EvaluationNotebook[];
 
 Button["Eval JS", FrontEvaluateAsync["Hey", "Window"->w]~Then~Print]
 Button["Eval Py", PyEvaluateAsync["Hey", "Notebook"->n]~Then~Print]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Stability improvements
+Again we optimized how the evaluation kernel talks to the master kernel (server). It should potentially reduce crashes on saving notebooks, when a large payload is piped. __The memory consumption was reduced by 4__. We also increased the speed of a WSTP (MathLink?) buffer drainage to avoid possible overflows.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Stability improvements
+Again we optimized how the evaluation kernel talks to the master kernel (server). It should potentially reduce crashes on saving notebooks, when a large payload is piped. __The memory consumption was reduced by 4__. We also increased the speed of a WSTP (MathLink?) buffer drainage to avoid possible overflows.
 
 %-------------------------------------------------------------------------%
 Props:
