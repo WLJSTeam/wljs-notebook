@@ -79,43 +79,60 @@ EventHandler[NotebookEditorChannel // EventClone, {
     ]
 }];
 
-requestKernelFetch[send_] := With[{promise = Promise[], replyID = CreateUUID[]}, {
+requestKernelFetch[kernel_, kind_, collect_] := With[{promise = Promise[], replyID = CreateUUID[]}, {
+    label = "[wljs-editor/FrontendObjectSync] " <> kind <> " fetch " <> replyID
+}, {
     watchdog = SetTimeout[
             EventRemove[replyID];
-            Echo["[wljs-editor/FrontendObjectSync] Kernel fetch request timed out!"];
+            Echo[label <> " timed out!"];
             EventFire[promise, "Resolve", $TimedOut], 
         1000 12]
 }, 
     EventHandler[replyID, {"Resolve" -> Function[results,
         TaskRemove[watchdog];
         EventRemove[replyID];
-        EventFire[promise, "Resolve", If[AssociationQ[results], results, <||>]];
+        Echo[label <> " received by master"];
+        EventFire[promise, "Resolve", If[Head[results] === ByteArray,
+            BinaryDeserialize[results],
+            results
+        ]];
     ]}];
-    send[replyID];
+    Echo[label <> " dispatching to evaluator"];
+    GenericKernel`SendAsync[kernel, Module[{log, data, payload, writeResult},
+        log[message_] := LinkWrite[$ParentLink, MessagePacket["Silent",
+            "[wljs-editor/FrontendObjectSync] Evaluator PID " <> ToString[$ProcessID] <> " | " <> kind <> " fetch " <> replyID <> " | " <> message
+        ]];
+        data = collect[log];
+        If[TrueQ[Internal`SymjaQ] || TrueQ[Internal`WoxiQ],
+            payload = data;
+            log["Starting reply LinkWrite, payload ByteCount = " <> ToString[ByteCount[data]] <> " bytes"],
+            payload = BinarySerialize[data];
+            If[Head[payload] === ByteArray,
+                log["Starting reply LinkWrite, WXF payload = " <> ToString[Length[payload]] <> " bytes"],
+                payload = $Failed;
+                log["Could not serialize reply to WXF"]
+            ]
+        ];
+        writeResult = EventFire[Internal`Kernel`RemoteEvent[replyID], "Resolve", payload];
+        log["Reply LinkWrite returned " <> ToString[writeResult]];
+        writeResult
+    ]];
     promise
 ];
 
-fetchObjectsFromKernel[uids_, kernel_] := requestKernelFetch[Function[replyID,
-    GenericKernel`SendAsync[kernel, Module[{log, objects, writeResult},
-        log[message_] := LinkWrite[$ParentLink, MessagePacket["Silent",
-            "[wljs-editor/FrontendObjectSync] Evaluator PID " <> ToString[$ProcessID] <> " | " <> message
-        ]];
-        log["Starting KeyTake for " <> ToString[Length[uids]] <> " requested UIDs"];
-        objects = KeyTake[CoffeeLiqueur`Extensions`FrontendObject`Internal`Objects, uids];
-        log["KeyTake completed, entries = " <> ToString[Length[objects]]];
-        log["Starting reply LinkWrite, payload ByteCount = " <> ToString[ByteCount[objects]] <> " bytes"];
-        writeResult = EventFire[Internal`Kernel`RemoteEvent[replyID], "Resolve", objects];
-        log["Reply LinkWrite returned " <> ToString[writeResult]];
-        writeResult
-    ]]
+fetchObjectsFromKernel[uids_, kernel_] := requestKernelFetch[kernel, "Object", Function[report,
+    report["Starting KeyTake for " <> ToString[Length[uids]] <> " requested UIDs"];
+    With[{objects = KeyTake[CoffeeLiqueur`Extensions`FrontendObject`Internal`Objects, uids]},
+        report["KeyTake completed, entries = " <> ToString[Length[objects]]];
+        objects
+    ]
 ]];
 
-fetchSymbolsFromKernel[names_, kernel_] := requestKernelFetch[Function[replyID,
-    GenericKernel`SendAsync[kernel, EventFire[Internal`Kernel`RemoteEvent[replyID], "Resolve",
-        AssociationMap[Function[name,
-            ToExpression[name, InputForm, Function[s, If[ValueQ[s], s, $Failed], HoldAll]]
-        ], names]
-    ]]
+fetchSymbolsFromKernel[names_, kernel_] := requestKernelFetch[kernel, "Symbol", Function[report,
+    report["Starting lookup of " <> ToString[Length[names]] <> " symbols"];
+    AssociationMap[Function[name,
+        ToExpression[name, InputForm, Function[s, If[ValueQ[s], s, $Failed], HoldAll]]
+    ], names]
 ]];
 
 WLJSTransportHandler["GetSymbol"] = Function[{exprString, client, callback},
