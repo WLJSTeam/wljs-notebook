@@ -345,13 +345,21 @@ start[k_LocalKernelObject] := Module[{link},
             }];
 
             k["PrintTask"] = MicrotaskSubmit[
-                If[LinkReadyQ[kernel["Link"] ], EventFire[kernel["StandardOutput"], LinkRead[kernel["Link"] ], kernel] ];
+                (* Limit the time spent starting more primary reads so the secondary link gets a turn. *)
+                With[{deadline = SessionTime[] + 0.002},
+                    While[SessionTime[] < deadline && TrueQ[LinkReadyQ[kernel["Link"]]],
+                        With[{packet = LinkRead[kernel["Link"]]},
+                            If[packet === $Failed, Break[]];
+                            EventFire[kernel["StandardOutput"], packet, kernel];
+                        ]
+                    ]
+                ];
                 If[LinkReadyQ[kernel["SecondaryLink"] ], Echo[LinkRead[kernel["SecondaryLink"] ], "[Kernel/LocalKernel] Flushed secondary-link packet: "] (* just flush the buffer *) ] // Quiet;
             , "Continuous" -> True];
         ];
     ] ];
 
-    kernel["CreatedQ"] = True;
+    k["CreatedQ"] = True;
 
 
     LinkWrite[link, generateConnectFunction[ k ]  ];
