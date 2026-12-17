@@ -5030,6 +5030,7 @@ async function processLabel(ref0, gX, env, textFallback, nodeFallback) {
     env.opacity = await interpretate(args[0], env);
     env.exposed.opacity = env.opacity;
 
+    if (env.exposed.opacityRefs) delete env.exposed.opacityRefs;
     if (env.root.child) {
       console.log('Dynamic env variable caught');
 
@@ -5095,6 +5096,7 @@ async function processLabel(ref0, gX, env, textFallback, nodeFallback) {
       colorCss += String(Math.floor(255 * a[2])) + ")";      
     }
 
+    if (env.exposed.colorRefs) delete env.exposed.colorRefs; // delete possible competitor
     if (env.root.child) {
       console.log('Dynamic env variable caught');
 
@@ -5163,6 +5165,7 @@ async function processLabel(ref0, gX, env, textFallback, nodeFallback) {
       color = [color[0], (color[1]*100).toFixed(2), (color[2]*100).toFixed(2)];
 
       env.color = "hsl("+(3.14*100*color[0]).toFixed(2)+","+color[1]+"%,"+color[2]+"%)";
+      if (env.exposed.colorRefs) delete env.exposed.colorRefs; // delete possible competitor
 
       if (env.root.child) {
         console.log('Dynamic env variable caught');
