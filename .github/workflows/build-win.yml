@@ -81,18 +81,20 @@ jobs:
         run: |
           npm install
 
-      - name: Define DLL dirs 
+      - name: Define DLL paths
         shell: pwsh
         run: |
-          $dirs = @(
-            "Packages\CSockets\Fallback",       
-            "Packages\CSockets\LibraryResources\Windows-x86-64-v6",  
-            "Packages\CSockets\LibraryResources\Windows-x86-64-v7",
-            "Packages\CSockets\LibraryResources\Windows-x86-64-v8",
-            "Packages\CSockets\UV\Windows-x86-64"
+          $dllPaths = @(
+            "Packages\CSockets\Fallback\wsockets.dll",
+            "Packages\CSockets\LibraryResources\Windows-x86-64-v6\usockets.dll",
+            "Packages\CSockets\LibraryResources\Windows-x86-64-v7\usockets.dll",
+            "Packages\CSockets\LibraryResources\Windows-x86-64-v8\usockets.dll",
+            "Packages\CSockets\UV\Windows-x86-64\uv.dll",
+            "modules\wljs-c-support\Packages\WXFC\LibraryResources\Windows-x86-64\llink.dll",
+            "modules\wljs-python-support\Packages\WXFPython\LibraryResources\Windows-x86-64\bridge.dll",
+            "modules\wljs-python-support\Packages\WXFPython\LibraryResources\Windows-x86-64\pyllink.dll"
           )
-          # Persist for later steps (semicolon-separated)
-          "DLL_DIRS=$($dirs -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "DLL_PATHS=$($dllPaths -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
           # Common paths used below
           "DLL_STAGE=$env:RUNNER_TEMP\dll-stage"           | Out-File $env:GITHUB_ENV -Append
@@ -100,28 +102,18 @@ jobs:
           "SIGNED_DLL_DIR=$env:RUNNER_TEMP\signed-dlls"    | Out-File $env:GITHUB_ENV -Append
           "DLL_EXTRACT=$env:RUNNER_TEMP\dlls-signed-extract" | Out-File $env:GITHUB_ENV -Append
 
-      # Stage DLLs preserving relative paths (same as before, but no Compress-Archive)
       - name: Stage DLLs
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $dirs = $env:DLL_DIRS -split ';'
-
           if (Test-Path $env:DLL_STAGE) { Remove-Item $env:DLL_STAGE -Recurse -Force }
-          New-Item -ItemType Directory -Force -Path $env:DLL_STAGE | Out-Null
 
-          foreach ($dir in $dirs) {
-            if (-not (Test-Path $dir)) { throw "Folder not found: $dir" }
-            $dlls = Get-ChildItem -Path $dir -Filter *.dll -File
-            if ($dlls.Count -ne 1) { throw "Expected exactly 1 .dll in $dir, found $($dlls.Count)" }
-            $dll = $dlls[0]
-
-            $dest = Join-Path $env:DLL_STAGE $dir
-            New-Item -ItemType Directory -Force -Path $dest | Out-Null
-            Copy-Item $dll.FullName -Destination $dest -Force
+          foreach ($dllPath in $env:DLL_PATHS -split ';') {
+            $dest = Join-Path $env:DLL_STAGE $dllPath
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+            Copy-Item -LiteralPath $dllPath -Destination $dest -Force
           }
 
-   
       - name: Upload unsigned DLL artifact (folder, not zip)
         id: upload-unsigned-dlls
         uses: actions/upload-artifact@v4
@@ -144,7 +136,7 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: '${{ env.SIGNED_DLL_DIR }}'
 
-      - name: Put signed DLLs back into their original folders (handles extracted or zip; deep search + logging)
+      - name: Restore signed DLLs
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -167,62 +159,31 @@ jobs:
             Write-Host "No ZIP found; assuming files were already extracted under: $root"
           }
       
-          $dirs = $env:DLL_DIRS -split ';'
-          Write-Host "DLL directories to restore:" ($dirs -join ', ')
-      
-          foreach ($dir in $dirs) {
-            if (-not (Test-Path $dir)) { throw "Destination folder not found: $dir" }
-      
-            # We expect exactly one original DLL in each destination folder (non-recursive).
-            $origDlls = Get-ChildItem -Path $dir -Filter *.dll -File
-            if ($origDlls.Count -eq 0) { throw "No original .dll found in destination: $dir" }
-            if ($origDlls.Count -gt 1) { throw "Expected exactly 1 original .dll in $dir, found $($origDlls.Count)" }
-            $origDll = $origDlls[0]
-      
-            # First try to find the signed DLL in the same relative subfolder we staged.
-            $relCandidateDir = Join-Path $root $dir
-            $signed = $null
-            if (Test-Path $relCandidateDir) {
-              $signed = Get-ChildItem -Path $relCandidateDir -Filter $origDll.Name -File -Recurse | Select-Object -First 1
-              if ($signed) {
-                Write-Host "Found signed DLL under expected relative path: $($relCandidateDir)"
+          $dllPaths = $env:DLL_PATHS -split ';'
+          $signedDlls = Get-ChildItem -LiteralPath $root -Recurse -Filter *.dll -File
+          foreach ($dllPath in $dllPaths) {
+            $source = Join-Path $root $dllPath
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              # Allow an enclosing folder in the signed artifact.
+              $matchesByPath = @($signedDlls | Where-Object {
+                $_.FullName.EndsWith("\$dllPath", [StringComparison]::OrdinalIgnoreCase)
+              })
+              if ($matchesByPath.Count -eq 0) {
+                # A flattened artifact can only identify a DLL with a unique filename.
+                $name = Split-Path -Leaf $dllPath
+                $originals = @($dllPaths | Where-Object { (Split-Path -Leaf $_) -eq $name })
+                if ($originals.Count -eq 1) {
+                  $matchesByPath = @($signedDlls | Where-Object { $_.Name -eq $name })
+                }
               }
+              if ($matchesByPath.Count -ne 1) { throw "Cannot identify signed DLL for $dllPath" }
+              $source = $matchesByPath[0].FullName
             }
-      
-            # Fallback: deep search anywhere under $root by filename.
-            if (-not $signed) {
-              Write-Host "Searching deeply for signed '$($origDll.Name)' under: $root"
-              $signedMatches = Get-ChildItem -Path $root -Recurse -Filter $origDll.Name -File
-              if ($signedMatches.Count -eq 0) {
-                Write-Host "Signed DLL named '$($origDll.Name)' not found. Listing DLLs present for debugging:"
-                Get-ChildItem -Path $root -Recurse -Filter *.dll -File | ForEach-Object { Write-Host "  $_" }
-                throw "Missing signed DLL for: $($origDll.FullName)"
-              }
-              if ($signedMatches.Count -gt 1) {
-                Write-Host "::warning::Multiple signed matches for '$($origDll.Name)'. Using the first match."
-              }
-              $signed = $signedMatches[0]
-            }
-      
-            # Log the copy with absolute paths
-            $fromAbs = (Resolve-Path $signed.FullName).Path
-            $toAbsDir = (Resolve-Path $dir).Path
-            $toAbs = Join-Path $toAbsDir $origDll.Name
-      
-            Write-Host "Copying signed DLL:"
-            Write-Host "  FROM: $fromAbs"
-            Write-Host "  TO:   $toAbs"
-      
-            Copy-Item -Path $signed.FullName -Destination $dir -Force
-      
-            if (Test-Path $toAbs) {
-              $size = (Get-Item $toAbs).Length
-              Write-Host "  ✔ Placed: $toAbs ($size bytes)"
-            } else {
-              throw "Copy failed: $toAbs not found after copy."
-            }
+
+            Copy-Item -LiteralPath $source -Destination $dllPath -Force
+            Write-Host "Restored signed DLL: $dllPath"
           }
-      
+
           Write-Host "All signed DLLs restored to their original folders."
 
 
