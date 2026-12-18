@@ -17,6 +17,20 @@ newLine[2] = "\n\n" | "\r\n\r\n";
 
 Begin["`Private`"];
 
+toExpression[expr_, form_] := Block[{
+    $Context = "System`", (* ONLY system context is allowed *)
+    $ContextPath = {"System`"}    
+},
+    ToExpression[expr, form]
+]
+
+toString[expr_, form_] := Block[{
+    $Context = "$wlnF`", (* to remove uncertainty between system and global *)
+    $ContextPath = {"$wlnF`", "System`"}
+},
+    ToString[expr, form]
+]
+
 (* ExportString with "Text" emits UTF-8 bytes without Wolfram string escapes. *)
 
 toMMAUTF8[str_String] := ExportString[str, "Text"]
@@ -63,7 +77,7 @@ parseScalar[s_String] := Module[{t = StringTrim[s]},
   Switch[t,
     "true", True,
     "false", False,
-    _, If[StringMatchQ[t, NumberString], ToExpression[t], t]
+    _, If[StringMatchQ[t, NumberString], toExpression[t], t]
   ]
 ];
 
@@ -285,7 +299,7 @@ writeNotebook[stream_, nb_] := With[
                                 WriteString[file, "\n"];
                                 WriteString[file, genSeparator[75]];
                                 WriteString[file, "\n"];
-                                WriteString[file, ToString[value, InputForm]];
+                                WriteString[file, toString[value, InputForm]];
                                 WriteString[file, "\n\n"];
                                 If[value =!= data[[-1]],
                                     WriteString[file, genSeparator[75]]; WriteString[file, "\n"];
@@ -466,7 +480,7 @@ readNotebook[stream_, timeout_:10] := Module[
                 If[readFailureQ[buffer],
                     Return[ Failure["InvalidWLN", <|"Message" -> "Could not separator of %"<>field<>"%"|>] ]
                 ];
-                AppendTo[list, ToString[temp["Key"]] -> ToExpression[buffer, InputForm]];
+                AppendTo[list, ToString[temp["Key"]] -> toExpression[buffer, InputForm]];
                 While[
                     !testIfEnd["EndOf" <> field]
                     ,
@@ -489,7 +503,7 @@ readNotebook[stream_, timeout_:10] := Module[
                     If[readFailureQ[buffer],
                         Return[ Failure["InvalidWLN", <|"Message" -> "Could not parse header of %"<>field<>"% data"|>] ]
                     ];
-                    AppendTo[list, ToString[temp["Key"]] -> ToExpression[buffer, InputForm]];
+                    AppendTo[list, ToString[temp["Key"]] -> toExpression[buffer, InputForm]];
                 ];
                 If[readFailureQ[temp] || readFailureQ[buffer],
                     Return[ Failure["InvalidWLN", <|"Message" -> "Could not parse %"<>field<>"% data end"|>] ]

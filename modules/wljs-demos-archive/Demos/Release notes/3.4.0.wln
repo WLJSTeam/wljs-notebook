@@ -291,6 +291,126 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
+### Speech Transcription with `mlx_whisper`
+Let's take advantage of the fact, that all modern ML built around Python ecosystem. This example uses the Python package `mlx_whisper` to transcribe a Wolfram Language Audio object
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Speech Transcription with `mlx_whisper`
+Let's take advantage of the fact, that all modern ML built around Python ecosystem. This example uses the Python package `mlx_whisper` to transcribe a Wolfram Language Audio object
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.sh
+python -m pip install mlx_whisper
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+The Python cell below registers `mlxTranscribe` so Wolfram Language can call it with an audio array, a language code, and a model ID
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+The Python cell below registers `mlxTranscribe` so Wolfram Language can call it with an audio array, a language code, and a model ID
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.py
+import mlx_whisper
+
+def mlxTranscribe(args, env):
+  audio = interpretate(args[0], env);
+  lang = interpretate(args[1], env);
+  modelId = interpretate(args[2], env);
+  
+  return mlx_whisper.transcribe(
+    audio,
+    path_or_hf_repo=modelId,
+    language=lang
+  )
+
+core.mlxTranscribe = mlxTranscribe
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">Null</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+The Wolfram Language wrapper resamples the audio to 16 kHz, mixes it down to mono, and packs the samples into a `NumericArray` of type `Real32`. This preserves the `float32` format that `mlx_whisper.transcribe` expects.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+The Wolfram Language wrapper resamples the audio to 16 kHz, mixes it down to mono, and packs the samples into a `NumericArray` of type `Real32`. This preserves the `float32` format that `mlx_whisper.transcribe` expects.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+SpeechTranscribeAsync[
+  audio_Audio, lang_:"EN", 
+  model_:"mlx-community/whisper-large-v3-turbo"] := With[{
+    array = NumericArray[AudioData[AudioChannelMix[
+        AudioResample[audio, 16000], 
+       "Mono"], "Real32"]//First, "Real32"]
+  },
+  
+  mlxTranscribe[array, lang//ToLowerCase, model] // PyEvaluateAsync
+];
+
+SpeechTranscribe[args__] := WaitAll[SpeechTranscribeAsync[args], 99999]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+`SpeechTranscribeAsync` starts a transcription without waiting for it to finish. `SpeechTranscribe` waits for the result. The example below transcribes the included recording in English (`"EN"`) and displays the result with `TableView`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+`SpeechTranscribeAsync` starts a transcription without waiting for it to finish. `SpeechTranscribe` waits for the result. The example below transcribes the included recording in English (`"EN"`) and displays the result with `TableView`.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+example = ExampleData[{"Audio", "MaleVoice"}];
+
+SpeechTranscribe[
+  example,
+  "EN"
+]["text"]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+" Right then. Perfect timing."
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
 ## First-class C cells
 Put `.c` on the first line of a cell to define C functions that run in a separate sandboxed process.
 

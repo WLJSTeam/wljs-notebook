@@ -109,6 +109,10 @@ window.aflatten = aflatten;
 
 window.isNumeric = isNumeric;
 
+function globalOrSystem(name) {
+  return name.startsWith('System`') || name.startsWith('Global`')
+}
+
 var interpretate = (d, env = {}) => {        
 
   if (typeof d === 'undefined') {
@@ -259,7 +263,16 @@ var interpretate = (d, env = {}) => {
       return c[i][name](args, env);    
     }
   };
-
+  //WLJS Interpreter generally ignore System or Global prefixes
+  //This also counts for WXF encoder/decoder
+  if (globalOrSystem(name)) {
+    if (Array.isArray(d)) {
+      d[0] = d[0].replace(/System`|Global`/, '');
+      console.log('Trying to strip System or Global context from the symbol name');
+      return interpretate(d, env);
+    }
+  }
+  
   return (interpretate.anonymous(d, env));          
 };
 
