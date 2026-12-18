@@ -119,6 +119,18 @@ Write each callback as a file-scope `static WxfValue` function taking
 platform bootstrap, `main`, shared-memory transport, and persistent invocation
 loop so you do not need to implement them.
 
+For one-time initialization, add an optional function to the worker source.
+
+```c
+void setup(void) {
+    /* Initialize state shared by this worker's callbacks. */
+}
+```
+
+Each worker process calls `setup` once before reporting ready, including on a
+restart. Its stdout is available through `"OnStandardOutput"`. Binding discovery
+skips the hook.
+
 ```wl
 PacletDirectoryLoad["/path/to/library"];
 Needs["CoffeeLiqueur`CWorker`"];
@@ -178,6 +190,47 @@ libraries may still require their headers and libraries.
 | `"IncludeRuntime"` | `True` | Add the worker runtime; set `False` for a complete protocol-compatible C program with its own `main`. |
 | `"OnNewSymbols"` | `None` | Call a handler once after the executable is published, with the fragment’s binding names as a list of strings in table or definition order. |
 | `"ReportFunction"` | `Automatic` | Emit the usual error messages; override with `Print` or a function receiving a diagnostic string. Custom reporting also receives compiler warnings/output on successful builds. |
+
+To link a library from C source, place one directive per library in the worker or an included header.
+
+```c
+#pragma cworker link "native/{SystemID}/foo"
+```
+
+Place a compatible library in each platform directory. The directive above can
+select `libfoo.dylib` on macOS, `libfoo.so` on Linux, and `foo.lib` on Windows.
+An existing extensionless file wins first. The remaining candidates follow this order.
+
+| Platform | Extensions in order |
+| --- | --- |
+| macOS | `.dylib`, `.a` |
+| Linux | `.so`, `.a` |
+| Windows | `.lib`, `.dll.a`, `.a` |
+
+For each extension, the search tries the given name first, then adds a `lib`
+prefix if needed. Include the filename extension to select an exact file,
+for example `native/{SystemID}/libfoo.a` or a versioned `libfoo.so.2`.
+
+WL substitutes the current `$SystemID` and accepts forward slashes on every platform.
+Relative paths start at the worker source directory for `File[...]` and at
+`Directory[]` for source text. The same base applies to directives in headers.
+Paths may contain spaces. Active directives are linked in source order, followed by
+explicit `"LinkerOptions"`.
+
+For libraries with different filenames per OS, use ordinary C conditionals.
+
+```c
+#if defined(_WIN32)
+#pragma cworker link "native/{SystemID}/foo.lib"
+#elif defined(__APPLE__)
+#pragma cworker link "native/{SystemID}/libfoo.dylib"
+#else
+#pragma cworker link "native/{SystemID}/libfoo.so"
+#endif
+```
+
+For a Windows DLL, specify its import library. Shared libraries must also be
+available to the loader when the worker executable runs.
 
 With `"OnNewSymbols" -> handler`, `cCompile` runs the newly built runtime worker
 once to read its binding names before publication. C startup initializers run

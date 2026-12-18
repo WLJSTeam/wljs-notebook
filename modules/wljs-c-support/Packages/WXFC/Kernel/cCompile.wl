@@ -17,11 +17,14 @@ compileFailure[tag_, description_, fields_:<||>, report_:Automatic] := (
 
 (* The preprocessor expands macros and selects active branches. Mask literals and
    collapse balanced bodies so local declarations and prototypes cannot register heads. *)
-automaticBindingSource[source_String] := Module[{declarations, names, entries},
+automaticBindingSource[source_String] := Module[{declarations, setupHook, names, entries},
 	declarations = StringReplace[source, RegularExpression[
 		"\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|/\\*[\\s\\S]*?\\*/|//[^\\r\\n]*"
 	] -> " "];
 	declarations = StringReplace[declarations, RegularExpression["(\\{(?:[^{}]++|(?1))*\\})"] -> "{}"];
+	setupHook = If[StringContainsQ[declarations, RegularExpression[
+		"\\bvoid\\s+setup\\s*\\(\\s*(?:void\\s*)?\\)\\s*\\{"
+	]], "#define LLINK_WORKER_SETUP setup\n", ""];
 	(* A C11 definition with an empty parameter list has no prototype. Exclude it
 	   before _Generic checks the types of the remaining function pointers. *)
 	declarations = StringReplace[declarations, {
@@ -30,7 +33,7 @@ automaticBindingSource[source_String] := Module[{declarations, names, entries},
 	}];
 	declarations = StringReplace[declarations, RegularExpression["\\b(?:__attribute__|__declspec)\\s*\\(\\.\\.\\.\\)"] -> " "];
 	If[StringContainsQ[declarations, RegularExpression["\\bbindings\\s*\\[[^;{}\\]]*\\]\\s*=\\s*\\{"]],
-		Return[""]
+		Return[setupHook]
 	];
 	names = StringCases[declarations, RegularExpression[
 		"\\bstatic\\s+(?:inline\\s+)?WxfValue\\s+(?:inline\\s+)?([A-Za-z_][A-Za-z_0-9]*)\\s*\\(\\.\\.\\.\\)\\s*\\{"
@@ -39,12 +42,44 @@ automaticBindingSource[source_String] := Module[{declarations, names, entries},
 		"{\"Global`" <> StringReplace[name, "_" -> "$"] <> "\", _Generic(&" <> name <>
 			", WxfFunction: " <> name <> ", default: NULL)},\n"
 	], names];
-	"#define LLINK_AUTOMATIC_BINDINGS 1\n" <>
+	setupHook <> "#define LLINK_AUTOMATIC_BINDINGS 1\n" <>
 		If[MemberQ[names, "MyDelay"],
 			"_Static_assert(!_Generic(&MyDelay, WxfFunction: 1, default: 0), \"Global`MyDelay is reserved\");\n",
 			""
 		] <>
 		"static const WxfBinding bindings[] = {\n" <> StringJoin[entries] <> "{NULL, NULL}\n};\n"
+];
+
+(* Prefer an exact file, then the platform's usual link-time filenames. *)
+pragmaLibraryFile[path_String, os_String] := Module[{stems, suffixes, candidates},
+	If[FileExtension[path] =!= "" || FileType[path] === File, Return[path]];
+	stems = If[StringStartsQ[FileNameTake[path], "lib"], {path},
+		{path, FileNameJoin[{DirectoryName[path], "lib" <> FileNameTake[path]}]}];
+	suffixes = Switch[os,
+		"Windows", {".lib", ".dll.a", ".a"},
+		"MacOSX", {".dylib", ".a"},
+		_, {".so", ".a"}
+	];
+	candidates = Flatten[Table[stem <> suffix, {suffix, suffixes}, {stem, stems}]];
+	SelectFirst[candidates, FileType[#] === File &, Missing["LibraryNotFound", Prepend[candidates, path]]]
+];
+
+(* Read only directives retained by the C preprocessor. Keep each resolved file
+   as one compiler argument, including when directory names contain spaces. *)
+pragmaLinkFiles[source_String, base_String] := Module[{arguments, paths},
+	arguments = StringCases[source, RegularExpression[
+		"(?m)^[ \\t]*#[ \\t]*pragma[ \\t]+cworker[ \\t]+link\\b([^\\r\\n]*)"
+	] -> "$1"];
+	arguments = StringTrim /@ arguments;
+	If[!AllTrue[arguments, StringMatchQ[#, RegularExpression["\"[^\"\\r\\n]+\""]] &], Return[$Failed]];
+	paths = StringReplace[StringTake[#, {2, -2}], {
+		"{SystemID}" -> $SystemID, "\\" -> "/"
+	}] & /@ arguments;
+	paths = Map[Function[path, ExpandFileName[If[
+		StringStartsQ[path, "/"] || ($OperatingSystem === "Windows" && StringStartsQ[path, LetterCharacter ~~ ":/"]),
+		path, FileNameJoin[{base, path}]
+	]]], paths];
+	pragmaLibraryFile[#, $OperatingSystem] & /@ paths
 ];
 
 cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]] := Module[
@@ -61,7 +96,7 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 		original = None,
 		includeDirectory, output, name, parent, temporary, custom, unit, executable,
 		result, published, compilerArgs, header, fragmentInclude, marker, parts, preprocessed,
-		wrapper, runCompiler, symbolFile, symbols = {},
+		fragment, pragmaFiles, missingLibrary, wrapper, runCompiler, symbolFile, symbols = {},
 		extension
 	},
 	fail[tag_, description_, fields_:<||>] := compileFailure[tag, description, fields, report];
@@ -218,19 +253,33 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 			If[Quiet[Check[Export[unit, wrapper, "Text"]; Export[header,
 					marker <> "\n" <> fragmentInclude <> marker <> "\n", "Text"], $Failed]] === $Failed,
 				Return[fail["SourceWriteFailed", "Cannot write the worker runtime wrapper."]]
-			];
-			preprocessed = FileNameJoin[{temporary, "fragment.i"}];
-			result = runCompiler[{"-E", "-P", unit, "-o", preprocessed}, preprocessed];
-			If[FailureQ[result], Return[result]];
-			parts = Quiet[Check[StringSplit[Import[preprocessed, "Text", CharacterEncoding -> "UTF-8"], marker], $Failed]];
+			]
+		];
+		preprocessed = FileNameJoin[{temporary, "fragment.i"}];
+		result = runCompiler[{"-E", "-P", unit, "-o", preprocessed}, preprocessed];
+		If[FailureQ[result], Return[result]];
+		fragment = Quiet[Check[Import[preprocessed, "Text", CharacterEncoding -> "UTF-8"], $Failed]];
+		If[!StringQ[fragment], Return[fail["SourceReadFailed", "Cannot read preprocessed worker source."]]];
+		If[runtime,
+			parts = StringSplit[fragment, marker];
 			If[!MatchQ[parts, {_String, _String, _String}],
 				Return[fail["SymbolDiscoveryFailed", "Cannot locate the fragment in the C preprocessor output."]]
 			];
-			If[Quiet[Check[Export[header, fragmentInclude <> automaticBindingSource[parts[[2]]], "Text"], $Failed]] === $Failed,
+			fragment = parts[[2]];
+			If[Quiet[Check[Export[header, fragmentInclude <> automaticBindingSource[fragment], "Text"], $Failed]] === $Failed,
 				Return[fail["SourceWriteFailed", "Cannot write the generated bindings."]]
 			]
 		];
-		result = runCompiler[Join[{unit, FileNameJoin[{nativeDirectory, "wxfc.c"}], "-o", executable}, links], executable];
+		pragmaFiles = pragmaLinkFiles[fragment, includeDirectory];
+		If[pragmaFiles === $Failed,
+			Return[fail["InvalidLinkPragma", "Expected #pragma cworker link \"path/to/library\"."]]
+		];
+		missingLibrary = SelectFirst[pragmaFiles, MissingQ, None];
+		If[missingLibrary =!= None,
+			Return[fail["LibraryNotFound", "Cannot resolve #pragma cworker link. Tried:\n" <>
+				StringRiffle[missingLibrary[[2]], "\n"], <|"Tried" -> missingLibrary[[2]]|>]]
+		];
+		result = runCompiler[Join[{unit, FileNameJoin[{nativeDirectory, "wxfc.c"}], "-o", executable}, pragmaFiles, links], executable];
 		If[FailureQ[result], Return[result]];
 
 		(* RunProcess captures diagnostics; report successful compiler output once it exits. *)

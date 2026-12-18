@@ -39,13 +39,14 @@ __attribute__((constructor)) static void announce(void) {
 }
 static WxfValue EchoArg(WxfArgs *args, uint32_t n) {
     (void)n; puts(\"later output\"); return wxf_next(args);
-}";
+}
+static void setup(void) { printf(\" ready\"); }";
 startupExe = cCompile[startupSource, workerName["stdout"], "OnNewSymbols" -> Function[names, Null]];
 AppendTo[executables, startupExe];
 outputs = {};
 w = cLaunch[startupExe, "OnStandardOutput" -> (AppendTo[outputs, #]&)];
 AppendTo[handles, w];
-expectedOutput = {StringRepeat["x", 70000] <> " pid=" <> ToString[cWorkerInformation[w]["PID"]]};
+expectedOutput = {StringRepeat["x", 70000] <> " pid=" <> ToString[cWorkerInformation[w]["PID"]] <> " ready"};
 check["startup stdout includes the actual PID and buffered final line", outputs === expectedOutput];
 r = {}; cRun[w, EchoArg[42], (AppendTo[r, #]&)];
 check["startup capture finishes before the first request", await[r === {42}] && outputs === expectedOutput];
@@ -54,14 +55,39 @@ cKill[w];
 sourceDir = CreateDirectory[FileNameJoin[{root, "source folder"}]];
 Export[FileNameJoin[{sourceDir, "amount.h"}], "#define AMOUNT 5\n", "Text"];
 file = FileNameJoin[{sourceDir, "custom source.c"}];
-Export[file, "#include \"amount.h\"\n" <> StringReplace[source, "value + 1" -> "value + AMOUNT"], "Text"];
+Export[file, "#include \"amount.h\"\nstatic int amount;\nvoid setup() { amount += AMOUNT; }\n" <>
+  StringReplace[source, "value + 1" -> "value + amount"], "Text"];
 events = {};
 exe2 = cCompile[File[file], workerName["file worker"], "OnNewSymbols" -> (AppendTo[events, #]&)];
 check["explicit table reports its exact aliases once", events === {{"Global`PlusOne", "PlusOne"}}];
 AppendTo[executables,exe2];
 check["File input and neighboring header compile in OS tmp", StringQ[exe2] && FileExistsQ[exe2] && FileNameSplit[DirectoryName[exe2]] === FileNameSplit[workerDirectory]];
 w = launch[exe2]; r={}; cRun[w, PlusOne[10], (AppendTo[r,#])&];
-check["file callback returns custom result", await[r === {15}]]; cKill[w];
+cRun[w, PlusOne[20], (AppendTo[r,#])&];
+check["explicit bindings see setup state exactly once across requests", await[r === {15, 25}]]; cKill[w];
+(* A single pragma selects the host archive and preserves explicit linker inputs. *)
+libDir = CreateDirectory[FileNameJoin[{sourceDir, "native libs", $SystemID}], CreateIntermediateDirectories -> True];
+zig = FileNameJoin[{directory, "CCompiler", $SystemID, If[$OperatingSystem === "Windows", "zig.exe", "zig"]}];
+Export[FileNameJoin[{libDir, "increment.c"}], "extern int step(void); int increment(void) { return step(); }", "Text"];
+Export[FileNameJoin[{libDir, "step.c"}], "int step(void) { return 3; }", "Text"];
+check["build pragma link fixtures", AllTrue[{
+  {"cc", "-c", "increment.c", "-o", "increment.o"}, {"ar", "rcs", "libincrement.a", "increment.o"},
+  {"cc", "-c", "step.c", "-o", "step.o"}
+}, RunProcess[Prepend[#, zig], All, ProcessDirectory -> libDir]["ExitCode"] === 0 &]];
+linkedSource = "#if 0\n#pragma cworker link \"missing.a\"\n#endif\n" <>
+  "#pragma cworker link \"native libs/{SystemID}/increment\"\nextern int increment(void);\n" <>
+  StringReplace[source, "value + 1" -> "value + increment()"];
+Export[file, linkedSource, "Text"];
+linkedExe = cCompile[File[file], workerName["linked"], "LinkerOptions" -> {FileNameJoin[{libDir, "step.o"}]}];
+AppendTo[executables, linkedExe];
+w = launch[linkedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #] &)];
+check["callback uses source-relative archive and explicit linker input", await[r === {13}]]; cKill[w];
+missingLib = cCompile["#pragma cworker link \"absent/{SystemID}/missinglib\"", workerName["missing-lib"],
+  "ReportFunction" -> (Null &)];
+check["missing extensionless library reports candidate filenames", MatchQ[missingLib, Failure["LibraryNotFound", _]] &&
+  MemberQ[FileNameTake /@ missingLib["Tried"], "libmissinglib.a"]];
+badPragma = cCompile["#pragma cworker link unquoted", workerName["bad-pragma"], "ReportFunction" -> (Null &)];
+check["malformed link directive reports a build error", MatchQ[badPragma, Failure["InvalidLinkPragma", _]]];
 (* Explicit include paths work for text, quoted headers and angle-bracket headers. *)
 includeDir = CreateDirectory[FileNameJoin[{root, "extra headers"}]];
 Export[FileNameJoin[{includeDir, "extra.h"}], "#define EXTRA 2\n", "Text"];

@@ -11,7 +11,7 @@ cWorker::usage = "cWorker[id] is an opaque handle to a persistent C worker.";
 
 cWorkerInformation::usage = "cWorkerInformation[worker] returns state, PID, queue and memory counters without waiting.";
 
-cCompile::usage = "cCompile[text or File[path], outputName] builds C callbacks with bundled Zig into a persistent worker under $TemporaryDirectory/CWorker/Workers, adding the worker runtime automatically. Returns an absolute executable path, or emits a message and returns Failure. Static WxfValue callbacks are registered automatically, or supply bindings[] for explicit names. OnNewSymbols receives the list of binding names after a successful build. Only the filename part of outputName is used. Use Compiler to override bundled Zig, IncludeDirectories to add header search paths, and ReportFunction to receive diagnostic strings instead of error messages.";
+cCompile::usage = "cCompile[text or File[path], outputName] builds C callbacks with bundled Zig into a persistent worker under $TemporaryDirectory/CWorker/Workers, adding the worker runtime automatically. Returns an absolute executable path, or emits a message and returns Failure. Use #pragma cworker link with a quoted library path to add a linker input from C source. An optional void setup(void) runs once at worker startup. Static WxfValue callbacks are registered automatically, or supply bindings[] for explicit names. OnNewSymbols receives the list of binding names after a successful build. Only the filename part of outputName is used. Use Compiler to override bundled Zig, IncludeDirectories to add header search paths, and ReportFunction to receive diagnostic strings instead of error messages.";
 
 cCompile::error = "`1`";
 

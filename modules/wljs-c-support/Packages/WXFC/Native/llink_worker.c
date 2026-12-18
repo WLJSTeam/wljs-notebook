@@ -192,6 +192,9 @@ int main(int argc, char **argv)
 		return 14;
 	}
 	wxf_dispatch_init(slots, slot_count, worker_bindings, binding_count);
+#ifdef LLINK_WORKER_SETUP
+	LLINK_WORKER_SETUP();
+#endif
 	LLinkReply reply = {.magic = LLINK_MAGIC};
 	if (capture) {
 		/* Commit even a partial line and release the capture file before reporting ready. */
