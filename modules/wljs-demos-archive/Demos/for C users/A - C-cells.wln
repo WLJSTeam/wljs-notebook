@@ -1,0 +1,685 @@
+%-------------------------------%Notebook%--------------------------------%
+ObjectFields:
+  - Objects
+  - Symbols
+%-------------------------------------------------------------------------%
+
+
+%---------------------------------%Cells%---------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+# C cells
+
+A C cell lets you write a function in C and call it from Wolfram Language (WL). In this notebook, you’ll start a worker, call a scalar function twice in one expression, and transform a packed array.
+
+You need a C11 compiler. WLJS checks for bundled Zig first, then tries the Wolfram-configured compiler and available system commands such as `zig cc`, `gcc`, and `clang`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+# C cells
+
+A C cell lets you write a function in C and call it from Wolfram Language (WL). In this notebook, you’ll start a worker, call a scalar function twice in one expression, and transform a packed array.
+
+You need a C11 compiler. WLJS checks for bundled Zig first, then tries the Wolfram-configured compiler and available system commands such as `zig cc`, `gcc`, and `clang`.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Start a worker
+
+Put `.c` on the first line of an input cell and evaluate it. WLJS compiles the source and starts a worker process. The optional `setup` function runs once on startup. Its standard output appears in the cell along with the process ID.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Start a worker
+
+Put `.c` on the first line of an input cell and evaluate it. WLJS compiles the source and starts a worker process. The optional `setup` function runs once on startup. Its standard output appears in the cell along with the process ID.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#include <stdio.h>
+
+void setup() {
+  printf("Hello World");
+}
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;"><pre style="margin: 0; font: inherit; white-space: pre; overflow-x: auto;"><span>Hello World</span></pre>PID: 17316</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+A notebook has one active C worker at a time. When you successfully evaluate another C cell, its worker replaces the previous one. Put callbacks that need to coexist in the same cell or in a header it includes. Global and static C variables keep their values between calls to that worker. Recompiling starts them afresh.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+A notebook has one active C worker at a time. When you successfully evaluate another C cell, its worker replaces the previous one. Put callbacks that need to coexist in the same cell or in a header it includes. Global and static C variables keep their values between calls to that worker. Recompiling starts them afresh.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+You can also use `setup` for a one-off task. This example lists entries in the worker’s current directory using the POSIX `dirent.h` interface. Run it with a toolchain that provides that header, such as one on macOS or Linux.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+You can also use `setup` for a one-off task. This example lists entries in the worker’s current directory using the POSIX `dirent.h` interface. Run it with a toolchain that provides that header, such as one on macOS or Linux.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#include <dirent.h>
+#include <stdio.h>
+
+void setup(void) {
+    DIR *dir = opendir(".");
+    if (dir == NULL) {
+        puts("Could not open the current directory.");
+        return;
+    }
+
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+        puts(entry->d_name);
+    closedir(dir);
+}
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;"><pre style="margin: 0; font: inherit; white-space: pre; overflow-x: auto;"><span>.
+..
+A - C-cells.wln
+</span></pre>PID: 17330</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Use a header or link a library
+
+For a header beside the notebook, use a quoted include such as `#include "mymath.h"`. If its implementation lives in a compiled library, add a `cworker link` directive. The following fragment assumes you supply the header and library.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Use a header or link a library
+
+For a header beside the notebook, use a quoted include such as `#include "mymath.h"`. If its implementation lives in a compiled library, add a `cworker link` directive. The following fragment assumes you supply the header and library.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+```c
+#include "mymath.h"
+#pragma cworker link "native/{SystemID}/mymath"
+```
+
+WLJS resolves the path relative to the current WL directory (`Directory[]`), expands `{SystemID}`, and accepts forward slashes on every platform. For example, the same directive can select `libmymath.dylib` on macOS, `libmymath.so` on Linux, or `mymath.lib` on Windows. An explicit filename such as `libmymath.a` selects that archive. For a DLL, link its import library. A shared library and its dependencies must also be available when the worker starts.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+```c
+#include "mymath.h"
+#pragma cworker link "native/{SystemID}/mymath"
+```
+
+WLJS resolves the path relative to the current WL directory (`Directory[]`), expands `{SystemID}`, and accepts forward slashes on every platform. For example, the same directive can select `libmymath.dylib` on macOS, `libmymath.so` on Linux, or `mymath.lib` on Windows. An explicit filename such as `libmymath.a` selects that archive. For a DLL, link its import library. A shared library and its dependencies must also be available when the worker starts.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Call C from Wolfram Language
+
+The runtime supplies `main` and waits for requests between calls. To expose a function, define a file-scope callback with the signature below. WLJS supplies the WXF declarations. Here `argc` is the number of arguments, and `args` is the cursor used to read them.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Call C from Wolfram Language
+
+The runtime supplies `main` and waits for requests between calls. To expose a function, define a file-scope callback with the signature below. WLJS supplies the WXF declarations. Here `argc` is the number of arguments, and `args` is the cursor used to read them.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#include <stdlib.h>
+
+static WxfValue plusOne(WxfArgs *args, uint32_t argc) {
+    if (argc != 1) abort();
+    int64_t n = wxf_next_int(args);
+    if (n == INT64_MAX) abort();
+    return wxf_int(n + 1);
+}
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">PID: 17344</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+After compilation, inspect the WL symbol with `?plusOne`. Automatic registration puts callback names in the global context, preserving case and translating underscores to dollar signs. For example, C’s `plus_one` becomes WL’s `plus$one`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+After compilation, inspect the WL symbol with `?plusOne`. Automatic registration puts callback names in the global context, preserving case and translating underscores to dollar signs. For example, C’s `plus_one` becomes WL’s `plus$one`.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+?plusOne
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(FrontEndRef["F2d76109f-fe1b-4f73-b3a3-8d5c4e768d0f"])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRCeEJBwK8rPK3HNS3GtSE0uLUlMykkNVgUJG6WYmxkaWKbppqUaJumapJkb6yYZJxrrWqSYJpukmptZpBikAQCcXxYk"*)(*]VB*)
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Use `CEvaluate` to send an expression to the active worker and wait for its reply. Give `plusOne` a signed 64-bit integer smaller than `INT64_MAX`. This call returns `145`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Use `CEvaluate` to send an expression to the active worker and wait for its reply. Give `plusOne` a signed 64-bit integer smaller than `INT64_MAX`. This call returns `145`.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+CEvaluate[plusOne[144]]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+145
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Nest two calls in one request. In WL, `144 // plusOne // plusOne` means `plusOne[plusOne[144]]`. The worker returns `146`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Nest two calls in one request. In WL, `144 // plusOne // plusOne` means `plusOne[plusOne[144]]`. The worker returns `146`.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+CEvaluate[144 // plusOne // plusOne]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+146
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### How the worker reads a call
+
+WL serializes the expression in Wolfram Exchange Format (WXF). When the worker sees the outer `plusOne`, it calls the registered C function. That callback’s `wxf_next_int(args)` reaches the inner `plusOne[144]`, runs it, and receives its integer result, `145`. The outer callback then returns `wxf_int(146)`. The runtime encodes that final value for WL.
+
+Each reader advances by one argument. Use a separate C statement for each read, since C leaves the order of function-argument evaluation unspecified. If a callback returns early, the runtime skips any unread arguments, including nested calls in those positions.
+
+The checked runtime enforces argument types. For example, `144.0` is a machine real, while `wxf_next_int` requires an integer. A failed type check or an explicit `abort()` terminates the worker. Evaluate the C cell again to start a fresh one.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### How the worker reads a call
+
+WL serializes the expression in Wolfram Exchange Format (WXF). When the worker sees the outer `plusOne`, it calls the registered C function. That callback’s `wxf_next_int(args)` reaches the inner `plusOne[144]`, runs it, and receives its integer result, `145`. The outer callback then returns `wxf_int(146)`. The runtime encodes that final value for WL.
+
+Each reader advances by one argument. Use a separate C statement for each read, since C leaves the order of function-argument evaluation unspecified. If a callback returns early, the runtime skips any unread arguments, including nested calls in those positions.
+
+The checked runtime enforces argument types. For example, `144.0` is a machine real, while `wxf_next_int` requires an integer. A failed type check or an explicit `abort()` terminates the worker. Evaluate the C cell again to start a fresh one.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Transform a numeric array
+
+`scaleAdd` computes `scale × x + offset` for every element of a rectangular real array. It preserves the dimensions and produces 64-bit real elements. Read each element with `wxf_array_real` so the loop works with either 32-bit or 64-bit reals, including unaligned WXF input.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Transform a numeric array
+
+`scaleAdd` computes `scale × x + offset` for every element of a rectangular real array. It preserves the dimensions and produces 64-bit real elements. Read each element with `wxf_array_real` so the loop works with either 32-bit or 64-bit reals, including unaligned WXF input.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#include <stdlib.h>
+
+static WxfValue scaleAdd(WxfArgs *args, uint32_t argc) {
+    if (argc != 3) abort();
+    const WxfArray *a = wxf_next_array(args);
+    double scale = wxf_next_real(args);
+    double offset = wxf_next_real(args);
+    if ((a->type != WXF_F32 && a->type != WXF_F64) || a->override_count)
+        abort();
+
+    double *dst = wxf_alloc(args, (size_t)a->count * sizeof(*dst));
+    for (uint32_t i = 0; i < a->count; ++i)
+        dst[i] = scale * wxf_array_real(a, i) + offset;
+
+    return wxf_make_array(args, WXF_F64, dst, a->rank, a->dims);
+}
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">PID: 17356</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Try a small matrix first. Doubling each element and adding one half gives `{{2.5, 4.5}, {6.5, 8.5}}`. The following example repeats the calculation with a million-element vector and different coefficients, then checks its length and storage format.
+
+The worker borrows packed input data from the serialized request. Ordinary numeric lists need decoding into scratch memory. Here `wxf_alloc` reserves writable scratch for the result, and `wxf_make_array` records its shape and element type. The encoder then copies those elements into the output buffer. Scratch is reused across requests.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Try a small matrix first. Doubling each element and adding one half gives `{{2.5, 4.5}, {6.5, 8.5}}`. The following example repeats the calculation with a million-element vector and different coefficients, then checks its length and storage format.
+
+The worker borrows packed input data from the serialized request. Ordinary numeric lists need decoding into scratch memory. Here `wxf_alloc` reserves writable scratch for the result, and `wxf_make_array` records its shape and element type. The encoder then copies those elements into the output buffer. Scratch is reused across requests.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: false
+Type: Input
+%-------------------------------------------------------------------------%
+CEvaluate[scaleAdd[{{1., 2.}, {3., 4.}}, 2., 0.5]]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+{{2.5`,4.5`},{6.5`,8.5`}}
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+array = RandomReal[{-1, 1}, 1024^2];
+scaled = CEvaluate[scaleAdd[array, 0.2, 0.6]];
+{Length[scaled], Developer`PackedArrayQ[scaled]}
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+{1048576,True}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Get the result asynchronously
+
+`CEvaluateAsync` returns a promise. Use `Then` to process the reply when it arrives. Here the handler records the number of elements and beeps. The last cell shows `"Waiting"` until the handler runs, then `1048576`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Get the result asynchronously
+
+`CEvaluateAsync` returns a promise. Use `Then` to process the reply when it arrives. Here the handler records the number of elements and beeps. The last cell shows `"Waiting"` until the handler runs, then `1048576`.
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+asyncLength = "Waiting";
+Then[CEvaluateAsync[scaleAdd[array, 0.2, 0.6]], Function[value,
+  asyncLength = If[value === $Failed, $Failed, Length[value]];
+  Beep[]
+]];
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+asyncLength
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+1048576
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## C callback reference
+
+The following tables cover all public functions in `wxfc.h`, which WLJS includes for every C cell. The runtime handles signed 64-bit scalar integers, machine reals, UTF-8 strings without embedded NUL, supported numeric arrays and lists, and calls to registered heads. Values such as arbitrary-precision numbers, complex scalars, associations, and bare symbols such as `True` fall outside this subset.
+
+### Read the next argument
+
+In a callback, `args` is a `WxfArgs *` and `argc` is a `uint32_t`. Check the arity before reading. Each call below consumes **one** argument, evaluating a nested registered call when needed.
+
+| Call | C result | Use it for |
+| --- | --- | --- |
+| `wxf_next(args)` | `WxfValue` | Any supported value. Return it directly or inspect its `kind`. |
+| `wxf_next_int(args)` | `int64_t` | A scalar integer in signed 64-bit range. |
+| `wxf_next_real(args)` | `double` | A scalar machine real. Pass `2.` when the callback expects a real. |
+| `wxf_next_string(args)` | `const char *` | A NUL-terminated UTF-8 string in scratch memory. |
+| `wxf_next_array(args)` | `const WxfArray *` | A packed array, supported `NumericArray`, or homogeneous numeric list. |
+
+A `WxfValue` pairs its kind with one union member. Read `as.integer` for `WXF_INT`, `as.real` for `WXF_REAL`, `as.string` for `WXF_STRING`, and `as.array` for `WXF_ARRAY`.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## C callback reference
+
+The following tables cover all public functions in `wxfc.h`, which WLJS includes for every C cell. The runtime handles signed 64-bit scalar integers, machine reals, UTF-8 strings without embedded NUL, supported numeric arrays and lists, and calls to registered heads. Values such as arbitrary-precision numbers, complex scalars, associations, and bare symbols such as `True` fall outside this subset.
+
+### Read the next argument
+
+In a callback, `args` is a `WxfArgs *` and `argc` is a `uint32_t`. Check the arity before reading. Each call below consumes **one** argument, evaluating a nested registered call when needed.
+
+| Call | C result | Use it for |
+| --- | --- | --- |
+| `wxf_next(args)` | `WxfValue` | Any supported value. Return it directly or inspect its `kind`. |
+| `wxf_next_int(args)` | `int64_t` | A scalar integer in signed 64-bit range. |
+| `wxf_next_real(args)` | `double` | A scalar machine real. Pass `2.` when the callback expects a real. |
+| `wxf_next_string(args)` | `const char *` | A NUL-terminated UTF-8 string in scratch memory. |
+| `wxf_next_array(args)` | `const WxfArray *` | A packed array, supported `NumericArray`, or homogeneous numeric list. |
+
+A `WxfValue` pairs its kind with one union member. Read `as.integer` for `WXF_INT`, `as.real` for `WXF_REAL`, `as.string` for `WXF_STRING`, and `as.array` for `WXF_ARRAY`.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Return a value
+
+All four constructors return a `WxfValue`.
+
+| Call | Parameter | Effect |
+| --- | --- | --- |
+| `wxf_int(n)` | `int64_t n` | Return a WL integer. |
+| `wxf_real(x)` | `double x` | Return a WL machine real. |
+| `wxf_string(s)` | `const char *s` | Return NUL-terminated UTF-8 text. The pointer must survive the callback. |
+| `wxf_array(a)` | `const WxfArray *a` | Return an existing array descriptor, preserving its shape, including ragged list lengths. |
+
+For example, a callback that accepts exactly one argument can use `return wxf_next(args);` to echo any supported value. A callback that always returns the same text can use `return wxf_string("ready");`. For generated text, allocate scratch for the UTF-8 bytes and one extra byte for the terminating NUL.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Return a value
+
+All four constructors return a `WxfValue`.
+
+| Call | Parameter | Effect |
+| --- | --- | --- |
+| `wxf_int(n)` | `int64_t n` | Return a WL integer. |
+| `wxf_real(x)` | `double x` | Return a WL machine real. |
+| `wxf_string(s)` | `const char *s` | Return NUL-terminated UTF-8 text. The pointer must survive the callback. |
+| `wxf_array(a)` | `const WxfArray *a` | Return an existing array descriptor, preserving its shape, including ragged list lengths. |
+
+For example, a callback that accepts exactly one argument can use `return wxf_next(args);` to echo any supported value. A callback that always returns the same text can use `return wxf_string("ready");`. For generated text, allocate scratch for the UTF-8 bytes and one extra byte for the terminating NUL.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Inspect an array
+
+`a->count` is the total element count. `a->rank` is the number of dimensions, and `a->dims` holds their sizes. The supported rank is 1–32, and the count must fit in a `uint32_t` and in the available buffers. Elements are flat and row-major. For a rectangular matrix, the zero-based index of row `r`, column `c` is `r * a->dims[1] + c`.
+
+| Call | C result | Element type |
+| --- | --- | --- |
+| `wxf_array_int(a, i)` | `int64_t` | Signed integers (`WXF_I8`, `WXF_I16`, `WXF_I32`, `WXF_I64`). |
+| `wxf_array_uint(a, i)` | `uint64_t` | Unsigned integers (`WXF_U8`, `WXF_U16`, `WXF_U32`, `WXF_U64`). |
+| `wxf_array_real(a, i)` | `double` | Floating point (`WXF_F32`, `WXF_F64`). |
+| `wxf_array_copy_native(a, dest)` | `void` | Copy all elements into caller-provided, aligned storage of the matching C type. Allocate `count × sizeof(element)` bytes. |
+
+The accessors take `const WxfArray *a` and a `uint32_t` index from zero through `count - 1`. Choose the accessor by `a->type`. Each handles byte order and alignment. Treat `a->data` as read-only. When `wire_order` is set, the data contains little-endian WXF bytes and may be unaligned.
+
+`numeric_array` records whether to preserve the WL `NumericArray` wrapper. For a ragged list, `dims` gives the first observed length at each depth, and `overrides` contains `override_count` entries of type `WxfListSize`. Each entry gives a list node’s preorder index and actual length. A rectangular array has zero overrides.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Inspect an array
+
+`a->count` is the total element count. `a->rank` is the number of dimensions, and `a->dims` holds their sizes. The supported rank is 1–32, and the count must fit in a `uint32_t` and in the available buffers. Elements are flat and row-major. For a rectangular matrix, the zero-based index of row `r`, column `c` is `r * a->dims[1] + c`.
+
+| Call | C result | Element type |
+| --- | --- | --- |
+| `wxf_array_int(a, i)` | `int64_t` | Signed integers (`WXF_I8`, `WXF_I16`, `WXF_I32`, `WXF_I64`). |
+| `wxf_array_uint(a, i)` | `uint64_t` | Unsigned integers (`WXF_U8`, `WXF_U16`, `WXF_U32`, `WXF_U64`). |
+| `wxf_array_real(a, i)` | `double` | Floating point (`WXF_F32`, `WXF_F64`). |
+| `wxf_array_copy_native(a, dest)` | `void` | Copy all elements into caller-provided, aligned storage of the matching C type. Allocate `count × sizeof(element)` bytes. |
+
+The accessors take `const WxfArray *a` and a `uint32_t` index from zero through `count - 1`. Choose the accessor by `a->type`. Each handles byte order and alignment. Treat `a->data` as read-only. When `wire_order` is set, the data contains little-endian WXF bytes and may be unaligned.
+
+`numeric_array` records whether to preserve the WL `NumericArray` wrapper. For a ragged list, `dims` gives the first observed length at each depth, and `overrides` contains `override_count` entries of type `WxfListSize`. Each entry gives a list node’s preorder index and actual length. A rectangular array has zero overrides.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Allocate storage and build a result
+
+```c
+void *wxf_alloc(WxfArgs *args, size_t bytes);
+WxfValue wxf_make_array(WxfArgs *args, WxfNumberType type,
+                        const void *data, uint32_t rank, const uint32_t *dims);
+WxfValue wxf_output_array(WxfArgs *args, WxfNumberType type,
+                          uint32_t rank, const uint32_t *dims, void **data);
+```
+
+- **`wxf_alloc`** reserves aligned, uninitialized scratch. Use it for temporary storage or a payload that must survive the callback. The runtime reclaims it. Never free it or keep its pointer for the next request.
+- **`wxf_make_array`** describes a new rectangular array of native elements. It copies the dimensions and borrows the payload until encoding. Supply scratch or other storage that survives the callback. A local dimensions array is fine. Use this form for intermediate results in nested calls.
+- **`wxf_output_array`** reserves writable native elements for the final rectangular result. Pass the address of a `void *`, fill every element, and return the resulting `WxfValue` unchanged. Call it once, in the outermost callback only. Nonempty byte arrays use the output payload directly. Wider elements can use it on a little-endian host when aligned, otherwise the runtime uses scratch.
+
+New nonempty rectangular arrays of signed integers or reals are encoded as packed arrays. Unsigned elements produce a WL `NumericArray`. Empty results use list encoding.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Allocate storage and build a result
+
+```c
+void *wxf_alloc(WxfArgs *args, size_t bytes);
+WxfValue wxf_make_array(WxfArgs *args, WxfNumberType type,
+                        const void *data, uint32_t rank, const uint32_t *dims);
+WxfValue wxf_output_array(WxfArgs *args, WxfNumberType type,
+                          uint32_t rank, const uint32_t *dims, void **data);
+```
+
+- **`wxf_alloc`** reserves aligned, uninitialized scratch. Use it for temporary storage or a payload that must survive the callback. The runtime reclaims it. Never free it or keep its pointer for the next request.
+- **`wxf_make_array`** describes a new rectangular array of native elements. It copies the dimensions and borrows the payload until encoding. Supply scratch or other storage that survives the callback. A local dimensions array is fine. Use this form for intermediate results in nested calls.
+- **`wxf_output_array`** reserves writable native elements for the final rectangular result. Pass the address of a `void *`, fill every element, and return the resulting `WxfValue` unchanged. Call it once, in the outermost callback only. Nonempty byte arrays use the output payload directly. Wider elements can use it on a little-endian host when aligned, otherwise the runtime uses scratch.
+
+New nonempty rectangular arrays of signed integers or reals are encoded as packed arrays. Unsigned elements produce a WL `NumericArray`. Empty results use list encoding.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Embed the evaluator in a C program
+
+C cells set up dispatch and encode replies automatically. When embedding WXFC in your own C program, use these two entry points directly.
+
+```c
+void wxf_dispatch_init(WxfSlot *slots, size_t slot_count,
+                       const WxfBinding *bindings, size_t binding_count);
+
+size_t wxf_eval(const void *input, size_t input_size,
+                void *scratch, size_t scratch_size,
+                void *output, size_t output_size,
+                const WxfSlot *slots, size_t slot_count);
+```
+
+1. Pair each fully qualified WL head name with its C callback in a `WxfBinding`. Call `wxf_dispatch_init` once with a power-of-two slot count large enough for all bindings. Keep the bindings, names, and slots alive for subsequent evaluations.
+2. Pass one uncompressed WXF expression to `wxf_eval`. Supply disjoint input, scratch, and output buffers. Use allocated storage for scratch and for output when exposing native multi-byte elements through `wxf_output_array`. The return value is the number of encoded bytes in `output`. Pass `NULL, 0` for the slot table if no callbacks are registered.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Embed the evaluator in a C program
+
+C cells set up dispatch and encode replies automatically. When embedding WXFC in your own C program, use these two entry points directly.
+
+```c
+void wxf_dispatch_init(WxfSlot *slots, size_t slot_count,
+                       const WxfBinding *bindings, size_t binding_count);
+
+size_t wxf_eval(const void *input, size_t input_size,
+                void *scratch, size_t scratch_size,
+                void *output, size_t output_size,
+                const WxfSlot *slots, size_t slot_count);
+```
+
+1. Pair each fully qualified WL head name with its C callback in a `WxfBinding`. Call `wxf_dispatch_init` once with a power-of-two slot count large enough for all bindings. Keep the bindings, names, and slots alive for subsequent evaluations.
+2. Pass one uncompressed WXF expression to `wxf_eval`. Supply disjoint input, scratch, and output buffers. Use allocated storage for scratch and for output when exposing native multi-byte elements through `wxf_output_array`. The return value is the number of encoded bytes in `output`. Pass `NULL, 0` for the slot table if no callbacks are registered.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+### Wolfram Language calls in a notebook
+
+| Call | Result |
+| --- | --- |
+| `CEvaluate[expr]` or `CFetch[expr]` | Wait for the active worker and return its decoded result. |
+| `CEvaluateAsync[expr]` or `CFetchAsync[expr]` | Return a promise. Use `Then` to consume the decoded reply. |
+| `CSubmit[expr]` | Submit the request without installing a result handler. Use it when only the callback’s side effect matters. |
+
+WL evaluates the argument expression before serialization. Leave the WL heads you want C to handle undefined, and use WL variables for data you want inserted into the request.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+### Wolfram Language calls in a notebook
+
+| Call | Result |
+| --- | --- |
+| `CEvaluate[expr]` or `CFetch[expr]` | Wait for the active worker and return its decoded result. |
+| `CEvaluateAsync[expr]` or `CFetchAsync[expr]` | Return a promise. Use `Then` to consume the decoded reply. |
+| `CSubmit[expr]` | Submit the request without installing a result handler. Use it when only the callback’s side effect matters. |
+
+WL evaluates the argument expression before serialization. Leave the WL heads you want C to handle undefined, and use WL variables for data you want inserted into the request.
+
+%------------------------------%EndOfCells%-------------------------------%
+
+
+
+%--------------------------------%Objects%--------------------------------%
+Key: -1209296809
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[EditorView["{}", "ReadOnly" -> True, "Selectable" -> False]]|>
+
+%-------------------------------------------------------------------------%
+Key: F2d76109f-fe1b-4f73-b3a3-8d5c4e768d0f
+%-------------------------------------------------------------------------%
+<|"Public" -> Hold[ProvidedOptions[Dataset[<|"ObjectType" -> "Symbol", "Usage" -> "C worker callback", "Documentation" -> "None", "OwnValues" -> "None", "UpValues" -> "None", "DownValues" -> "None", "SubValues" -> "None", "DefaultValues" -> "None", "NValues" -> "None", "FormatValues" -> "None", "Options" -> "None", "Attributes" -> HoldForm[{}], "FullName" -> "Global`plusOne"|>, TypeSystem`Struct[{"ObjectType", "Usage", "Documentation", "OwnValues", "UpValues", "DownValues", "SubValues", "DefaultValues", "NValues", "FormatValues", "Options", "Attributes", "FullName"}, {TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`AnyType, TypeSystem`Atom[String]}], <||>], "HashFunction" -> "V2"]]|>
+
+%-----------------------------%EndOfObjects%------------------------------%
+
+
+
+%--------------------------------%Symbols%--------------------------------%
+%-----------------------------%EndOfSymbols%------------------------------%
+
+
+
+
+
+%-----------------------------%EndOfNotebook%-----------------------------%
