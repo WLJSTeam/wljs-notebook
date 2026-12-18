@@ -49,19 +49,19 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-Here is another example
+Here is another example, where you should specify explicitly the target notebook
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-Here is another example
+Here is another example, where you should specify explicitly the target notebook
 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
 n = EvaluationNotebook[];
-Button["Message", MessageDialog["Operation completed!"]]
+Button["Message", MessageDialog["Operation completed!", "Notebook"->n]]
 
 %-------------------------------------------------------------------------%
 Props:

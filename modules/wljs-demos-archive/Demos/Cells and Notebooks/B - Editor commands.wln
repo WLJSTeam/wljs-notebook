@@ -18,7 +18,7 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 ## Editor Commands
-You can send direct commands to the cells editor using `FrontEditorSelected` expression. This function is defined only on the frontend, i.e. it has to be executed using `FrontSubmit` or `FrontFetch`.
+You can send direct commands to the cells editor using `FrontEditorSelected` expression. This function is defined only on the frontend, i.e. it has to be executed using `FrontSubmit` or `FrontEvaluate`.
 
 For example, to read the last selected text in a cell:
 
@@ -27,14 +27,14 @@ Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 ## Editor Commands
-You can send direct commands to the cells editor using `FrontEditorSelected` expression. This function is defined only on the frontend, i.e. it has to be executed using `FrontSubmit` or `FrontFetch`.
+You can send direct commands to the cells editor using `FrontEditorSelected` expression. This function is defined only on the frontend, i.e. it has to be executed using `FrontSubmit` or `FrontEvaluate`.
 
 For example, to read the last selected text in a cell:
 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-FrontFetch[FrontEditorSelected["Get"]]
+FrontEvaluate[FrontEditorSelected["Get"]]
 
 %-------------------------------------------------------------------------%
 Type: Output
@@ -48,7 +48,7 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 :::note
-`FrontFetch` is a blocking function, use `FrontFetchAsync` for buttons or any other event handlers
+`FrontEvaluate` is a blocking function, use `FrontEvaluateAsync` for buttons or any other event handlers
 :::
 
 %-------------------------------------------------------------------------%
@@ -56,13 +56,13 @@ Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 :::note
-`FrontFetch` is a blocking function, use `FrontFetchAsync` for buttons or any other event handlers
+`FrontEvaluate` is a blocking function, use `FrontEvaluateAsync` for buttons or any other event handlers
 :::
 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-Button["Read selected", Then[FrontFetchAsync[FrontEditorSelected["Get"]], Print]]
+Button["Read selected", Then[FrontEvaluateAsync[FrontEditorSelected["Get"]], Print]]
 
 %-------------------------------------------------------------------------%
 Props:
@@ -81,7 +81,7 @@ Read cursor position:
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-Button["Read selected", Then[FrontFetchAsync[FrontEditorSelected["Cursor"]], Print]]
+Button["Read selected", Then[FrontEvaluateAsync[FrontEditorSelected["Cursor"]], Print]]
 
 %-------------------------------------------------------------------------%
 Props:

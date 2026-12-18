@@ -767,6 +767,20 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
+Former `FrontFetch`, `FrontFetchAsync` now are an aliases for `FrontEvaluate` and `FrontEvaluateAsync`. Please, use the last two in the future.
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Former `FrontFetch`, `FrontFetchAsync` now are an aliases for `FrontEvaluate` and `FrontEvaluateAsync`. Please, use the last two in the future.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
 ### Separate sessions
 Python and C workers are separate for each notebook (independent processes) like `FrontSubmit` can execute expressions on individual windows. By the default it takes `EvaluationNotebook` and `CurrentWindow` from the evaluation context. But in the case of its loss you can provide it explicitly
 
@@ -801,6 +815,32 @@ Type: Output
 %-------------------------------------------------------------------------%
 ## Stability improvements
 Again we optimized how the evaluation kernel talks to the master kernel (server). It should potentially reduce crashes on saving notebooks, when a large payload is piped. __The memory consumption was reduced by 4__. We also increased the speed of a WSTP (MathLink?) buffer drainage to avoid possible overflows.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Better diagnostic messages
+If something went wrong at the runtime you will see a little __clickable__ icon. For example:
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Better diagnostic messages
+If something went wrong at the runtime you will see a little __clickable__ icon. For example:
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+Graphics[{Aboba[-3]}]
+
+%-------------------------------------------------------------------------%
+Type: Output
+%-------------------------------------------------------------------------%
+(*VB[*)(Graphics[{Aboba[-3]}])(*,*)(*"1:eJxTTMoPSmNkYGAoZgESHvk5KRAeB5BwL0osyMhMLkbI+2QWl0B4rEDCMSk/KTHz7////wHvFBFO"*)(*]VB*)
 
 %-------------------------------------------------------------------------%
 Props:
@@ -905,16 +945,6 @@ Key: Fb31e929b-7583-42df-a1be-c56a8d49e318
 Key: Ffa9d3ff1-af20-431d-a422-db9257e30b62
 %-------------------------------------------------------------------------%
 <|"Public" -> Hold[ProvidedOptions[Dataset[Association["ObjectType" -> "Symbol", "Usage" -> "Python's defined symbol", "Documentation" -> "None", "OwnValues" -> "None", "UpValues" -> "None", "DownValues" -> "None", "SubValues" -> "None", "DefaultValues" -> "None", "NValues" -> "None", "FormatValues" -> "None", "Options" -> "None", "Attributes" -> HoldForm[{}], "FullName" -> "Global`SummarizeData"], TypeSystem`Struct[{"ObjectType", "Usage", "Documentation", "OwnValues", "UpValues", "DownValues", "SubValues", "DefaultValues", "NValues", "FormatValues", "Options", "Attributes", "FullName"}, {TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`AnyType, TypeSystem`Atom[String]}], Association[]], "HashFunction" -> "V2"]]|>
-
-%-------------------------------------------------------------------------%
-Key: 48
-%-------------------------------------------------------------------------%
-<|"Public" -> Hold[EditorView["0", "ReadOnly" -> True, "Selectable" -> False]]|>
-
-%-------------------------------------------------------------------------%
-Key: 96
-%-------------------------------------------------------------------------%
-<|"Public" -> Hold[EditorView["0[0]", "ReadOnly" -> True, "Selectable" -> False]]|>
 
 %-----------------------------%EndOfObjects%------------------------------%
 

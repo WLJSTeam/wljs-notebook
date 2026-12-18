@@ -20,7 +20,7 @@ Type: Input
 # Overview
 In this guide, we explore the core ideas behind the WLJS project, what powers the UI, interactivity, and how to extend it to your own needs. As you may know from the introduction, WLJS Notebooks are web-based, which means that graphical objects, sliders, buttons, and UI elements are made with HTML/CSS and JavaScript code. If you want to create your own display function or input element that cannot be easily derived from the basic primitives of the Wolfram Language Standard library (or would be inefficient to do so), you need to write supporting JavaScript code to achieve that.
 
-To bridge the Wolfram Kernel and JavaScript environments seamlessly, we made the latter speak the same language and called it WLJS Interpreter—a small subset of the Wolfram Kernel running in the browser.
+To bridge the Wolfram Kernel and JavaScript environments seamlessly, we made the latter speak the same language and called it WLJS Interpreter - a small subset of the Wolfram Kernel running in the browser.
 
 You can define symbols and contexts that can be evaluated on the frontend only, with results fetched by the Wolfram Kernel—we refer to them as frontend symbols.
 
@@ -29,7 +29,7 @@ You can also define instanced symbols that are evaluated into scoped runtime ins
 The possibilities are limitless: from creating DOM elements and emitting sound, to using 3rd party libraries like ApexCharts or Charts.js to visualize your data in fascinating ways. Frontend symbols give you the full power to go completely beyond the Wolfram Language ecosystem and even access Bluetooth HID, GPU, and serial devices to pipe data in and out.
 
 ## Quick and Dirty
-Create a JavaScript cell, then define a function within the core object—or as we call it later, the global frontend symbol context:
+Create a JavaScript cell, then define a function within the core object or as we call it later, the global frontend symbol context:
 
 %-------------------------------------------------------------------------%
 Display: markdown
@@ -38,7 +38,7 @@ Type: Output
 # Overview
 In this guide, we explore the core ideas behind the WLJS project, what powers the UI, interactivity, and how to extend it to your own needs. As you may know from the introduction, WLJS Notebooks are web-based, which means that graphical objects, sliders, buttons, and UI elements are made with HTML/CSS and JavaScript code. If you want to create your own display function or input element that cannot be easily derived from the basic primitives of the Wolfram Language Standard library (or would be inefficient to do so), you need to write supporting JavaScript code to achieve that.
 
-To bridge the Wolfram Kernel and JavaScript environments seamlessly, we made the latter speak the same language and called it WLJS Interpreter—a small subset of the Wolfram Kernel running in the browser.
+To bridge the Wolfram Kernel and JavaScript environments seamlessly, we made the latter speak the same language and called it WLJS Interpreter - a small subset of the Wolfram Kernel running in the browser.
 
 You can define symbols and contexts that can be evaluated on the frontend only, with results fetched by the Wolfram Kernel—we refer to them as frontend symbols.
 
@@ -47,7 +47,7 @@ You can also define instanced symbols that are evaluated into scoped runtime ins
 The possibilities are limitless: from creating DOM elements and emitting sound, to using 3rd party libraries like ApexCharts or Charts.js to visualize your data in fascinating ways. Frontend symbols give you the full power to go completely beyond the Wolfram Language ecosystem and even access Bluetooth HID, GPU, and serial devices to pipe data in and out.
 
 ## Quick and Dirty
-Create a JavaScript cell, then define a function within the core object—or as we call it later, the global frontend symbol context:
+Create a JavaScript cell, then define a function within the core object or as we call it later, the global frontend symbol context:
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -80,18 +80,18 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-To evaluate it directly from the Wolfram Kernel and get the result back, use `FrontFetch`:
+To evaluate it directly from the Wolfram Kernel and get the result back, use `FrontEvaluate`:
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-To evaluate it directly from the Wolfram Kernel and get the result back, use `FrontFetch`:
+To evaluate it directly from the Wolfram Kernel and get the result back, use `FrontEvaluate`:
 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
-totalSum[Table[i, {i, 10000}]] // FrontFetch
+totalSum[Table[i, {i, 10000}]] // FrontEvaluate
 
 %-------------------------------------------------------------------------%
 Type: Output

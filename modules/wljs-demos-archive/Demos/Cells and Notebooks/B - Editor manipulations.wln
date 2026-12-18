@@ -116,7 +116,7 @@ Type: Input
 With[{win = CurrentWindow[], cell = ResultCell[]},
   EventHandler[InputButton["Read selected text"], Function[Null, 
     
-      Then[FrontFetchAsync[FrontEditorSelected["Get"]], Function[result,
+      Then[FrontEvaluateAsync[FrontEditorSelected["Get"]], Function[result,
       CellPrint[result 
         , "After"->cell];
       ]
@@ -158,7 +158,7 @@ Type: Input
 With[{win = CurrentWindow[], cell = ResultCell[]},
   EventHandler[InputButton["Read clipboard"], Function[Null, 
     
-      Then[FrontFetchAsync[ReadClipboard[]], Function[result,
+      Then[FrontEvaluateAsync[ReadClipboard[]], Function[result,
       CellPrint[result 
         , "After"->cell];
       ]
