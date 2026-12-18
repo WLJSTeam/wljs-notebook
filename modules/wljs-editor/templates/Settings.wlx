@@ -19,7 +19,7 @@ Component[OptionsPattern[]] := Module[{tempBuffer}, With[{
         "OutputCharactersLimit" -> 6000,
         "FrontEndObjectSizeLimit" -> 8,
         "SummaryBoxSizeLimit" -> 2 8 2500,
-        "EnableAutocompleteScan" -> False
+        "EnableAutocompleteScan" -> True
     |>, OptionValue["Settings"]],
 
     LoadedAssets := Table[
