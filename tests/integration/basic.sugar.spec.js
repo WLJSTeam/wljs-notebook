@@ -215,6 +215,13 @@ test.describe('Easy check for most basic decorators', () => {
     await expect(outputCell).toHaveScreenshot(['screenshorts', 'plot.png']);
   });  
 
+  test('Image', async () => {
+    await clearCell(page);
+  
+    const outputCell = await evaluate(page, 'ExampleData[{"TestImage", "Lena"}]', 99000);
+    await expect(outputCell).toHaveScreenshot(['screenshorts', 'ImageLena.png']);
+  });   
+
   test('Sphere', async () => {
     await clearCell(page);
   

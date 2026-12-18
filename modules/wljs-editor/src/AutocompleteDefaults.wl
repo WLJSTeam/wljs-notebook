@@ -15872,10 +15872,7 @@ been switched off. \
 <i>e</i><sub><i>i</i></sub> as needed. "|>, <|"label" -> "MessageDialog", 
   "type" -> "keyword", "info" -> "MessageDialog[<i>expr</i>] puts up a \
 standard message dialog that displays <i>expr</i> together with an OK \
-button.<br/><br/>MessageDialog[<i>expr</i>,{<i>lbl</i><sub>1</sub>:><i>act</i\
-><sub>1</sub>,<i>lbl</i><sub>2</sub>:><i>act</i><sub>2</sub>,...}] includes \
-buttons with labels <i>lbl</i><sub><i>i</i></sub> that evaluate the \
-corresponding <i>act</i><sub><i>i</i></sub> if clicked."|>, 
+button."|>, 
  <|"label" -> "MessageName", "type" -> "keyword", 
   "info" -> "<i>symbol</i>::<i>tag</i> is a name for a message. "|>, 
  <|"label" -> "Messages", "type" -> "keyword", "info" -> "Messages[<i>symbol<\
