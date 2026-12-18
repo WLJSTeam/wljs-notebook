@@ -69,10 +69,10 @@ function semanticSnippet() {
         }; const errText = String(err);
         //span.style.color = "rgb(255, 85, 85)";
         //span.style.background = "rgba(255, 179, 179, 0.2)";
-        span.classList.add('px-2', 'py-1', 'rounded-md', 'text-xs');
-        span.innerText = '···';
+        span.classList.add('px-2', 'py-1', 'rounded-md', 'cursor-pointer');
+        span.innerText = '⚠️';
         span.title = errText; 
-        console.error(err);
+        span.addEventListener('click', ()=>interpretate.alert(errText));
     }
 
 class EditorWidget {

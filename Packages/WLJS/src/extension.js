@@ -30,7 +30,11 @@ interpretate.anonymous = async (d, org) => {
       data = await server.getSymbol(name); //get the data
     } else {
       console.log('fetching from evaluation kernel');
-      data = await server.kernel.getSymbol(name); //get the data
+      try {
+        data = await server.kernel.getSymbol(name); //get the data
+      } catch(err) {
+        throw (`Symbol ${name} is not a dynamic symbol nor is defined on the frontend`);
+      }
     }
   }
   
