@@ -67,6 +67,24 @@ If[neuralNetLoadedQ === True,
           ]
   ];  
 
+  Unprotect[LearnedDistribution];
+  FormatValues[LearnedDistribution] = {};
+
+  
+  LearnedDistribution /: MakeBoxes[c_LearnedDistribution, StandardForm] := 
+      Module[{above, below},
+          above = Take[With[{w = Information[c, #]}, If[MatchQ[w, _?NumberQ | _String | _Quantity | True | False | Automatic | Null], {BoxForm`SummaryItem[{TextString[#], w}]}, Nothing] ] &/@ Information[c, "Properties"] // Quiet, UpTo[10] ];
+
+          BoxForm`ArrangeSummaryBox[
+             LearnedDistribution, (* head *)
+             c,      (* interpretation *)
+             None,    (* icon, use None if not needed *)
+             (* above and below must be in a format suitable for Grid or Column *)
+             above,    (* always shown content *)
+             Null (* expandable content. Currently not supported!*)
+          ]
+  ]; 
+
   Unprotect[ClassifierMeasurementsObject];
   FormatValues[ClassifierMeasurementsObject]={};
 
