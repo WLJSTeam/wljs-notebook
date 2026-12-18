@@ -263,12 +263,12 @@ var interpretate = (d, env = {}) => {
       return c[i][name](args, env);    
     }
   };
-  //WLJS Interpreter generally ignore System or Global prefixes
-  //This also counts for WXF encoder/decoder
+  //Normally this is not needed, contexts are stipped automatically on export
+  //for some older versions of WLJS it may be necessary still
   if (globalOrSystem(name)) {
     if (Array.isArray(d)) {
       d[0] = d[0].replace(/System`|Global`/, '');
-      console.log('Trying to strip System or Global context from the symbol name');
+      console.log('Resolving System/Global to core...');
       return interpretate(d, env);
     }
   }

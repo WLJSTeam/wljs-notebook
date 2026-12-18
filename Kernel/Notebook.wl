@@ -88,7 +88,7 @@ LoadCellFromFile[path_, notebook_] := Module[{stream, result, legacyQ, firstLine
 
         If[legacyQ,
             Echo["[Kernel/Notebook] Legacy notebook parsing succeeded; importing cells."];
-            With[{a = Get[path]},
+            With[{a = blockNoContext[Get[path]]},
                 Deserialize[a["serializer"], "cells", a, notebook]
             ];
             Echo["[Kernel/Notebook] Cells were replaced"];
@@ -98,6 +98,17 @@ LoadCellFromFile[path_, notebook_] := Module[{stream, result, legacyQ, firstLine
     ];
     notebook  
 ]
+
+(* resolve all WL expression of legacy WLN to System context *)
+(* unless explicitly provided as Global` or anyhting *)
+blockNoContext[expr_] := Block[{
+    $Context = "System`", (* ONLY system context is allowed *)
+    $ContextPath = {"System`"}    
+}, Module[{result = expr},
+    result
+]]
+
+SetAttributes[blockNoContext, HoldFirst]
 
 LoadFromFile[path_String | File[path_], opts: OptionsPattern[] ] := Module[{stream, notebook, legacyQ, firstLine},
     If[!FileExistsQ[path],
@@ -127,7 +138,7 @@ LoadFromFile[path_String | File[path_], opts: OptionsPattern[] ] := Module[{stre
 
             (* legacy format. Keep it for backward compatibillity! *)
             (* it does not take that much space! *)
-            With[{n = Deserialize[ Get[path] , NotebookObj[opts] ]},
+            With[{n = Deserialize[ blockNoContext[Get[path]] , NotebookObj[opts] ]},
                 If[!MatchQ[n, _NotebookObj], Return[$Failed]; ];
                 notebook = n;
                 n["Path"] = path;
@@ -163,7 +174,7 @@ LoadFromString[string_String, opts: OptionsPattern[] ] := Module[{stream, notebo
 
             (* legacy format. Keep it for backward compatibillity! *)
             (* it does not take that much space! *)
-            With[{n = Deserialize[ ImportString[string, "WL", DOSTextFormat->False], NotebookObj[opts] ]},
+            With[{n = Deserialize[ ImportString[string, "WL", DOSTextFormat->False]//blockNoContext, NotebookObj[opts] ]},
                 If[!MatchQ[n, _NotebookObj], Return[$Failed]; ];
                 notebook = n;
             ];
