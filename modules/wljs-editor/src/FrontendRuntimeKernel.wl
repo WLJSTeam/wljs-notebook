@@ -13,15 +13,13 @@ Protect[Needs]
 
 submitAllExtensions[assoc_] := With[{promise = Promise[]},
     EventFire[Internal`Kernel`CommunicationChannel, "UpdateRuntimeExtensions", <|"Promise" -> (promise), "Kernel"->Internal`Kernel`Hash, "Data"->assoc|>];
-    promise // WaitAll
 ]
 
 extendHTTPPath["HTTP Serve", OptionsPattern[] ] := With[{
     promise = Promise[]
 },
     With[{path = FileNameJoin[{pacletLocation, FileNameJoin @ OptionValue["Root"]}]},
-        EventFire[Internal`Kernel`CommunicationChannel, "UpdateRuntimeHTTPPaths", <|"Promise" -> (promise), "Kernel"->Internal`Kernel`Hash, "Path"->path|>];
-        promise // WaitAll        
+        EventFire[Internal`Kernel`CommunicationChannel, "UpdateRuntimeHTTPPaths", <|"Promise" -> (promise), "Kernel"->Internal`Kernel`Hash, "Path"->path|>];     
     ]
 ]
 
@@ -29,8 +27,7 @@ extendHTTPRoute[route_Rule] := With[{
     promise = Promise[]
 },
     With[{},
-        EventFire[Internal`Kernel`CommunicationChannel, "UpdateRuntimeHTTPRoutes", <|"Promise" -> (promise), "Kernel"->Internal`Kernel`Hash, "Route"->Association[route]|>];
-        promise // WaitAll        
+        EventFire[Internal`Kernel`CommunicationChannel, "UpdateRuntimeHTTPRoutes", <|"Promise" -> (promise), "Kernel"->Internal`Kernel`Hash, "Route"->Association[route]|>];      
     ]
 ]
 
