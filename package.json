@@ -15,6 +15,7 @@
     "test": "npx playwright test",
     "test-failed": "npx playwright test --last-failed",
     "test:electron-main": "node --test Electron/main.test.js",
+    "test:desktop-mcp": "playwright test --config tests/desktop/playwright.config.js",
     "test-update": "npx playwright test --update-snapshots",
     "test-update-failed": "npx playwright test --last-failed --update-snapshots",
     "dist-mac": "electron-builder --mac --arm64 --publish always",
