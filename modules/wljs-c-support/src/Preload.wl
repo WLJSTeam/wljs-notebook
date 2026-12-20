@@ -66,28 +66,37 @@ notebookKey[_] := If[Length[workers] == 0, CreateUUID[], RandomChoice[Keys[worke
 
 workerFor[uid_] := Lookup[workers, notebookKey[uid], $Failed];
 
+crashes[_] := 0;
+
 releaseWorker[uid_, w_cWorker] := With[{path = workerFile[w]},
     If[workers[uid] === w, KeyDropFrom[workers, uid]];
     cKill[w];
     workerFile[w] =.;
     If[StringQ[path] && FileExistsQ[path], DeleteFile[path]];
+    True
 ];
 
-onCrash[uid_][failure_] := (
-    releaseWorker[uid, failure["Worker"]];
-    EchoLabel["Warning"]["C worker crashed. Please reevaluate the .c cell to resume."];
+onCrash[uid_][failure_] := ( 
+    crashes[uid] = crashes[uid] + 1;
+    If[crashes[uid] > 6,
+        releaseWorker[uid, failure["Worker"]];
+        crashes[uid] = 0;
+        EchoLabel["Warning"]["C worker crashed more than 5 times. Please reevaluate cell or adjust the incoming data"];
+    ,
+        EchoLabel["Warning"]["C worker crashed. It will be restarted automatically"];
+    ];
 );
 
 compile[uid_, text_, onOutput_, opts___Rule] := Module[{compiler = cellCompiler[], path, next, previous},
     If[FailureQ[compiler], Return[compiler]];
     path = cCompile[text, CreateUUID["wljs-c-"], "Compiler" -> compiler, opts];
     If[FailureQ[path], Return[path]];
-    next = cLaunch[path, onCrash[uid], "OnStandardOutput" -> onOutput];
+    next = cLaunch[path, onCrash[uid], "OnStandardOutput" -> onOutput, "AutoRestart" -> True, "MaxRestarts" -> 6];
     If[FailureQ[next], DeleteFile[path]; Return[next]];
     previous = workers[uid];
     workerFile[next] = path;
     workers[uid] = next;
-    If[MatchQ[previous, _cWorker], releaseWorker[uid, previous]];
+    If[MatchQ[previous, _cWorker], crashes[uid] = 0; releaseWorker[uid, previous]];
     next
 ];
 
@@ -129,7 +138,10 @@ failedQ[t_, hash_][error_, stdout_String] := With[{
 
 Internal`Kernel`CEvaluator`Interrupt[notebook_:System`$EvaluationContext["Notebook"]] := With[{uid = notebookKey[notebook]},
     With[{w = workers[uid]},
-        If[MatchQ[w, _cWorker] && cWorkerInformation[w]["PendingRequests"] > 0, releaseWorker[uid, w]]
+        If[MatchQ[w, _cWorker] && cWorkerInformation[w]["PendingRequests"] > 0,     
+            crashes[uid] = 0;
+            releaseWorker[uid, w]
+        ]  
     ]
 ];
 
@@ -189,9 +201,6 @@ CFetch[expr_, OptionsPattern[]] := With[{w = workerFor[OptionValue["Notebook"][[
         9999999, reportFailure["Timed out waiting for the worker."]; $Failed
     ]
 ];
-
-(* rebuild autocomplete *)
-Internal`Kernel`RefreshAutocomplete[];
 
 End[]
 

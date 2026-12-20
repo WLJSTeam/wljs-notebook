@@ -153,9 +153,6 @@ PyFetch[expr_, OptionsPattern[]] := With[{w = workerFor[OptionValue["Notebook"][
     ]
 ];
 
-(* rebuild autocomplete *)
-Internal`Kernel`RefreshAutocomplete[];
-
 End[]
 
 EndPackage[]

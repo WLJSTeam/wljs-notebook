@@ -10,6 +10,7 @@
     "js": "src/kernel.js",
     "minjs": "src/kernel.js",
     "frontend": "src/Frontend.wl",
+    "kernel": "src/Stub.wl",
     "styles": "src/styles.css",
     "priority": 500,
     "category": "Cell types",
