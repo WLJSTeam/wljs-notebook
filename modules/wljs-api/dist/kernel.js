@@ -1,5 +1,18 @@
 let party;
 
+core['CoffeeLiqueur`Extensions`API`Internal`captureCell'] = async (args, env) => {
+  if (!window.electronAPI?.requestScreenshot) return false;
+  const frame = document.getElementById(await interpretate(args[0], env));
+  if (!frame) return false;
+  frame.scrollIntoView({ behavior: "instant", block: "center" });
+  const rect = frame.getBoundingClientRect();
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height);
+  if (!width || !height) return false;
+  return new Promise(resolve => window.electronAPI.requestScreenshot({
+    x: Math.round(rect.left), y: Math.round(rect.top), width, height
+  }, resolve));
+};
 core['CoffeeLiqueur`Extensions`CommandPalette`VFX`Internal`iMagicWand'] = async (args, env) => {
   const uid = interpretate(args[0], env);
   let doc = document.getElementById(uid);

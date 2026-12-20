@@ -622,6 +622,7 @@ function humanTitle(name) {
 
 function register(name, description, inputSchema, handler, options = {}) {
   const title = options.title ?? humanTitle(name);
+  const formatResult = options.formatResult ?? toMcpResult;
 
   server.registerTool(
     name,
@@ -638,7 +639,7 @@ function register(name, description, inputSchema, handler, options = {}) {
     },
     async (args) => {
       try {
-        return toMcpResult(await handler(args ?? {}));
+        return formatResult(await handler(args ?? {}));
       } catch (error) {
         return toMcpError(error);
       }
@@ -800,6 +801,26 @@ register(
   title: "Read Cell Content",
   annotations: READ_ONLY_LOCAL,
 }
+);
+
+register(
+  "render_cell",
+  "Scroll a rendered cell into view in an open WLJS desktop notebook and return its screenshot as a PNG image. Use this to inspect plots and other visual output.",
+  {
+    Id: idSchema.describe("Cell id from list_cells."),
+    MaxWidth: z.number().int().positive().optional().describe("Maximum image width in pixels. Defaults to 512."),
+  },
+  ({ Id, MaxWidth }) => wlCall("/api/notebook/cells/screenshot/", { Cell: Id, MaxWidth }),
+  {
+    title: "Render Cell",
+    annotations: READ_ONLY_LOCAL,
+    formatResult(result) {
+      if (typeof result?.Image !== "string" || !result.Image.length) {
+        throw new Error("The screenshot endpoint returned no PNG image.");
+      }
+      return { content: [{ type: "image", mimeType: "image/png", data: result.Image }] };
+    },
+  },
 );
 
 register(

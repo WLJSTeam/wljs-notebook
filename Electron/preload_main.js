@@ -121,9 +121,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   requestScreenshot: (params, cbk) => {
-    ipcRenderer.invoke('capture', params).then((result) => {
-      cbk(result);
-    });
+    ipcRenderer.invoke('capture', params).then(cbk, () => cbk(false));
   },  
 
   binaryBlobWrite: (params, cbk) => {

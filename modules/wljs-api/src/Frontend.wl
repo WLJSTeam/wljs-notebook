@@ -148,7 +148,7 @@ apiCall[request_, "/api/promise/"] := With[{id = request["Body"]["Promise"]},
         If[TrueQ[$promises[id]["ReadyQ"] ] ,
             With[{res = $promises[id]},
                 $promises[id] = .;
-                res
+                If[MatchQ[res["Result"], _failure], res["Result"], res]
             ]
         ,
             $promises[id]
@@ -344,6 +344,7 @@ apiCall[request_, "/api/notebook/cells/"] := {
     "/api/notebook/cells/list/",
     "/api/notebook/cells/getlines/",
     "/api/notebook/cells/readcontent/",
+    "/api/notebook/cells/screenshot/",
     "/api/notebook/cells/setlines/",
     "/api/notebook/cells/setlines/batch/",
     "/api/notebook/cells/insertlines/",
@@ -559,6 +560,43 @@ makeMagic[cell_] := With[{notebook = cell["Notebook"]},
     If[TrueQ[notebook["Opened"] ],
         WebUISubmit[vfx`MagicWand[ "frame-"<>cell["Hash"] ], notebook["Socket"] ];
     ];
+]
+
+captureCell;
+
+(* Capture a rendered desktop cell. The promise resolves to {"Image": "<base64 PNG>"}. *)
+apiCall[request_, "/api/notebook/cells/screenshot/"] := Module[{body = request["Body"]},
+    With[
+        {
+            cell = cell`HashMap[ fromAlias[body["Cell"]] ],
+            maxWidth = Lookup[body, "MaxWidth", 512]
+        },
+        If[!MatchQ[cell, _cell`CellObj], Return[failure["Cell not found"], Module] ];
+        If[!IntegerQ[maxWidth] || maxWidth <= 0, Return[failure["MaxWidth must be a positive integer"], Module]];
+        With[{notebook = cell["Notebook"]},
+            If[!TrueQ[notebook["Opened"]], Return[failure["Notebook is not opened"], Module]];
+            With[{p = Promise[]},
+                Then[WebUIFetch[captureCell["frame-" <> cell["Hash"]], notebook["Socket"]],
+                    Function[data, EventFire[p, "Resolve", screenshotResult[data, maxWidth]]],
+                    Function[error, EventFire[p, "Resolve", failure["Failed to fetch the cell screenshot"]]]
+                ];
+                p
+            ]
+        ]
+    ]
+]
+
+screenshotResult[data_, maxWidth_] := Module[{prefix = "data:image/png;base64,", encoded, img},
+    If[!StringQ[data] || !StringStartsQ[data, prefix],
+        Return[failure["Could not capture the cell. Open it in the WLJS desktop app."]]
+    ];
+    encoded = StringDrop[data, StringLength[prefix]];
+    img = Quiet[ImportByteArray[BaseDecode[encoded], "PNG"]];
+    If[!ImageQ[img], Return[failure["Failed to read the captured PNG"]]];
+    If[First[ImageDimensions[img]] > maxWidth,
+        encoded = BaseEncode[ExportByteArray[ImageResize[img, maxWidth], "PNG"]]
+    ];
+    If[StringQ[encoded], <|"Image" -> encoded|>, failure["Failed to encode the cell screenshot"]]
 ]
 
 
