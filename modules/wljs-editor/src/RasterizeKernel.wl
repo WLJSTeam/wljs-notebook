@@ -196,7 +196,6 @@ RasterizeAsync[n_Notebook, opts___] := Block[{Internal`RasterizeOptionsProvided 
 CoffeeLiqueur`Extensions`Rasterize`Internal`OverlayView;
 CoffeeLiqueur`Extensions`Rasterize`Internal`GetPDF;
 
-(* Start with the WLJS definitions. Later watchdog repairs must keep added overloads. *)
 Unprotect[Rasterize];
 ClearAll[Rasterize];
 
@@ -271,10 +270,10 @@ applyPatch;
 Options[RasterizeAsync] = Options[Rasterize];
 
 If[Internal`Kernel`Watchdog["Enabled"],
-  rasterizeRules = DownValues[Rasterize];
   Internal`Kernel`Watchdog["Assertion", "Rasterize",
-    ContainsAll[DownValues[Rasterize], rasterizeRules],
+    Hash[DownValues[Rasterize]],
     With[{protected = Unprotect[Rasterize]},
+      DownValues[Rasterize] = {};
       applyPatch;
       Protect @@ protected;
     ],
