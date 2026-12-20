@@ -21,7 +21,7 @@ Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 # WLJS *3.4.0* release notes
-Sun 13 Dec 2026 21:39:22
+Sun 20 Dec 2026 14:12:18
 
 %-------------------------------------------------------------------------%
 Props:
@@ -815,6 +815,22 @@ Type: Output
 %-------------------------------------------------------------------------%
 ## Stability improvements
 Again we optimized how the evaluation kernel talks to the master kernel (server). It should potentially reduce crashes on saving notebooks, when a large payload is piped. __The memory consumption was reduced by 4__. We also increased the speed of a WSTP (MathLink?) buffer drainage to avoid possible overflows.
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## New MCP tool
+You can ask your agent to "look" at any cell in the notebook. A new tool `render_cell(Id, maxWIdth)` will capture a screenshot and provide it as the output to your model
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## New MCP tool
+You can ask your agent to "look" at any cell in the notebook. A new tool `render_cell(Id, maxWIdth)` will capture a screenshot and provide it as the output to your model
 
 %-------------------------------------------------------------------------%
 Props:
