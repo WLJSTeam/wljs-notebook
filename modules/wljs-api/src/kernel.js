@@ -5,6 +5,8 @@ core['CoffeeLiqueur`Extensions`API`Internal`captureCell'] = async (args, env) =>
   const frame = document.getElementById(await interpretate(args[0], env));
   if (!frame) return false;
   frame.scrollIntoView({ behavior: "instant", block: "center" });
+  // Give Chromium a paint between scrolling and Electron capturing the viewport.
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const rect = frame.getBoundingClientRect();
   const width = Math.round(rect.width);
   const height = Math.round(rect.height);

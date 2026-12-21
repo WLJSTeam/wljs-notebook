@@ -13,7 +13,7 @@ test('render_cell is discoverable in read-only mode', async ({ desktop }) => {
   expect(render.inputSchema.properties).toHaveProperty('MaxWidth');
 });
 
-test('render_cell returns a decodable PNG at the requested, default and native widths', async ({ desktop, notebook }) => {
+test('render_cell captures an offscreen cell on the first call and respects MaxWidth', async ({ desktop, notebook }) => {
   const { page, cells } = notebook;
   const cell = cells.find(cell => cell.Type === 'Input');
   // Give the cell a recognizable background and stable geometry across displays.
@@ -49,6 +49,16 @@ test('render_cell returns a decodable PNG at the requested, default and native w
     return dimensions;
   };
 
+  // Start with a different color filling the viewport, so a stale capture is detectable.
+  await frame.evaluate(async el => {
+    const scroller = el.closest('.ccontainer');
+    const neighbor = document.createElement('div');
+    Object.assign(neighbor.style, { height: '200vh', backgroundColor: '#006ac0' });
+    scroller.prepend(neighbor);
+    scroller.scrollTop = 0;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  expect(await frame.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await page.evaluate(() => innerHeight));
   const native = await render({ MaxWidth: 10000 });
   expect(native.width).toBeGreaterThan(512);
   expect(native.width).toBeLessThan(10000);

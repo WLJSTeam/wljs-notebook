@@ -102,7 +102,9 @@ Export["scene.png", image]
 
 ## Inspecting and exporting the rendered result
 
-To obtain an image of what WLJS actually displayed, use `Rasterize[plot, "ExposureTime" -> 5]`. The result is an `Image`, which can be inspected or exported with `Export["figure.png", image]`. Labels, legends, insets, LaTeX, and 3D rendering can finish asynchronously; increase the exposure time only if the capture is incomplete. For a PDF of the composed expression, use `Export["figure.pdf", plot, "ExposureTime" -> 5]` directly.
+For an MCP agent inspecting a plot, prefer `render_cell` in the open desktop notebook. Pass the **output** cell ID returned by `evaluate_cell` or found with `list_cells`, for example `render_cell({"Id": "007"})`. The tool returns the displayed plot as a PNG. A plot larger than the notebook viewport may be clipped.
+
+When notebook code needs an `Image`, use `image = Rasterize[plot, "ExposureTime" -> 5]`. To save it as a PNG, use `Export["figure.png", image]`. Labels, legends, insets, LaTeX, and 3D rendering can finish asynchronously; increase the exposure time only if the capture is incomplete. For a PDF of the composed expression, use `Export["figure.pdf", plot, "ExposureTime" -> 5]` directly.
 
 Frontend `Rasterize` and PDF `Export` require the WLJS desktop app; they are unavailable in server mode. These are blocking operations.
 

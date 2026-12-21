@@ -800,7 +800,7 @@ register(
 
 register(
   "render_cell",
-  "Scroll a rendered cell into view in an open WLJS desktop notebook and return its screenshot as a PNG image. Use this to inspect plots and other visual output.",
+  "Scroll a rendered cell into view in an open WLJS desktop notebook and return its screenshot as a PNG image. Use this to inspect plots and other visual output. Cells wider or taller than the notebook viewport may be clipped.",
   {
     Id: idSchema.describe("Cell id from list_cells."),
     MaxWidth: z.number().int().positive().optional().describe("Maximum image width in pixels. Defaults to 512."),
