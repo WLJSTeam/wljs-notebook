@@ -1,0 +1,135 @@
+name: Rebuild GNU/Linux packages for the latest release
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild-latest-linux-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.latest.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Match the selected revision to the latest published release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          version=$(jq -r .version package.json)
+          if [[ "$tag" != "v$version" ]]; then
+            echo "::error::Selected revision has version $version, but the latest release is $tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+      USE_SYSTEM_FPM: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '23'
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libuv1-dev rpm ruby-dev xz-utils
+          sudo gem install fpm --no-document
+          npm install
+
+      - name: Build Linux packages and updater manifest
+        run: |
+          targets=(deb zip appimage)
+          if [[ "$ARCH" == x64 ]]; then
+            targets+=(rpm)
+          fi
+          npx --no-install electron-builder --linux "${targets[@]}" "--$ARCH" \
+            --config.productName=wljs-notebook --publish never
+
+      - name: Verify RPM installation on openSUSE Leap 16.0
+        if: matrix.arch == 'x64'
+        run: |
+          docker run --rm --volume "$PWD/dist:/packages:ro" opensuse/leap:16.0 \
+            bash -euc '
+              rpm_path=(/packages/*.rpm)
+              zypper --non-interactive --no-gpg-checks install --no-recommends "${rpm_path[0]}"
+              rpm -q "$(rpm -qp --queryformat "%{NAME}" "${rpm_path[0]}")"
+            '
+
+      - name: Collect release assets
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          prefix="dist/wljs-notebook-${TAG#v}"
+          files=("$prefix-$ARCH-gnulinux.zip")
+          if [[ "$ARCH" == x64 ]]; then
+            files+=("$prefix-amd64-gnulinux.deb" "$prefix-x86_64-gnulinux.AppImage"
+                    "$prefix-x86_64-gnulinux.rpm" dist/latest-x64-linux.yml)
+          else
+            files+=("$prefix-arm64-gnulinux.deb" "$prefix-arm64-gnulinux.AppImage"
+                    dist/latest-arm64-linux-arm64.yml)
+          fi
+          mkdir release-assets
+          for file in "${files[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Missing or empty release asset: $file"
+              exit 1
+            fi
+          done
+          mv "${files[@]}" release-assets/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release-${{ matrix.arch }}
+          path: release-assets/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Replace Linux packages, then update their manifests
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" != "$TAG" ]]; then
+            echo "::error::The latest release changed from $TAG to $latest during the build"
+            exit 1
+          fi
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*-gnulinux.*
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber latest-*-linux*.yml
