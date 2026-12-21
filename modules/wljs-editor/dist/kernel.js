@@ -29474,7 +29474,7 @@ const transferFiles = async (list, ev, view, handler) => {
 
     if (list.length == 0) return;
 
-    if (handler.pasteTypeAsk) {
+    if (handler.pasteTypeAsk && window.electronAPI) {
       const ch = await handler.pasteTypeAsk(view, ['Import a file', 'Import a path', 'Insert a path']);
       switch (ch) {
         case 2:
@@ -29486,9 +29486,7 @@ const transferFiles = async (list, ev, view, handler) => {
       }
     }
 
-    // Event channels are keyed by strings on the Wolfram side. The legacy
-    // transport stringified this value implicitly, whereas WXF preserves a
-    // JavaScript number and leaves the follow-up File/Chunk events unmatched.
+    // Event channels are keyed by strings on the Wolfram side.
     const id = String(new Date().valueOf());
     let count = 0;
 
