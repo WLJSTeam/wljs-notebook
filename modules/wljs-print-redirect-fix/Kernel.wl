@@ -10,6 +10,10 @@ Begin["`Internal`"]
 time = AbsoluteTime[];
 cnt = 0;
 
+(* for over a year, we could not find it's roots *)
+(* [TODO] *)
+strangePartd = ___~~"Part::partd: Part specification date[[1]]"~~___;
+
 DefineOutputStreamMethod["MasterEchoPrint",
    {
       "ConstructorFunction" -> 
@@ -105,7 +109,7 @@ DefineOutputStreamMethod["MasterEchoWarning",
      nBytes = Length[bytes];
      Block[{$Output = {}},
         With[{str = bytes // ByteArray // ByteArrayToString // StringTrim},
-            If[StringLength[str] > 0 && str =!= "Null", EventFire[Internal`Kernel`RemoteEvent[ Internal`Kernel`Hash ], "Warning", str] ]; 
+            If[StringLength[str] > 0 && str =!= "Null" && !StringMatchQ[str, strangePartd], EventFire[Internal`Kernel`RemoteEvent[ Internal`Kernel`Hash ], "Warning", str] ]; 
         ];
      ];
      state["pos"] += nBytes;

@@ -318,13 +318,13 @@ fitToBudget[expr_, maxChars_Integer, OptionsPattern[]] :=
 Unprotect[Shallow];
 ClearAll[Shallow];
 
-Shallow /: MakeBoxes[Shallow[expr_], StandardForm] := fitToBudget[expr, 1000]
-Shallow /: MakeBoxes[Shallow[expr_, depth_Integer], StandardForm] := expressionSchema[expr, depth, 3, 80, 1500]
-Shallow /: MakeBoxes[Shallow[expr_, {depth_Integer, length_Integer}], StandardForm] := expressionSchema[expr, depth, length, 80, 1500]
+Shallow /: MakeBoxes[Shallow[expr_], StandardForm] := fitToBudget[expr, 1000] // Quiet
+Shallow /: MakeBoxes[Shallow[expr_, depth_Integer], StandardForm] := expressionSchema[expr, depth, 3, 80, 1500]  // Quiet
+Shallow /: MakeBoxes[Shallow[expr_, {depth_Integer, length_Integer}], StandardForm] := expressionSchema[expr, depth, length, 80, 1500]  // Quiet
 
-Shallow /: MakeBoxes[Shallow[expr_, {depth_Integer, length_Integer, string_Integer}], StandardForm] := expressionSchema[expr, depth, length, string, 1500]
+Shallow /: MakeBoxes[Shallow[expr_, {depth_Integer, length_Integer, string_Integer}], StandardForm] := expressionSchema[expr, depth, length, string, 1500]  // Quiet
 
-Shallow /: MakeBoxes[Shallow[expr_, {depth_Integer, length_Integer, string_Integer, max_Integer}], StandardForm] := expressionSchema[expr, depth, length, string, max]
+Shallow /: MakeBoxes[Shallow[expr_, {depth_Integer, length_Integer, string_Integer, max_Integer}], StandardForm] := expressionSchema[expr, depth, length, string, max]  // Quiet
 
 Protect[Shallow]
 
