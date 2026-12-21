@@ -174,6 +174,22 @@ const SKILL_DOCS = [
     text: readBundledMarkdown("./skills/javascript.md"),
   },
   {
+    key: "c-cells",
+    title: "C Cells",
+    uri: "wljs://skills/c",
+    summary: "Compile .c cell callbacks and call the notebook's C worker with CEvaluate or CEvaluateAsync.",
+    aliases: [".c", "c cell", "c cells", "cevaluate", "cevaluateasync", "wxfvalue", "wxfargs"],
+    text: readBundledMarkdown("./skills/c.md"),
+  },
+  {
+    key: "python",
+    title: "Python Cells",
+    uri: "wljs://skills/python",
+    summary: "Run .py cells in a shared notebook session and call Python handlers with PyEvaluate or PyEvaluateAsync.",
+    aliases: [".py", "pyevaluate", "pyevaluateasync", "numpy"],
+    text: readBundledMarkdown("./skills/python.md"),
+  },
+  {
     key: "markdown",
     title: "Markdown Cells",
     uri: "wljs://skills/markdown",
@@ -234,7 +250,7 @@ This will output **markdown**.
 Bundled resources are available at: wljs://skills/*
 
 Cell rules:
-- Cell type is determined only by the first line of input cell: .md, .html, .js, .mjs, .mermaid, .slide, .slides, .wlx, .sh, .latex, a filename marker, or no marker for plain Wolfram Language.
+- Cell type is determined only by the first line of input cell: .md, .html, .js, .mjs, .c, .py, .mermaid, .slide, .slides, .wlx, .sh, .latex, a filename marker, or no marker for plain Wolfram Language.
 - Line numbers are 1-indexed and inclusive.
 - Deleting an input also deletes its outputs; do not delete unless explicitly asked.
 - Avoid Print and Abort in Wolfram cells.
