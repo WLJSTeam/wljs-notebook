@@ -1,7 +1,20 @@
 import { test, expect } from './fixtures';
+import path from 'node:path';
 
 // A valid image must survive even when ordinary MCP text is truncated.
 test.use({ desktopEnv: { MCP_TEXT_MAX_CHARS: '8' } });
+
+async function samplePng(page, data, sampleY) {
+  return page.evaluate(async ({ data, sampleY }) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.drawImage(img, 0, 0, 100, 100);
+    const pixel = [...ctx.getImageData(50, sampleY, 1, 1).data];
+    return { width: img.naturalWidth, height: img.naturalHeight, pixel };
+  }, { data, sampleY });
+}
 
 test('render_cell is discoverable in read-only mode', async ({ desktop }) => {
   const { tools } = await desktop.client.listTools();
@@ -30,15 +43,7 @@ test('render_cell captures an offscreen cell on the first call and respects MaxW
     expect(image.type).toBe('image');
     expect(image.mimeType).toBe('image/png');
     expect(Buffer.from(image.data, 'base64').subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    const dimensions = await page.evaluate(async data => {
-      const img = new Image();
-      img.src = 'data:image/png;base64,' + data;
-      await img.decode();
-      const ctx = document.createElement('canvas').getContext('2d');
-      ctx.drawImage(img, 0, 0, 100, 100);
-      const pixel = [...ctx.getImageData(50, 90, 1, 1).data];
-      return { width: img.naturalWidth, height: img.naturalHeight, pixel };
-    }, image.data);
+    const dimensions = await samplePng(page, image.data, 90);
     // Display color profiles can shift exact channel values. The orange patch
     // distinguishes this cell from a blank capture or a different window.
     const [red, green, blue, alpha] = dimensions.pixel;
@@ -59,6 +64,17 @@ test('render_cell captures an offscreen cell on the first call and respects MaxW
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   expect(await frame.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(await page.evaluate(() => innerHeight));
+  // Reproduce a cached first readback even on a fast compositor.
+  const window = await desktop.app.browserWindow(page);
+  await window.evaluate(async win => {
+    const contents = win.webContents;
+    const previous = await contents.capturePage();
+    const capturePage = contents.capturePage;
+    contents.capturePage = async area => {
+      contents.capturePage = capturePage;
+      return previous.crop(area);
+    };
+  });
   const native = await render({ MaxWidth: 10000 });
   expect(native.width).toBeGreaterThan(512);
   expect(native.width).toBeLessThan(10000);
@@ -67,6 +83,46 @@ test('render_cell captures an offscreen cell on the first call and respects MaxW
     expect(image.width).toBe(width);
     expect(Math.abs(image.height - native.height * width / native.width)).toBeLessThanOrEqual(1);
   }
+});
+
+test.describe('3.4.0 release notes', () => {
+  test.use({ notebookFile: path.resolve(__dirname, '../../modules/wljs-demos-archive/Demos/Release notes/3.4.0.wln') });
+
+  test('render_cell returns the requested markdown on the first capture after each long scroll', async ({ desktop, notebook }) => {
+    const { page, cells } = notebook;
+    await page.addStyleTag({ content: '[aria-live="assertive"].fixed { display: none }' });
+    const window = await desktop.app.browserWindow(page);
+    await window.evaluate(win => win.hide());
+    const markdown = cells.filter(cell => cell.Type === 'Output' && cell.Display === 'markdown');
+    // Mark each target with a different color so the PNG identifies the cell.
+    for (const [text, cell, color] of [
+      ['Fixed compatibility with WL < 15.0', markdown.at(-1), [255, 0, 0]],
+      ['WLJS 3.4.0 release notes', markdown[0], [0, 255, 0]],
+      ['New MCP tools', markdown[23], [0, 0, 255]],
+      ['A small Wolfram Language interpreter runs inside Python', markdown[6], [255, 0, 255]],
+      ['Four ways to evaluate the same expression', markdown[19], [0, 255, 255]],
+    ]) {
+      const target = page.getByText(text).filter({ visible: true });
+      const offscreen = await target.evaluate((el, color) => {
+        const frame = el.closest('.cframe');
+        const marker = document.createElement('div');
+        Object.assign(marker.style, {
+          position: 'absolute', inset: '40%', zIndex: '1', background: 'rgb(' + color.join(',') + ')',
+        });
+        frame.append(marker);
+        const rect = frame.getBoundingClientRect();
+        return rect.bottom < 0 || rect.top > innerHeight;
+      }, color);
+      expect(offscreen, text).toBe(true);
+
+      const result = await desktop.callTool('render_cell', { Id: cell.Id });
+      expect(result.isError, result.content[0]?.text).toBeFalsy();
+      expect(result.content[0].type).toBe('image');
+      const { pixel } = await samplePng(page, result.content[0].data, 50);
+      // Allow for the display color profile when identifying the marker.
+      expect(pixel.map(channel => channel > 128 ? 255 : 0), text).toEqual([...color, 255]);
+    }
+  });
 });
 
 test('small PNGs keep their bytes and malformed PNGs report a tool error', async ({ desktop, notebook }) => {

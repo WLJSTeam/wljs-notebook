@@ -4,16 +4,24 @@ core['CoffeeLiqueur`Extensions`API`Internal`captureCell'] = async (args, env) =>
   if (!window.electronAPI?.requestScreenshot) return false;
   const frame = document.getElementById(await interpretate(args[0], env));
   if (!frame) return false;
+  const screenshot = area => new Promise(resolve => window.electronAPI.requestScreenshot(area, resolve));
+  const before = frame.getBoundingClientRect();
   frame.scrollIntoView({ behavior: "instant", block: "center" });
-  // Give Chromium a paint between scrolling and Electron capturing the viewport.
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  const rect = frame.getBoundingClientRect();
+  let rect = frame.getBoundingClientRect();
+  if (rect.top !== before.top || rect.left !== before.left) {
+    // Electron's first readback can use the pre-scroll surface. Discard a one-pixel
+    // capture and give the compositor time to present the new viewport.
+    await screenshot({ x: 0, y: 0, width: 1, height: 1 });
+    await new Promise(resolve => setTimeout(resolve, 100));
+    rect = frame.getBoundingClientRect();
+  }
   const width = Math.round(rect.width);
   const height = Math.round(rect.height);
   if (!width || !height) return false;
-  return new Promise(resolve => window.electronAPI.requestScreenshot({
+  return screenshot({
     x: Math.round(rect.left), y: Math.round(rect.top), width, height
-  }, resolve));
+  });
 };
 core['CoffeeLiqueur`Extensions`CommandPalette`VFX`Internal`iMagicWand'] = async (args, env) => {
   const uid = interpretate(args[0], env);
