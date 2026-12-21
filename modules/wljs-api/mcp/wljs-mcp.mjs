@@ -997,7 +997,7 @@ register(
         compact({ Cell, TimeLimit, MaxCharacters, Summarize }),
         {
           wait: true,
-          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + lookup(TimeLimit, 20),
+          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit ?? 20),
         },
       )},
       {
@@ -1015,11 +1015,6 @@ register(
     ({ Cell }) => wlCall("/api/notebook/cells/project/", { Cell }),
   );
 
-  const lookup = (number, def) => {
-    if (!number) return def;
-    return number;
-  };
-  
   register(
     "kernel_evaluate",
     "Evaluate Wolfram Language directly in a ready kernel without a notebook cell. The output is capped by MaxCharacters; if Summarize is true, over-limit output is summarized to fit instead of truncated. Can execute arbitrary WL code.",
@@ -1039,7 +1034,7 @@ register(
         compact({ Expression, Kernel, TimeLimit, MaxCharacters, Summarize }),
         {
           wait: true,
-          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + lookup(TimeLimit, 20),
+          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit ?? 20),
         },
       ),
       {
@@ -1760,7 +1755,7 @@ async function runWljsCli(app, args, { stdout, stderr }) {
           compact({ Expression, Directory: resolve(), Kernel, TimeLimit, Summarize }),
           {
             wait: true,
-            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + cliTimeLimitMs(TimeLimit),
+            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit),
           },
         ),
       );
@@ -1781,7 +1776,7 @@ async function runWljsCli(app, args, { stdout, stderr }) {
           compact({ Cell, TimeLimit, MaxCharacters, Summarize }),
           {
             wait: true,
-            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + cliTimeLimitMs(TimeLimit),
+            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit),
           },
         ),
       );
@@ -2023,7 +2018,7 @@ function parseCliMaxCharacters(opts) {
   return parsePositiveIntParam(raw, "--max-characters");
 }
 
-function cliTimeLimitMs(timeLimit) {
+function timeLimitMs(timeLimit) {
   return Number.isFinite(timeLimit) && timeLimit > 0 ? timeLimit * 1000 : 0;
 }
 

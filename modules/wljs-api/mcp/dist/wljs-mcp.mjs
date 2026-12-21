@@ -47083,7 +47083,7 @@ ${skillIndexText()}`
           compact({ Cell, TimeLimit, MaxCharacters, Summarize }),
           {
             wait: true,
-            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + lookup(TimeLimit, 20)
+            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit ?? 20)
           }
         );
       },
@@ -47100,10 +47100,6 @@ ${skillIndexText()}`
       },
       ({ Cell }) => wlCall("/api/notebook/cells/project/", { Cell })
     );
-    const lookup = (number3, def) => {
-      if (!number3) return def;
-      return number3;
-    };
     register(
       "kernel_evaluate",
       "Evaluate Wolfram Language directly in a ready kernel without a notebook cell. The output is capped by MaxCharacters; if Summarize is true, over-limit output is summarized to fit instead of truncated. Can execute arbitrary WL code.",
@@ -47119,7 +47115,7 @@ ${skillIndexText()}`
         compact({ Expression, Kernel, TimeLimit, MaxCharacters, Summarize }),
         {
           wait: true,
-          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + lookup(TimeLimit, 20)
+          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit ?? 20)
         }
       ),
       {
@@ -47750,7 +47746,7 @@ async function runWljsCli(app, args, { stdout, stderr }) {
           compact({ Expression, Directory: resolve(), Kernel, TimeLimit, Summarize }),
           {
             wait: true,
-            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + cliTimeLimitMs(TimeLimit)
+            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit)
           }
         )
       );
@@ -47769,7 +47765,7 @@ async function runWljsCli(app, args, { stdout, stderr }) {
           compact({ Cell, TimeLimit, MaxCharacters, Summarize }),
           {
             wait: true,
-            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + cliTimeLimitMs(TimeLimit)
+            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit)
           }
         )
       );
@@ -47967,7 +47963,7 @@ function parseCliMaxCharacters(opts) {
   }
   return parsePositiveIntParam(raw, "--max-characters");
 }
-function cliTimeLimitMs(timeLimit) {
+function timeLimitMs(timeLimit) {
   return Number.isFinite(timeLimit) && timeLimit > 0 ? timeLimit * 1e3 : 0;
 }
 function extractKernelEvalOptions(args) {
