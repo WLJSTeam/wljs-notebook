@@ -506,6 +506,9 @@ async function createAndWaitForNotebook(app, nocells=true, timeoutMs = runtimeCo
 export function createWlMcpServer(app, options = {}) {
   if (options && Object.keys(options).length > 0) configureWlMcp(options);
 
+  // Public origin label, independent of the transport session credential.
+  const evaluationSession = randomUUID();
+
   const server = new McpServer(
     {
       name: "wljs-notebook-mcp-proxy",
@@ -779,11 +782,17 @@ register(
 
 register(
   "list_kernels",
-  "List all kernels available",
+  "List ready kernels. APIBusy means wljs-api has submitted an evaluation. Origin identifies that request, including the job and session for detached MCP work. Independent notebook activity is outside this view.",
   {
 
   },
-  ({  }) => wlCall("/api/kernel/list/", {  }),
+  async () => {
+    const kernels = await wlCall("/api/kernel/list/", {});
+    for (const kernel of kernels) {
+      if (kernel.Origin?.Type === "MCP") kernel.Origin.ThisSession = kernel.Origin.Session === evaluationSession;
+    }
+    return kernels;
+  },
   {
   title: "List Kernels",
   annotations: READ_ONLY_LOCAL,
@@ -1010,9 +1019,12 @@ register(
   const detachedSchema = z.boolean().optional().describe(
     "Return a job ID immediately. Call get_pending to collect the result. Default is false."
   );
+  const timeLimitSchema = z.number().optional().describe(
+    "Evaluation time limit in seconds. Defaults to unlimited for detached jobs and 20 seconds for synchronous calls."
+  );
 
-  async function evaluate(path, { Detached, ...body }) {
-    const initial = await wlPost(path, compact(body));
+  async function evaluate(path, body) {
+    const initial = await wlPost(path, compact({ ...body, Session: evaluationSession }));
     if (!isPromiseEnvelope(initial)) return initial;
 
     const detach = () => {
@@ -1024,7 +1036,7 @@ register(
       jobs.set(JobId, { JobId, promise: initial.Promise });
       return { JobId, Status: "pending", Message: "Call get_pending to collect the result." };
     };
-    if (Detached) return detach();
+    if (body.Detached) return detach();
     return pollPromise(initial.Promise, {
       timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(body.TimeLimit ?? 20),
       onTimeout: detach,
@@ -1078,18 +1090,18 @@ register(
 
   register(
     "get_pending",
-    "Check evaluation jobs in this session. With no arguments, returns running jobs and previously unread results or errors. A finished job remains retrievable by ID for five minutes after reading.",
+    "Check evaluation jobs in this session. With no arguments, returns pending jobs and previously unread results or errors. A finished job remains retrievable by ID for five minutes after reading.",
     { JobId: idSchema.optional().describe("Check only this job ID.") },
     getPending,
   );
 
   register(
     "evaluate_cell",
-    "Evaluate an input cell with 20 seconds timeout interval. Output cells are created by evaluation. Returns output cell metadata when evaluation finishes. Use read_content on output ids. If Summarize is true, output expression is summarized",
+    "Evaluate an input cell and return metadata for the output cells it creates. Use read_content on output IDs. If Summarize is true, output expressions are summarized.",
     {
       Cell: z.string().min(1).describe("Input cell hash/id."),
       Detached: detachedSchema,
-      TimeLimit: z.number().optional().describe("Optional time limit in seconds."),
+      TimeLimit: timeLimitSchema,
       MaxCharacters: lineNumberSchema.optional().describe("Optional maximum characters for wolfram output. Default is 1000."),
       Summarize: z.boolean().optional().describe("When true, summarize wolfram output expressions. Default is false.")
     },
@@ -1108,9 +1120,18 @@ register(
 
   register(
     "kernel_abort",
-    "Interrupt the current evaluation on the selected kernel, including work started by a notebook or another client. Removes all pending evaluation jobs on that kernel across sessions. Defaults to the first ready kernel.",
-    { Kernel: idSchema.optional().describe("Kernel ID from list_kernels, or its full hash.") },
-    args => wlPost("/api/kernel/abort/", compact(args)),
+    "With JobId, remove a queued job from this session. If already submitted, send a global interrupt to its kernel and advance the API queue. This can interrupt notebook work running ahead of the job. Work already sent to the kernel can still execute. With Kernel, interrupt the shared kernel and remove its pending API jobs across sessions. Omitting both targets the first ready kernel.",
+    z.object({
+      Kernel: idSchema.optional().describe("Kernel ID from list_kernels, or its full hash."),
+      JobId: idSchema.optional().describe("Detached job ID returned to this session. Use alone."),
+    }).strict(),
+    ({ Kernel, JobId }) => {
+      if (JobId === undefined) return wlPost("/api/kernel/abort/", compact({ Kernel }));
+      if (Kernel !== undefined) throw new Error("Specify either JobId or Kernel.");
+      const job = jobs.get(JobId);
+      if (!job || job.finished) throw new Error("No pending job with this JobId in this session.");
+      return wlPost("/api/kernel/abort/", { JobId, Promise: job.promise });
+    },
     { title: "Abort Kernel Evaluation", annotations: MUTATING_DESTRUCTIVE_LOCAL }
   );
 
@@ -1124,7 +1145,7 @@ register(
         .describe("Wolfram Language expression to evaluate."),
       Kernel: z.string().optional().describe("Optional kernel hash/id."),
       Detached: detachedSchema,
-      TimeLimit: z.number().optional().describe("Optional time limit in seconds."),
+      TimeLimit: timeLimitSchema,
       MaxCharacters: z.number().optional().describe("Optional maximum returned characters after evaluation. Default is 2500"),
       Summarize: z.boolean().optional().describe("When true, summarize over-limit output to fit MaxCharacters instead of truncating it. Default is false")
     },
