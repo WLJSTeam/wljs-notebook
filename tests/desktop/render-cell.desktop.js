@@ -6,6 +6,7 @@ test.use({ desktopEnv: { MCP_TEXT_MAX_CHARS: '8' } });
 test('render_cell is discoverable in read-only mode', async ({ desktop }) => {
   const { tools } = await desktop.client.listTools();
   expect(tools.map(tool => tool.name)).not.toContain('evaluate_cell');
+  expect(tools.map(tool => tool.name)).not.toContain('kernel_abort');
   const render = tools.find(tool => tool.name === 'render_cell');
   expect(render.annotations.readOnlyHint).toBe(true);
   expect(render.inputSchema.required).toEqual(['Id']);

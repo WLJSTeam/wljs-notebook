@@ -104,10 +104,18 @@ HTTPAPICall[request_] := With[{type = request["Path"]},
       If[PromiseQ[raw], With[{id = raw[[1]]},
         $promises[id] = <|"ReadyQ" -> False|>;
         Then[raw, Function[result,
-            $promises[id] = <|"ReadyQ" -> True, "Result"->result|>;
+            If[KeyExistsQ[$promises, id],
+                $promises[id] = If[result === $Aborted,
+                    <|"ReadyQ" -> True, "Aborted" -> True, "Result" -> "$Aborted"|>,
+                    <|"ReadyQ" -> True, "Result" -> result|>
+                ]
+            ];
         ] ];
 
-        makeResponce[<|"Promise"->id|>]
+        makeResponce[If[MemberQ[{"/api/kernel/evaluate/", "/api/notebook/cells/evaluate/"}, type],
+            <|"Promise" -> id, "JobId" -> toAlias[id]|>,
+            <|"Promise" -> id|>
+        ]]
       ],
         makeResponce[raw]
       ]
@@ -144,6 +152,11 @@ $promises = <||>;
    Error: "Missing promise or already resolved"
 *)
 apiCall[request_, "/api/promise/"] := With[{id = request["Body"]["Promise"]},
+    (* A closed MCP session can release a result while its evaluation finishes. *)
+    If[TrueQ[Lookup[request["Body"], "Forget", False]],
+        KeyDropFrom[$promises, id];
+        Return[<|"Forgotten" -> True|>]
+    ];
     If[MissingQ[$promises[id] ], failure["Missing promise or already resolved"],
         If[TrueQ[$promises[id]["ReadyQ"] ] ,
             With[{res = $promises[id]},
@@ -999,7 +1012,7 @@ wolframInputCellQ[cell_] := If[cell["Display"] === "codemirror",
      ...]
    Error: "Cell is missing" | "Can't evaluate cell in a closed notebook. Use /api/kernel/evaluate/ path"
 *)
-apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Body"]},
+apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Body"], aborted = False},
     With[
         {cell = cell`HashMap[ body["Cell"] //fromAlias ],
          timeout = Lookup[body, "TimeLimit", 20],
@@ -1043,6 +1056,7 @@ apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Bo
                     }];
                     
                     Then[EventFire[controller, "NotebookCellEvaluateTemporal", cell], Function[Null,
+                        If[aborted, Return[]];
                         TaskRemove[timer];
 
                         (* Allow two 150 ms polling intervals plus scheduling margin before
@@ -1052,6 +1066,7 @@ apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Bo
                             out = Select[cell`SelectCells[notebook["Cells"], Sequence[cell, __?cell`OutputCellQ] ], cell`OutputCellQ]
                         },
 
+                            If[aborted, Return[]];
                             EventRemove[events, "Warning"];
                             
                             (* post-process to make shorter versions *)
@@ -1081,7 +1096,12 @@ apiCall[request_, "/api/notebook/cells/evaluate/"] := Module[{body = request["Bo
                             ]];
                         ], 350];
                     ] ];
-                    promise
+                    trackKernelEvaluation[promise, Function[notebook["Evaluator"]["Kernel"]], Function[Null,
+                        aborted = True;
+                        Quiet[TaskRemove[timer]];
+                        EventRemove[events, "Warning"];
+                        ClearAll[accumulatedMessages]
+                    ]]
                 ] ]
             ]
         ,
@@ -1157,10 +1177,42 @@ apiCall[request_, "/api/notebook/cells/project/"] := Module[{body = request["Bod
 
 
 apiCall[request_, "/api/kernel/"] := {
-    "/api/kernel/evaluate/"
+    "/api/kernel/evaluate/",
+    "/api/kernel/abort/"
 }
 
+selectReadyKernel[id_] := SelectFirst[AppExtensions`KernelList,
+    TrueQ[#["ContainerReadyQ"]] && TrueQ[#["ReadyQ"]] &&
+        (!StringQ[id] || MemberQ[{id, fromAlias[id]}, #["Hash"]]) &
+]
 
+(* Cells can acquire their evaluator after submission, so resolve their kernel on abort. *)
+$kernelEvaluations = <||>;
+trackKernelEvaluation[source_, kernel_, cleanup_:Function[Null, Null]] := With[{reply = Promise[]},
+    With[{id = First[reply]},
+        $kernelEvaluations[id] = <|"Kernel" -> kernel, "Abort" -> Function[Null,
+            cleanup[];
+            EventRemove[First[source]];
+            KeyDropFrom[$kernelEvaluations, id];
+            EventFire[reply, "Resolve", $Aborted]
+        ]|>;
+        Then[source, Function[result,
+            KeyDropFrom[$kernelEvaluations, id];
+            EventFire[reply, "Resolve", result]
+        ]];
+        reply
+    ]
+]
+
+apiCall[request_, "/api/kernel/abort/"] := Module[{k = selectReadyKernel[request["Body"]["Kernel"]], pending},
+    If[MissingQ[k], Return[failure["Kernel is not found or not ready. Use kernel list"]]];
+    If[Check[GenericKernel`AbortEvaluation[k], $Failed] === $Failed,
+        Return[failure["Could not interrupt the kernel"]]
+    ];
+    pending = Select[$kernelEvaluations, #["Kernel"][] === k &];
+    Scan[#["Abort"][] &, Values[pending]];
+    <|"Kernel" -> toAlias[k["Hash"]], "Removed" -> Length[pending]|>
+]
 
 (* 
    /api/kernel/evaluate/ - Evaluate an expression in the kernel directly
@@ -1179,19 +1231,12 @@ apiCall[request_, "/api/kernel/"] := {
 *)
 apiCall[request_, "/api/kernel/evaluate/"] := Module[{body = request["Body"]},
     With[
-        {k = If[StringQ[body["Kernel"] ], 
-            SelectFirst[AppExtensions`KernelList, (
-                MemberQ[{body["Kernel"], fromAlias[body["Kernel"]]}, #["Hash"]] &&
-                TrueQ[#["ContainerReadyQ"]] && TrueQ[#["ReadyQ"]]
-            ) &],
-            SelectFirst[AppExtensions`KernelList, (TrueQ[#["ContainerReadyQ"] ] && TrueQ[#["ReadyQ"] ]) &]
-        ],
+        {k = selectReadyKernel[body["Kernel"]],
             expr = body["Expression"],
             timelimit = Lookup[body, "TimeLimit", 20],
             maxCharacters = Lookup[body, "MaxCharacters", 2500],
             summarize = TrueQ[Lookup[body, "Summarize", False]],
             promise = Promise[],
-            finalPromise = Promise[],
 
             dir = Lookup[body, "Directory", Null],
             accumulated = Unique[],
@@ -1224,10 +1269,6 @@ apiCall[request_, "/api/kernel/evaluate/"] := Module[{body = request["Body"]},
 
         If[!NumberQ[timelimit],ClearAll[accumulated];  Return[failure["TimeLimit is not a number"], Module] ];
 
-
-        Then[promise, Function[payload, Module[{},
-            EventFire[finalPromise, "Resolve", payload];
-        ]]];
 
         If[dir === Null,
             GenericKernel`Send[k, 
@@ -1327,7 +1368,7 @@ apiCall[request_, "/api/kernel/evaluate/"] := Module[{body = request["Body"]},
             ];        
         ];
 
-        finalPromise
+        trackKernelEvaluation[promise, Function[k]]
     ]
 ]
 

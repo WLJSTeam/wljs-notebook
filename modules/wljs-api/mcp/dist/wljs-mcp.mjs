@@ -38112,6 +38112,7 @@ var init_streamableHttp = __esm({
 });
 
 // wljs-mcp.mjs
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -46231,6 +46232,7 @@ var EMPTY_COMPLETION_RESULT = {
 
 // wljs-mcp.mjs
 var import_cors = __toESM(require_lib(), 1);
+init_types();
 import fs from "node:fs/promises";
 import { spawn } from "node:child_process";
 var idSchema = external_exports.string().min(1);
@@ -46593,7 +46595,7 @@ async function wlPost(path, body = {}) {
     clearTimeout(timer);
   }
 }
-async function pollPromise(id, { wait = true, timeoutMs = runtimeConfig.PROMISE_TIMEOUT_MS } = {}) {
+async function pollPromise(id, { wait = true, timeoutMs = runtimeConfig.PROMISE_TIMEOUT_MS, onTimeout } = {}) {
   if (!wait) return wlPost("/api/promise/", { Promise: id });
   const startedAt = Date.now();
   while (true) {
@@ -46602,16 +46604,10 @@ async function pollPromise(id, { wait = true, timeoutMs = runtimeConfig.PROMISE_
       return Object.prototype.hasOwnProperty.call(status, "Result") ? status.Result : status;
     }
     if (Date.now() - startedAt >= timeoutMs) {
+      if (onTimeout) return onTimeout();
       throw new WlApiError(
         `WLJS operation is still pending after ${timeoutMs} ms. The sandbox will keep running it; if it fails, WLJS will resolve it with $Failed. Increase WL_PROMISE_TIMEOUT_MS or use a shorter evaluation if the MCP client needs the result.`,
-        {
-          path: "/api/promise/",
-          payload: {
-            Promise: id,
-            ReadyQ: false,
-            TimedOut: true
-          }
-        }
+        { path: "/api/promise/", payload: { Promise: id, ReadyQ: false, TimedOut: true } }
       );
     }
     await sleep(runtimeConfig.POLL_INTERVAL_MS);
@@ -46963,6 +46959,9 @@ ${skillIndexText()}`
     }
   );
   if (!runtimeConfig.READ_ONLY) {
+    let forgetPromise = function(id) {
+      wlPost("/api/promise/", { Promise: id, Forget: true }).catch((error2) => debug("Forget promise", error2.message));
+    };
     register(
       "set_cell_lines",
       "Replace an inclusive, 1-indexed line range in an input cell. Prefer set_cell_lines_batch for multiple edits in one cell.",
@@ -47068,29 +47067,97 @@ ${skillIndexText()}`
         return wlCall("/api/notebook/cells/add/batch/", compact(args));
       }
     );
+    const jobs = /* @__PURE__ */ new Map();
+    let closed = false;
+    server.server.onclose = () => {
+      closed = true;
+      for (const job of jobs.values()) {
+        if (!job.finished) forgetPromise(job.promise);
+        clearTimeout(job.expiry);
+      }
+      jobs.clear();
+    };
+    const detachedSchema = external_exports.boolean().optional().describe(
+      "Return a job ID immediately. Call get_pending to collect the result. Default is false."
+    );
+    async function evaluate(path, { Detached, ...body }) {
+      const initial = await wlPost(path, compact(body));
+      if (!isPromiseEnvelope(initial)) return initial;
+      const detach = () => {
+        const JobId = initial.JobId ?? initial.Promise;
+        if (closed) {
+          forgetPromise(initial.Promise);
+          throw new Error("Evaluation session closed.");
+        }
+        jobs.set(JobId, { JobId, promise: initial.Promise });
+        return { JobId, Status: "pending", Message: "Call get_pending to collect the result." };
+      };
+      if (Detached) return detach();
+      return pollPromise(initial.Promise, {
+        timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(body.TimeLimit ?? 20),
+        onTimeout: detach
+      });
+    }
+    async function checkJob(job) {
+      const { JobId } = job;
+      try {
+        const status = await pollPromise(job.promise, { wait: false });
+        if (status.Aborted) {
+          jobs.delete(JobId);
+          return null;
+        }
+        if (!status.ReadyQ) return { JobId, Status: "pending" };
+        job.finished = { JobId, Status: "completed", Result: status.Result };
+      } catch (error2) {
+        if (error2.status !== 409) throw error2;
+        job.finished = { JobId, Status: "failed", Error: error2.message };
+      }
+      return job.finished;
+    }
+    async function getPending({ JobId }) {
+      if (JobId && !jobs.has(JobId)) throw new Error("Unknown or expired JobId in this session.");
+      const selected = JobId ? [jobs.get(JobId)] : [...jobs.values()].filter((job) => !job.delivered);
+      const results = await Promise.all(selected.map((job) => {
+        if (job.finished) return job.finished;
+        job.check ??= checkJob(job).finally(() => {
+          delete job.check;
+        });
+        return job.check;
+      }));
+      const visible = [];
+      for (const [index, result] of results.entries()) {
+        const job = selected[index];
+        if (!result) {
+          if (JobId) throw new Error("Job was removed by kernel_abort.");
+          continue;
+        }
+        if (!JobId && job.delivered) continue;
+        visible.push(result);
+        if (result.Status !== "pending" && !job.delivered) {
+          job.delivered = true;
+          job.expiry = setTimeout(() => jobs.delete(job.JobId), 5 * 6e4).unref();
+        }
+      }
+      return JobId ? visible[0] : visible;
+    }
+    register(
+      "get_pending",
+      "Check evaluation jobs in this session. With no arguments, returns running jobs and previously unread results or errors. A finished job remains retrievable by ID for five minutes after reading.",
+      { JobId: idSchema.optional().describe("Check only this job ID.") },
+      getPending
+    );
     register(
       "evaluate_cell",
       "Evaluate an input cell with 20 seconds timeout interval. Output cells are created by evaluation. Returns output cell metadata when evaluation finishes. Use read_content on output ids. If Summarize is true, output expression is summarized",
       {
         Cell: external_exports.string().min(1).describe("Input cell hash/id."),
+        Detached: detachedSchema,
         TimeLimit: external_exports.number().optional().describe("Optional time limit in seconds."),
         MaxCharacters: lineNumberSchema.optional().describe("Optional maximum characters for wolfram output. Default is 1000."),
         Summarize: external_exports.boolean().optional().describe("When true, summarize wolfram output expressions. Default is false.")
       },
-      ({ Cell, TimeLimit, MaxCharacters, Summarize }) => {
-        return wlCall(
-          "/api/notebook/cells/evaluate/",
-          compact({ Cell, TimeLimit, MaxCharacters, Summarize }),
-          {
-            wait: true,
-            timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit ?? 20)
-          }
-        );
-      },
-      {
-        title: "Evaluate Cell",
-        annotations: EXECUTES_CODE_LOCAL
-      }
+      (args) => evaluate("/api/notebook/cells/evaluate/", args),
+      { title: "Evaluate Cell", annotations: EXECUTES_CODE_LOCAL }
     );
     register(
       "project_cell",
@@ -47101,27 +47168,25 @@ ${skillIndexText()}`
       ({ Cell }) => wlCall("/api/notebook/cells/project/", { Cell })
     );
     register(
+      "kernel_abort",
+      "Interrupt the current evaluation on the selected kernel, including work started by a notebook or another client. Removes all pending evaluation jobs on that kernel across sessions. Defaults to the first ready kernel.",
+      { Kernel: idSchema.optional().describe("Kernel ID from list_kernels, or its full hash.") },
+      (args) => wlPost("/api/kernel/abort/", compact(args)),
+      { title: "Abort Kernel Evaluation", annotations: MUTATING_DESTRUCTIVE_LOCAL }
+    );
+    register(
       "kernel_evaluate",
       "Evaluate Wolfram Language directly in a ready kernel without a notebook cell. The output is capped by MaxCharacters; if Summarize is true, over-limit output is summarized to fit instead of truncated. Can execute arbitrary WL code.",
       {
         Expression: external_exports.string().min(1).describe("Wolfram Language expression to evaluate."),
         Kernel: external_exports.string().optional().describe("Optional kernel hash/id."),
+        Detached: detachedSchema,
         TimeLimit: external_exports.number().optional().describe("Optional time limit in seconds."),
         MaxCharacters: external_exports.number().optional().describe("Optional maximum returned characters after evaluation. Default is 2500"),
         Summarize: external_exports.boolean().optional().describe("When true, summarize over-limit output to fit MaxCharacters instead of truncating it. Default is false")
       },
-      ({ Expression, Kernel, TimeLimit, MaxCharacters, Summarize }) => wlCall(
-        "/api/kernel/evaluate/",
-        compact({ Expression, Kernel, TimeLimit, MaxCharacters, Summarize }),
-        {
-          wait: true,
-          timeoutMs: runtimeConfig.PROMISE_TIMEOUT_MS + timeLimitMs(TimeLimit ?? 20)
-        }
-      ),
-      {
-        title: "Evaluate Wolfram Kernel Expression",
-        annotations: EXECUTES_CODE_LOCAL
-      }
+      (args) => evaluate("/api/kernel/evaluate/", args),
+      { title: "Evaluate Wolfram Kernel Expression", annotations: EXECUTES_CODE_LOCAL }
     );
   } else {
     console.error(
@@ -47143,30 +47208,46 @@ async function startWljsNotebookMcp(a, b, c, options = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: bodyLimit }));
-  app.use((0, import_cors.default)());
-  app.post(path, async (req, res) => {
-    const server = createWlMcpServer(a);
-    const transport = new StreamableHTTPServerTransport2({ sessionIdGenerator: void 0 });
-    res.on("close", () => {
-      Promise.resolve(transport.close()).catch(() => {
-      });
-      Promise.resolve(server.close()).catch(() => {
-      });
-    });
+  app.use((0, import_cors.default)({ exposedHeaders: ["Mcp-Session-Id"] }));
+  const sessions = /* @__PURE__ */ new Map();
+  async function handleSession(req, res) {
+    const id = req.headers["mcp-session-id"];
     try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
+      let session = sessions.get(id);
+      if (!session) {
+        if (id) return rejectJsonRpc(res, 404, "Unknown MCP session.");
+        if (req.method !== "POST" || !isInitializeRequest(req.body)) {
+          return rejectJsonRpc(res, 400, "Initialize an MCP session first.");
+        }
+        const server = createWlMcpServer(a);
+        const transport = new StreamableHTTPServerTransport2({
+          sessionIdGenerator: randomUUID,
+          onsessioninitialized: (sessionId) => sessions.set(sessionId, session)
+        });
+        session = { transport, active: 0 };
+        transport.onclose = () => {
+          clearTimeout(session.expiry);
+          sessions.delete(transport.sessionId);
+        };
+        await server.connect(transport);
+      }
+      clearTimeout(session.expiry);
+      session.active++;
+      res.once("close", () => {
+        session.active--;
+        if (!session.active && sessions.has(session.transport.sessionId)) {
+          session.expiry = setTimeout(() => session.transport.close(), 24 * 60 * 6e4).unref();
+        }
+      });
+      await session.transport.handleRequest(req, res, req.body);
     } catch (error2) {
-      console.error("Error handling WLJS MCP request:", error2);
+      console.error("Error handling MCP request:", error2);
       if (!res.headersSent) rejectJsonRpc(res, 500, "Internal server error");
     }
-  });
-  app.get(path, (_req, res) => {
-    rejectJsonRpc(res, 405, `Method not allowed. Use POST ${path} for MCP Streamable HTTP requests.`);
-  });
-  app.delete(path, (_req, res) => {
-    rejectJsonRpc(res, 405, "Method not allowed. This stateless MCP endpoint has no server-side session to delete.");
-  });
+  }
+  app.post(path, handleSession);
+  app.get(path, handleSession);
+  app.delete(path, handleSession);
   app.use((req, res) => {
     rejectJsonRpc(res, 404, `Not found: ${req.method} ${req.path}. This server exposes MCP only at ${path}`);
   });
@@ -47175,9 +47256,12 @@ async function startWljsNotebookMcp(a, b, c, options = {}) {
     instance.once("error", reject);
   });
   const url = `http://${host}:${port}${path}`;
-  const close = () => new Promise((resolve2, reject) => {
-    listener.close((error2) => error2 ? reject(error2) : resolve2());
-  });
+  const close = async () => {
+    await Promise.all([...sessions.values()].map((session) => session.transport.close()));
+    await new Promise((resolve2, reject) => {
+      listener.close((error2) => error2 ? reject(error2) : resolve2());
+    });
+  };
   return {
     app,
     listener,
