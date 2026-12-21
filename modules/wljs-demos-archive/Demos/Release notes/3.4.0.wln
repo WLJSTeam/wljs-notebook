@@ -822,15 +822,25 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-## New MCP tool
-You can ask your agent to "look" at any cell in the notebook. A new tool `render_cell(Id, maxWIdth)` will capture a screenshot and provide it as the output to your model
+## New MCP tools
+
+- `render_cell()` - will capture a screenshot of an cell
+- `get_pending()` - lists all pending jobs
+- `kernel_abort()` - aborts kernel globally
+
+In addition we added detached mode for evaluation, that means you can schedule a long evaluation task for a kernel using `kernel_evaluate` or `cell_evaluate` and do other things, while periodically checking the status of a job using `get_pending()`.
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
-## New MCP tool
-You can ask your agent to "look" at any cell in the notebook. A new tool `render_cell(Id, maxWIdth)` will capture a screenshot and provide it as the output to your model
+## New MCP tools
+
+- `render_cell()` - will capture a screenshot of an cell
+- `get_pending()` - lists all pending jobs
+- `kernel_abort()` - aborts kernel globally
+
+In addition we added detached mode for evaluation, that means you can schedule a long evaluation task for a kernel using `kernel_evaluate` or `cell_evaluate` and do other things, while periodically checking the status of a job using `get_pending()`.
 
 %-------------------------------------------------------------------------%
 Props:
