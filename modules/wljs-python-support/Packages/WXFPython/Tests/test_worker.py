@@ -1,5 +1,6 @@
 """Run with python3 -m unittest discover -s Tests (with or without NumPy)."""
 from pathlib import Path
+import importlib.util
 import struct
 import sys
 import unittest
@@ -54,6 +55,58 @@ class WorkerTests(unittest.TestCase):
     def test_execution(self):
         self.assertEqual(execute("print('π'); 2*3", None), {"Output":"π\n", "Result":6})
         self.assertEqual(self.round_trip(object()), "[object]")
+
+    def test_display_without_ipython(self):
+        source = """
+class Example:
+    def _repr_mimebundle_(self, include=None, exclude=None):
+        return {"text/plain": "fallback", "text/markdown": "**rich**"}, {}
+print("before")
+display(Example())
+display({"image/jpeg": "/9j/"}, raw=True)
+print("after")
+42
+"""
+        with patch.dict(sys.modules, {"IPython": None}):
+            records, text, value = execute(source, None, "Display")
+        self.assertEqual(records, [["text/plain", "before\n"], ["text/markdown", "**rich**"],
+                                   ["image/jpeg", b"\xff\xd8\xff"]])
+        self.assertEqual((text, value), ("after\n", 42))
+
+    def test_display_before_error(self):
+        source, target = bytearray(256), bytearray(8192)
+        code = "display({'text/html':'<b>ok</b>'}, raw=True); print('end'); raise ValueError('bad')"
+        size = wxf.Writer(source).write(["exec", code, None, "Display"])
+        length = respond(source[:size], target)
+        status, message, records = wxf.Reader(target[:length]).read()
+        self.assertEqual(status, "error")
+        self.assertIn("ValueError: bad", message)
+        self.assertEqual(records, [["text/html", "<b>ok</b>"], ["text/plain", "end\n"]])
+        self.assertEqual(execute("21 * 2", None, "Display"), [[], "", 42])
+
+    @unittest.skipUnless(importlib.util.find_spec("IPython"), "IPython unavailable")
+    def test_imported_display_across_cells(self):
+        from IPython.display import display as original
+        execute("from IPython.display import Markdown, display as show", None, "Display")
+        self.assertEqual(execute("show(Markdown('**hi**'))", None, "Display"),
+                         [[["text/markdown", "**hi**"]], "", None])
+        from IPython.display import display
+        self.assertIs(display, original)
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "Matplotlib unavailable")
+    def test_display_matplotlib_figure(self):
+        source = """
+from matplotlib.figure import Figure
+fig = Figure(figsize=(1, 1))
+fig.subplots().plot([1, 2])
+display(fig)
+"""
+        with patch.dict(sys.modules, {"IPython": None}):
+            records, text, value = execute(source, None, "Display")
+        (mime, png), = records
+        self.assertEqual(mime, "image/png")
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual((text, value), ("", None))
 
     @unittest.skipIf(wxf.np is None, "NumPy unavailable")
     def test_endian_strides_and_ownership(self):

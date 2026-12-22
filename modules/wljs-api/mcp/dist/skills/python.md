@@ -15,6 +15,24 @@ values = [2, 4, 6]
 sum(values)
 ```
 
+Use `display(obj)` for rich output anywhere in a cell. It works without
+IPython. For example, to send a Matplotlib figure to the notebook:
+
+```python
+.py
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+ax.plot([1, 2])
+display(fig)
+```
+
+An object can provide a MIME bundle or a representation such as `_repr_html_()`
+or `_repr_latex_()`. To provide the representation directly, use
+`display({"text/markdown": "**hello**"}, raw=True)`. Displays and printed
+text appear in call order when the cell finishes. PNG and JPEG outputs use
+the `image` display type and carry a data URL for its renderer.
+
 ## Calling Python from Wolfram Language
 
 Register a handler on `core` and evaluate the defining cell before calling its

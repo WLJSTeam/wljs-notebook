@@ -231,14 +231,15 @@ completed[s_, {native_, 2, code_, size_}] :=
 					job[[3]],
 					problem["Interrupted", <|"Worker" -> pyWorker[wid], "RequestID" -> id|>]
 				],
-			{"error", _String},
+			{"error", _String} | {"error", _String, _List},
 				deferCallback[
 					job[[3]],
 					problem["PythonError", <|
 						"Worker" -> pyWorker[wid],
 						"RequestID" -> id,
 						"MessageTemplate" -> value[[2]],
-						"Traceback" -> value[[2]]
+						"Traceback" -> value[[2]],
+						If[Length[value] === 3, "DisplayOutput" -> value[[3]], Nothing]
 					|>]
 				],
 			_,

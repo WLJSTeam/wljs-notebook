@@ -4,7 +4,7 @@ pyLaunch::usage =
 	"pyLaunch[] starts a persistent system Python. pyLaunch[onCrash] or pyLaunch[path, onCrash, opts] registers a crash callback. Missing Python returns $Failed.";
 
 pyExec::usage =
-	"pyExec[worker, source, onResult, onError, \"WorkingDirectory\" -> dir] queues Python code. Its globals persist. Use \"OnNewSymbols\" -> handler to receive the list of names added to core by this execution. Set \"SeparateOutput\" -> True to receive {printedText, result} in onResult. Returns a request ID.";
+	"pyExec[worker, source, onResult, onError, \"WorkingDirectory\" -> dir] queues Python code. Its globals persist. Use \"OnNewSymbols\" -> handler to receive the list of names added to core by this execution. Set \"SeparateOutput\" -> True to receive {printedText, result}, or use \"Display\" for {ordered MIME outputs, remaining printed text, result}. Returns a request ID.";
 
 pyRun::usage =
 	"pyRun[worker, expression, onResult, onError] queues an expression for Python dispatch and returns its request ID. With one live worker, pyRun[expression, onResult, onError] also works.";

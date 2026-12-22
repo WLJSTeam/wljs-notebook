@@ -13,7 +13,15 @@ class ImageCell {
   
       let img = document.createElement("img");
       
-      img.src = data+'?noCache='+String(Math.floor(Math.random() * 1000));
+      if (/^data:image\/[^,]+;base64,/i.test(data)) {
+        img.src = data;
+      } else if (data.startsWith('base64:')) {
+        const payload = data.slice('base64:'.length).trim();
+        const mime = payload.startsWith('/9j/') ? 'image/jpeg' : 'image/png';
+        img.src = `data:${mime};base64,${payload}`;
+      } else {
+        img.src = data + '?noCache=' + Math.floor(Math.random() * 1000);
+      }
       elt.appendChild(img);  
       
       return this;

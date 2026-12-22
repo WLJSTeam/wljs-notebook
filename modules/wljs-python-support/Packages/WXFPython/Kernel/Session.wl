@@ -162,7 +162,7 @@ pyExec[w_, source_String, ok_, error : Except[_Rule | _RuleDelayed] : None, Opti
 		If[!MatchQ[dir, Automatic | _String],
 			Return[problem["InvalidWorkingDirectory"]]
 		];
-		If[!BooleanQ[separate], Return[problem["InvalidOptions"]]];
+		If[!MemberQ[{False, True, "Display"}, separate], Return[problem["InvalidOptions"]]];
 		If[onNewSymbols === None,
 			operation = "exec";
 			onResult = ok,
@@ -170,7 +170,7 @@ pyExec[w_, source_String, ok_, error : Except[_Rule | _RuleDelayed] : None, Opti
 			onResult = execResultWithSymbols[ok, onNewSymbols]
 		];
 		request = {operation, source, If[dir === Automatic, Null, ExpandFileName[dir]]};
-		If[separate, AppendTo[request, True]];
+		If[separate =!= False, AppendTo[request, separate]];
 		enqueue[w, request, onResult, error]
 	];
 

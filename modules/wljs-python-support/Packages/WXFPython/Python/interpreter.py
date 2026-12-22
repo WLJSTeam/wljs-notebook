@@ -6,6 +6,7 @@ import os
 import sys
 from types import SimpleNamespace
 
+import cell_display
 from wxf import Association, Call, Symbol
 
 
@@ -58,6 +59,10 @@ def working_directory(directory):
         os.chdir(previous)
 
 
+class CellDisplayError(Exception):
+    """Preserve already-displayed output alongside a failed cell's traceback."""
+
+
 def execute(source, directory, separate_output=False):
     # A single module retains future imports and evaluates the last expression once.
     tree = ast.parse(source, filename="<pyExec>")
@@ -68,12 +73,25 @@ def execute(source, directory, separate_output=False):
             targets=[ast.Name(id=key, ctx=ast.Store())], value=last.value), last)
         ast.fix_missing_locations(tree)
     output = io.StringIO()
-    with working_directory(directory), contextlib.redirect_stdout(output):
+    records = []
+    capture = contextlib.nullcontext()
+    if separate_output == "Display":
+        namespace.setdefault("display", cell_display.display)
+        capture = cell_display.capture(output, records)
+    with capture, working_directory(directory), contextlib.redirect_stdout(output):
         try:
             exec(compile(tree, "<pyExec>", "exec"), namespace)
+        except Exception as exc:
+            if separate_output == "Display":
+                cell_display.flush_stdout(output, records)
+            if records:
+                raise CellDisplayError(records) from exc
+            raise
         finally:
             value = namespace.pop(key, None)
     text = output.getvalue()
+    if separate_output == "Display":
+        return [records, text, value]
     if separate_output:
         return [text, value]
     if text and value is not None:

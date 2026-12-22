@@ -13,7 +13,15 @@ class ImageCell {
   
       let img = document.createElement("img");
       
-      img.src = data+'?noCache='+String(Math.floor(Math.random() * 1000));
+      if (/^data:image\/[^,]+;base64,/i.test(data)) {
+        img.src = data;
+      } else if (data.startsWith('base64:')) {
+        const payload = data.slice('base64:'.length).trim();
+        const mime = payload.startsWith('/9j/') ? 'image/jpeg' : 'image/png';
+        img.src = `data:${mime};base64,${payload}`;
+      } else {
+        img.src = data + '?noCache=' + Math.floor(Math.random() * 1000);
+      }
       elt.appendChild(img);  
       
       return this;
@@ -27,28 +35,21 @@ window.SupportedCells['image'] = {
 
 
 class FileOutputCell {
-    dispose() {
-      
-    }
-    
+    dispose() {}
     constructor(parent, data) {
-      const {EditorView, EditorState, defaultHighlightStyle, syntaxHighlighting, editorCustomTheme} = window.SupportedCells['codemirror'].context;
-
-    
-      const editor = new EditorView({
-        doc: data,
-        extensions: [
-          EditorState.readOnly.of(true),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-          editorCustomTheme
-        ],
-        parent: parent.element
-      }); 
+      let pre = document.createElement("pre");
+      pre.textContent = data;
+      pre.style.maxHeight = "600px";
+      pre.style.overflowY = "scroll";
+      pre.style.overflowX = "auto";
+      pre.style.maxWidth = "calc(80vw - var(--system-main-padding-left))";
+      pre.classList.add('text-sm');
+      parent.element.appendChild(pre);
       
       return this;
     }
-  }
+}
   
-  window.SupportedCells['fileprint'] = {
+window.SupportedCells['fileprint'] = {
     view: FileOutputCell
-  };
+};

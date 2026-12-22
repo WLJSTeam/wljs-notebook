@@ -69,8 +69,25 @@ cellHTML[output_String, result_] := Which[
         "<code>" <> toString[result] <> "</code>"
 ];
 
-finishedQ[t_, hash_][{output_String, result_}] := With[{},
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap[cellHTML[output, result], True], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |>];
+emitCell[t_, hash_, display_, data_] := EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Result",
+    <|"Data" -> data, "Meta" -> Sequence["Display" -> display, "Hash" -> hash]|>];
+
+displayCell[t_, hash_, {"text/html" | "image/svg+xml", data_String}] := emitCell[t, hash, "html", data];
+displayCell[t_, hash_, {"text/latex", data_String}] := emitCell[t, hash, "latex", data];
+displayCell[t_, hash_, {"text/markdown", data_String}] := emitCell[t, hash, "markdown", data];
+displayCell[t_, hash_, {"text/plain", data_String}] := emitCell[t, hash, "html", wrap[escapeHTML[data]]];
+displayCell[t_, hash_, {mime : ("image/png" | "image/jpeg"), data_ByteArray}] :=
+    emitCell[t, hash, "image", "data:" <> mime <> ";base64," <> BaseEncode[data]];
+
+emitDisplays[t_, hash_, records_List] := Module[{next = hash},
+    Scan[(displayCell[t, next, #]; next = CreateUUID[]) &, records];
+    next
+];
+
+finishedQ[t_, hash_][{records_List, output_String, result_}] := With[{next = emitDisplays[t, hash, records]},
+    If[records === {} || output =!= "" || result =!= Null,
+        emitCell[t, next, "html", wrap[cellHTML[output, result], True]]
+    ];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Finished", True];
 ]
 
@@ -82,7 +99,9 @@ failedQ[t_, hash_][data_, missingPython_:False] := With[{
         True, "Python evaluation failed"
     ]
 },
-    EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Result", <|"Data" -> wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"<>link], "Meta" -> Sequence["Display"->"html", "Hash"->hash] |> ];
+    With[{next = emitDisplays[t, hash, If[MatchQ[data, Failure["PythonError", _]], Lookup[data[[2]], "DisplayOutput", {}], {}]]},
+        emitCell[t, next, "html", wrap["<pre style=\"margin: 0; font: inherit; white-space: pre; overflow-x: auto;\">⚠️ "<>toString[data]<>"</pre>"<>link]]
+    ];
     EventFire[Internal`Kernel`RemoteEvent[ t["Hash"] ], "Error", status];
 ]
 
@@ -101,7 +120,7 @@ Internal`Kernel`PyEvaluator = Function[t, With[{hash = CreateUUID[]},
             If[FailureQ[w],
                 failedQ[t, hash][Replace[w, $Failed -> "No compatible 64-bit CPython 3.9+ interpreter was found."], w === $Failed],
                 With[{request = pyExec[w, t["Data"], finishedQ[t, hash], failedQ[t, hash],
-                    "WorkingDirectory" -> Directory[], "SeparateOutput" -> True, "OnNewSymbols" -> registerSymbols]},
+                    "WorkingDirectory" -> Directory[], "SeparateOutput" -> "Display", "OnNewSymbols" -> registerSymbols]},
                     If[FailureQ[request], failedQ[t, hash][request]]
                 ]
             ]

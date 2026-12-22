@@ -102,6 +102,12 @@ its original line endings.
 | `print('ok'); x * 2` | `<|"Output" -> "ok\n", "Result" -> 42|>` |
 | `object()` | `"[object]"` |
 
+Notebook cells use `"SeparateOutput" -> "Display"` to capture explicit
+`display(obj)` calls. The callback receives `{records, trailingStdout, result}`.
+Each record is a `{mimeType, payload}` pair. PNG and JPEG payloads arrive as
+`ByteArray`. Other supported formats carry strings. On a Python exception,
+the failure's `"DisplayOutput"` field contains any output emitted before it.
+
 Use `"OnNewSymbols" -> handler` to receive the names that a successful
 `pyExec` added to `core`. This example starts with a fresh worker.
 

@@ -6,7 +6,7 @@ import signal
 import sys
 import traceback
 
-from interpreter import dispatch
+from interpreter import CellDisplayError, dispatch
 from wxf import Reader, Writer
 
 
@@ -72,8 +72,12 @@ def respond(source, target):
         return writer.write(["ok", result])
     except RequestInterrupted:
         raise
-    except BaseException:
+    except BaseException as exc:
         try:
+            if isinstance(exc, CellDisplayError):
+                cause = exc.__cause__
+                message = "".join(traceback.format_exception(type(cause), cause, cause.__traceback__))
+                return writer.write(["error", message, exc.args[0]])
             return writer.write(["error", traceback.format_exc()])
         except BufferError:
             return writer.write(["error", "Result or traceback exceeds BufferSize"])

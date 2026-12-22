@@ -17,7 +17,7 @@ request[f_, w_, data_, opts___] := Module[{answer, id},
 run[data_] := request[pyRun, worker, data];
 execute[source_, opts___] := request[pyExec, worker, source, opts];
 
-worker = launch["Packages" -> {"numpy"}];
+worker = launch["Packages" -> {"numpy"}, "BufferSize" -> 16 * 1024^2];
 check["NumPy available at launch", TrueQ[execute["import numpy as np; np.__version__ != ''"]]];
 check["printed output", execute["print('hello')"] === "hello\n"];
 check["printed output and result", execute["print('a'); 2+2"] === <|"Output"->"a\n", "Result"->4|>];
@@ -25,6 +25,12 @@ check["separate stdout preserves dictionary keys",
   execute["{'Output':'user', 'Result':6}", "SeparateOutput"->True] === {"", <|"Output"->"user","Result"->6|>} &&
   execute["print('hello'); {'count':3}", "SeparateOutput"->True] === {"hello\n", <|"count"->3|>}];
 check["unsupported value", execute["object()"] === "[object]"];
+check["display payload and trailing result",
+  execute["print('start'); display({'image/png': bytes([137,80,78,71])}, raw=True); 42",
+    "SeparateOutput" -> "Display"] === {{{"text/plain", "start\n"}, {"image/png", ByteArray[{137,80,78,71}]}}, "", 42}];
+check["display survives a later cell error",
+  MatchQ[execute["display({'text/markdown': '**ok**'}, raw=True); raise ValueError('bad')",
+    "SeparateOutput" -> "Display"], Failure["PythonError", KeyValuePattern["DisplayOutput" -> {{"text/markdown", "**ok**"}}]]]];
 check["persistent definitions", execute["
 factor = 5
 def my_symbol(args, env):
