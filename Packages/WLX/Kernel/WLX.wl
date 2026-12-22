@@ -93,11 +93,26 @@ IdentityTransform[a_] := a
 
 System`WLXForm;
 
+
+
 $BoxForms = Append[$BoxForms, WLXForm]
+
+(* fix for Symja backend *)
+If[Internal`SymjaQ, ToBoxes[expr_, WLXForm] := MakeBoxes[expr, WLXForm]];
+
+(* convert explicitly to WLX form string *)
+WLXForm[expr_ ] := StringTrim[ToStringRiffle[ ToBoxes[expr, WLXForm] ] ]
 
 (* identity transformation *)
 WLXForm /: MakeBoxes[any_, WLXForm] := any
 WLXForm /: FormBox[expr_, WLXForm] := expr 
+
+CoffeeLiqueur`WLX`Private`IdentityTransform[x_] := ToBoxes[x , WLXForm]
+
+(* supply context in WLX for symbols too *)
+(* this allows easier frontend symbol generation in isolated contexts *)
+(* then the context won't be stripped upon transformation *)
+WLXForm /: MakeBoxes[s_Symbol, WLXForm] := If[Context[s] == "Global`" || Context[s] == "System`", SymbolName[s], Context[s]<>SymbolName[s]]
 
 Options[ProcessString] = {
   "Localize" -> False,
