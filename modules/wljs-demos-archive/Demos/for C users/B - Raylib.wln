@@ -1,0 +1,167 @@
+%-------------------------------%Notebook%--------------------------------%
+ObjectFields:
+  - Objects
+  - Symbols
+%-------------------------------------------------------------------------%
+
+
+%---------------------------------%Cells%---------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+# Raylib
+In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma cworker link` directive
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+# Raylib
+In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma cworker link` directive
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#pragma cworker link "libraries/{SystemID}/libraylib"
+#include "raylib.h"
+
+void setup(void) {}
+
+static WxfValue createWindow(WxfArgs *args, uint32_t argc) {
+    int width = wxf_next_int(args);
+    int height = wxf_next_int(args);
+    const char* title = wxf_next_string(args);
+    
+    InitWindow(width, height, title);
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
+    EndDrawing(); 
+    return wxf_int(0);
+}
+
+static WxfValue placeText(WxfArgs *args, uint32_t argc) {
+    int x = wxf_next_int(args);
+    int y = wxf_next_int(args);
+    const char* text = wxf_next_string(args);
+
+    BeginDrawing();
+    DrawText(text, x, y, 20, LIGHTGRAY);
+    EndDrawing();  
+    return wxf_int(0);
+}
+
+static WxfValue closeWindow(WxfArgs *args, uint32_t argc) {
+    CloseWindow(); 
+    return wxf_int(0);
+}
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">PID: 92487</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Now we can create __our native window__
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Now we can create __our native window__
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+createWindow[320,240, "Hi from C/WL"] // CEvaluate;
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Draw some random text
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Draw some random text
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+placeText[
+  RandomInteger[{0,320}],RandomInteger[{0,240}], 
+  2, RandomWord[]
+] // CEvaluate;
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+This is how it might look like
+
+<div style="max-width:500px" class="border rounded-md mt-4 mb-4">
+  
+![](/attachments/Screenshot-2026-12-22-at-9.36.54%E2%80%AFPM-9e7.png)
+
+</div>
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+This is how it might look like
+
+<div style="max-width:500px" class="border rounded-md mt-4 mb-4">
+  
+![](/attachments/Screenshot-2026-12-22-at-9.36.54%E2%80%AFPM-9e7.png)</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Close our window
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Close our window
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+closeWindow[] // CEvaluate;
+
+%------------------------------%EndOfCells%-------------------------------%
+
+
+
+%--------------------------------%Objects%--------------------------------%
+%-----------------------------%EndOfObjects%------------------------------%
+
+
+
+%--------------------------------%Symbols%--------------------------------%
+%-----------------------------%EndOfSymbols%------------------------------%
+
+
+
+
+
+%-----------------------------%EndOfNotebook%-----------------------------%

@@ -96,7 +96,7 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 		original = None,
 		includeDirectory, output, name, parent, temporary, custom, unit, executable,
 		result, published, compilerArgs, header, fragmentInclude, marker, parts, preprocessed,
-		fragment, pragmaFiles, missingLibrary, wrapper, runCompiler, symbolFile, symbols = {},
+		fragment, pragmaFiles, missingLibrary, runPathOptions, wrapper, runCompiler, symbolFile, symbols = {},
 		extension
 	},
 	fail[tag_, description_, fields_:<||>] := compileFailure[tag, description, fields, report];
@@ -279,7 +279,12 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 			Return[fail["LibraryNotFound", "Cannot resolve #pragma cworker link. Tried:\n" <>
 				StringRiffle[missingLibrary[[2]], "\n"], <|"Tried" -> missingLibrary[[2]]|>]]
 		];
-		result = runCompiler[Join[{unit, FileNameJoin[{nativeDirectory, "wxfc.c"}], "-o", executable}, pragmaFiles, links], executable];
+		(* Keep each absolute directory in one argument, even if it contains a comma. *)
+		runPathOptions = If[$OperatingSystem === "Windows", {},
+			Flatten[{"-Xlinker", "-rpath", "-Xlinker", #}& /@ DeleteDuplicates[DirectoryName /@ pragmaFiles]]
+		];
+		result = runCompiler[Join[{unit, FileNameJoin[{nativeDirectory, "wxfc.c"}], "-o", executable},
+			pragmaFiles, links, runPathOptions], executable];
 		If[FailureQ[result], Return[result]];
 
 		(* RunProcess captures diagnostics; report successful compiler output once it exits. *)

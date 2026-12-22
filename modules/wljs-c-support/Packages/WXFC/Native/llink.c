@@ -18,6 +18,8 @@
 #include <string.h>
 #ifdef __APPLE__
 #include <sys/event.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 #else
 #include <sys/mman.h>
 #include <sys/syscall.h>
@@ -360,6 +362,29 @@ fail:
 }
 
 #ifdef __APPLE__
+/* Exported by libSystem but not declared by the public spawn.h. */
+extern int posix_spawnattr_set_registered_ports_np(posix_spawnattr_t *, mach_port_t [], uint32_t);
+
+/* Previously compiled workers only understand the bootstrap-port handshake.
+ * Detect the new command-line option without executing user initializers twice. */
+static int accepts_registered_port(const char *path)
+{
+	int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+	if (fd < 0)
+		return 0;
+	struct stat st;
+	void *image = MAP_FAILED;
+	if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0)
+		image = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+	close(fd);
+	if (image == MAP_FAILED)
+		return 0;
+	int found = memmem(image, (size_t)st.st_size, LLINK_REGISTERED_PORT_ARG,
+	                   sizeof(LLINK_REGISTERED_PORT_ARG)) != NULL;
+	munmap(image, (size_t)st.st_size);
+	return found;
+}
+
 static int handoff(mach_port_t rendezvous)
 {
 	LLinkMachMessage msg = {0};
@@ -459,11 +484,13 @@ static int start_worker(WolframLibraryData lib, char *path, const char *capture,
 	sigaddset(&defaults, SIGSEGV);
 	sigaddset(&defaults, SIGBUS);
 	sigaddset(&defaults, SIGTERM);
+	int registered = accepts_registered_port(path);
 	if (posix_spawnattr_setflags(&attr, POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK |
 	                                        POSIX_SPAWN_SETSIGDEF) ||
 	    posix_spawnattr_setsigmask(&attr, &empty) ||
 	    posix_spawnattr_setsigdefault(&attr, &defaults) ||
-	    posix_spawnattr_setspecialport_np(&attr, rendezvous, TASK_BOOTSTRAP_PORT) ||
+	    (registered ? posix_spawnattr_set_registered_ports_np(&attr, &rendezvous, 1) :
+	                  posix_spawnattr_setspecialport_np(&attr, rendezvous, TASK_BOOTSTRAP_PORT)) ||
 	    posix_spawn_file_actions_adddup2(&actions, source, LLINK_FD)) {
 		err = E_SYSTEM;
 		goto finish;
@@ -472,7 +499,12 @@ static int start_worker(WolframLibraryData lib, char *path, const char *capture,
 		err = E_SYSTEM;
 		goto finish;
 	}
-	char *argv[] = {path, capture ? LLINK_CAPTURE_ARG : NULL, NULL};
+	char *argv[4] = {path};
+	int n = 1;
+	if (registered)
+		argv[n++] = LLINK_REGISTERED_PORT_ARG;
+	if (capture)
+		argv[n] = LLINK_CAPTURE_ARG;
 	if (posix_spawn(&current->child, path, &actions, &attr, argv, environ)) {
 		current->child = -1;
 		err = E_SYSTEM;

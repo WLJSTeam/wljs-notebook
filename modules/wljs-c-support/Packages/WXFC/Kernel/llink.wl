@@ -59,12 +59,15 @@ llInitialize[] := Module[
 		native = FileNameJoin[{llinkDirectory, "Native"}],
 		buildScript = FileNameJoin[{llinkDirectory, "Kernel", "build_llink.wl"}]
 	},
-	prebuilt = FileNameJoin[{llinkDirectory, "LibraryResources", $SystemID, "llink" <> llinkExtension}];
-	functions = If[FileExistsQ[FileNameJoin[{DirectoryName[prebuilt], llinkWorkerName}]],
-		llTryLibrary[prebuilt],
-		$Failed
+	functions = $Failed;
+	Do[
+		prebuilt = FileNameJoin[{llinkDirectory, "LibraryResources", platform, "llink" <> llinkExtension}];
+		If[FileExistsQ[FileNameJoin[{DirectoryName[prebuilt], llinkWorkerName}]],
+			functions = llTryLibrary[prebuilt];
+			If[functions =!= $Failed, llinkLibrary = prebuilt; Break[]]
+		],
+		{platform, If[$OperatingSystem === "MacOSX", {$SystemID <> "-v8", $SystemID <> "-v7"}, {$SystemID}]}
 	];
-	llinkLibrary = prebuilt;
 
 	If[functions === $Failed,
 		sourceFiles = Sort[Join[FileNames["*.c", native], FileNames["*.h", native], {buildScript}]];

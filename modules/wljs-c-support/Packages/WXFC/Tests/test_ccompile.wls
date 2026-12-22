@@ -4,7 +4,7 @@ checks = 0; handles = {}; executables = {};
 prefix = CreateUUID["test-worker-"];
 workerName[name_] := prefix <> name;
 workerDirectory = ExpandFileName[FileNameJoin[{$TemporaryDirectory, "CWorker", "Workers"}]];
-root = CreateDirectory[FileNameJoin[{$TemporaryDirectory, CreateUUID["CWorker compile test "]}]];
+root = CreateDirectory[FileNameJoin[{$TemporaryDirectory, CreateUUID["CWorker compile test, "]}]];
 check[label_, value_] := If[TrueQ[value], ++checks; Print["PASS ", label],
   Print["FAIL ", label, ": ", value]; Scan[cKill, handles]; Exit[1]];
 SetAttributes[await, HoldFirst];
@@ -82,6 +82,24 @@ linkedExe = cCompile[File[file], workerName["linked"], "LinkerOptions" -> {FileN
 AppendTo[executables, linkedExe];
 w = launch[linkedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #] &)];
 check["callback uses source-relative archive and explicit linker input", await[r === {13}]]; cKill[w];
+If[MemberQ[{"MacOSX", "Unix"}, $OperatingSystem],
+  (* A loader-relative install name or SONAME requires a runtime search path
+     for both the temporary binding probe and the published worker. *)
+  sharedName = If[$OperatingSystem === "MacOSX", "libstep.1.dylib", "libstep.so.1"];
+  sharedFlags = If[$OperatingSystem === "MacOSX",
+    {"-dynamiclib", "-Wl,-install_name,@rpath/" <> sharedName},
+    {"-shared", "-fPIC", "-Wl,-soname," <> sharedName}];
+  check["build versioned shared library", RunProcess[Join[{zig, "cc"}, sharedFlags,
+    {"step.c", "-o", sharedName}], All, ProcessDirectory -> libDir]["ExitCode"] === 0];
+  Export[file, "#pragma cworker link \"native libs/{SystemID}/" <> sharedName <> "\"\nextern int step(void);\n" <>
+    StringReplace[source, "value + 1" -> "value + step()"], "Text"];
+  events = {};
+  sharedExe = cCompile[File[file], workerName["shared"], "OnNewSymbols" -> (AppendTo[events, #]&)];
+  check["binding probe loads pragma-linked shared library", events === {{"Global`PlusOne", "PlusOne"}}];
+  AppendTo[executables, sharedExe];
+  w = launch[sharedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #]&)];
+  check["published worker loads pragma-linked shared library", await[r === {13}]]; cKill[w];
+];
 missingLib = cCompile["#pragma cworker link \"absent/{SystemID}/missinglib\"", workerName["missing-lib"],
   "ReportFunction" -> (Null &)];
 check["missing extensionless library reports candidate filenames", MatchQ[missingLib, Failure["LibraryNotFound", _]] &&

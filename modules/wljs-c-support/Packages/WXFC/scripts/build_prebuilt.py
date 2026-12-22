@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import platform
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,11 +28,15 @@ def main():
     args = parser.parse_args()
     if not (args.include / "WolframLibrary.h").is_file():
         parser.error("--include must contain WolframLibrary.h")
+    if any(system.startswith("MacOSX") for system in args.systems):
+        header = (args.include / "WolframLibrary.h").read_text()
+        if not re.search(r"^#define\s+WolframLibraryVersion\s+8\b", header, re.MULTILINE):
+            parser.error("macOS v8 builds require LibraryLink v8 headers")
     for system in args.systems:
-        out = ROOT / "LibraryResources" / system
-        out.mkdir(parents=True, exist_ok=True)
         windows = system.startswith("Windows")
         mac = system.startswith("MacOSX")
+        out = ROOT / "LibraryResources" / (system + "-v8" if mac else system)
+        out.mkdir(parents=True, exist_ok=True)
         if mac:
             if platform.system() != "Darwin":
                 parser.error("macOS builds require macOS and its SDK; select --systems for cross targets")

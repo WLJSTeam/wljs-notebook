@@ -55,8 +55,9 @@ enum {
 	LLINK_STOPPED = 5
 };
 
-/* Bootstrap rendezvous transfers capabilities, never the parent's task port. */
+/* New macOS workers accept this argument to receive the rendezvous separately from bootstrap. */
 #ifdef __APPLE__
+#define LLINK_REGISTERED_PORT_ARG "--llink-registered-rendezvous-v1"
 typedef struct {
 	mach_msg_header_t header;
 	mach_msg_body_t body;

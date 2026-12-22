@@ -400,7 +400,7 @@ apiCall[request_, "/api/notebook/cells/list/"] := Module[{body = request["Body"]
                 "Type" -> #["Type"],
                 "Display" -> #["Display"],
                 "Lines" -> StringCount[#["Data"], "\n"]+1,
-                "FirstLine" -> If[TrueQ[#["Overflow"] ], "[TOO LONG TO BE RENDERED]", StringExtract[#["Data"], "\n"->1] ]
+                "FirstLine" -> If[TrueQ[#["Overflow"] ], "[TOO LONG TO BE SHOWN]", StringExtract[#["Data"], "\n"->1] ]
             |>,
             <|
                 "Id"-> toAlias[#["Hash"]],

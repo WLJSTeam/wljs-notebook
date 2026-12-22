@@ -22,11 +22,25 @@
 #include <time.h>
 
 #ifdef __APPLE__
-static int get_mapping(mach_vm_address_t *input, mach_vm_address_t *output, uint64_t *size)
+static int get_mapping(int registered, mach_vm_address_t *input, mach_vm_address_t *output, uint64_t *size)
 {
 	mach_port_t rendezvous = MACH_PORT_NULL, reply = MACH_PORT_NULL;
-	if (task_get_bootstrap_port(mach_task_self(), &rendezvous) != KERN_SUCCESS)
+	if (registered) {
+		mach_port_array_t ports;
+		mach_msg_type_number_t count;
+		if (mach_ports_lookup(mach_task_self(), &ports, &count) != KERN_SUCCESS)
+			return -1;
+		if (count)
+			rendezvous = ports[0];
+		for (mach_msg_type_number_t i = 1; i < count; ++i)
+			if (MACH_PORT_VALID(ports[i]))
+				mach_port_deallocate(mach_task_self(), ports[i]);
+		vm_deallocate(mach_task_self(), (vm_address_t)ports, count * sizeof(*ports));
+		if (!MACH_PORT_VALID(rendezvous))
+			return -1;
+	} else if (task_get_bootstrap_port(mach_task_self(), &rendezvous) != KERN_SUCCESS) {
 		return -1;
+	}
 	if (mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &reply) != KERN_SUCCESS) {
 		mach_port_deallocate(mach_task_self(), rendezvous);
 		return -1;
@@ -52,12 +66,15 @@ static int get_mapping(mach_vm_address_t *input, mach_vm_address_t *output, uint
 		mach_msg_destroy(&msg.hello);
 		return -1;
 	}
-	/* Restore the normal bootstrap environment before running user work. */
-	kr = task_set_bootstrap_port(mach_task_self(), msg.mapping.bootstrap.name);
+	/* A v7 host borrowed bootstrap for the rendezvous. A v8 host left it intact. */
+	if (!registered)
+		kr = task_set_bootstrap_port(mach_task_self(), msg.mapping.bootstrap.name);
 	if (kr == KERN_SUCCESS) {
-		mach_port_deallocate(mach_task_self(), bootstrap_port);
-		bootstrap_port = msg.mapping.bootstrap.name;
-		msg.mapping.bootstrap.name = MACH_PORT_NULL; /* Global owns this right. */
+		if (!registered) {
+			mach_port_deallocate(mach_task_self(), bootstrap_port);
+			bootstrap_port = msg.mapping.bootstrap.name;
+			msg.mapping.bootstrap.name = MACH_PORT_NULL; /* Global owns this right. */
+		}
 		*input = 0;
 		*output = 0;
 		*size = msg.mapping.size;
@@ -145,7 +162,8 @@ int main(int argc, char **argv)
 	if (setsockopt(LLINK_FD, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one)))
 		return 10;
 	mach_vm_address_t in_address, out_address;
-	if (get_mapping(&in_address, &out_address, &size))
+	int registered = argc == 2 && !strcmp(argv[1], LLINK_REGISTERED_PORT_ARG);
+	if (get_mapping(registered, &in_address, &out_address, &size))
 		return 11;
 	input = (uintptr_t)in_address;
 	output = (uintptr_t)out_address;

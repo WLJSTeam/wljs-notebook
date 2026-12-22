@@ -229,8 +229,10 @@ For libraries with different filenames per OS, use ordinary C conditionals.
 #endif
 ```
 
-For a Windows DLL, specify its import library. Shared libraries must also be
-available to the loader when the worker executable runs.
+On macOS and Linux, each distinct directory containing a pragma-linked library
+is embedded as an absolute runtime search path in the worker. If you move the
+libraries, recompile the cell to update those paths. On Windows, specify the DLL's
+import library and make the DLL available to the loader when the worker runs.
 
 With `"OnNewSymbols" -> handler`, `cCompile` runs the newly built runtime worker
 once to read its binding names before publication. C startup initializers run
@@ -809,9 +811,13 @@ small calculations, batch operations into one request to amortize these costs.
 
 ## Platform binaries and automatic loading
 
-`LibraryResources/<$SystemID>/` contains both the host library and the example
-worker; each directory has a build manifest with source and binary SHA-256
-hashes. The host exports a version checked by the loader, which also verifies
+On macOS, the loader first tries `LibraryResources/<$SystemID>-v8/`, then
+`LibraryResources/<$SystemID>-v7/` if the v8 pair is missing or the host fails
+validation. Each directory pairs a LibraryLink host with its example worker.
+The v8 launcher preserves the macOS bootstrap port for GUI frameworks such as
+Cocoa. The v7 directory contains the original Wolfram 14.1 binaries.
+Linux and Windows use `LibraryResources/<$SystemID>/`. Each directory includes
+a manifest with source and binary SHA-256 hashes. The host exports a version checked by the loader, which also verifies
 all required LibraryLink functions before installing bindings.
 
 | `$SystemID` | Host | Shared WL visibility | Minimum native backend |
@@ -865,21 +871,19 @@ Makefile needs a POSIX-style shell; automatic WL builds do not. Rebuild before
 loading, or after closing kernels using that binary. Do not overwrite loaded
 libraries or unload a host with live wrapper handles.
 
-To regenerate all distributed binaries on a Mac with its SDK and Zig installed:
+To rebuild the macOS v8 pairs on a Mac with LibraryLink v8 headers:
 
 ```sh
-python3 scripts/build_prebuilt.py --include "/path/to/Wolfram/SystemFiles/IncludeFiles/C"
+python3 scripts/build_prebuilt.py --include "/path/to/Wolfram/SystemFiles/IncludeFiles/C" --systems MacOSX-ARM64 MacOSX-x86-64
 # On another host, select only Zig cross targets:
 python3 scripts/build_prebuilt.py --include "/path/to/headers" \
   --systems Linux-x86-64 Linux-ARM64 Windows-x86-64
 ```
 
 Zig builds Linux and Windows; Apple's Clang/SDK builds both macOS architectures.
-The distributed hosts are built against Wolfram Engine 14.1 headers
-(LibraryLink ABI 7). Use headers from the oldest supported Wolfram version when
-rebuilding, so the hosts do not require a newer LibraryLink ABI. This rebuild
-passed all 236 WL regression checks on Wolfram Engine 14.1 / macOS ARM64 and the
-Linux x86-64 native QEMU harness; it has not been rerun in a newer Wolfram kernel.
+The macOS v8 hosts use LibraryLink 8 headers. The preserved macOS v7 hosts
+and the distributed Linux and Windows hosts use Wolfram 14.1 (LibraryLink 7)
+headers. Use the corresponding headers when rebuilding each target.
 No proprietary Wolfram headers are bundled. These are local build artifacts,
 not signed/notarized installers.
 
