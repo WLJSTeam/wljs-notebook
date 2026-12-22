@@ -79,10 +79,10 @@ function parsePositiveIntParam(value, name) {
 function resolveRuntimeConfig(options = {}) {
   return {
     WL_API_BASE: "http://127.0.0.1:20560",
-    POLL_INTERVAL_MS: positiveInt(options.pollIntervalMs ?? options.WL_POLL_INTERVAL_MS ?? process.env.WL_POLL_INTERVAL_MS, 360),
-    PROMISE_TIMEOUT_MS: positiveInt(options.promiseTimeoutMs ?? options.WL_PROMISE_TIMEOUT_MS ?? process.env.WL_PROMISE_TIMEOUT_MS, 220_000),
-    REQUEST_TIMEOUT_MS: positiveInt(options.requestTimeoutMs ?? options.WL_REQUEST_TIMEOUT_MS ?? process.env.WL_REQUEST_TIMEOUT_MS, 50_000),
-    MCP_TEXT_MAX_CHARS: positiveInt(options.maxTextChars ?? options.MCP_TEXT_MAX_CHARS ?? process.env.MCP_TEXT_MAX_CHARS, 60_000),
+    POLL_INTERVAL_MS: positiveInt(options.pollIntervalMs ?? options.WL_POLL_INTERVAL_MS ?? process.env.WL_POLL_INTERVAL_MS, 600),
+    PROMISE_TIMEOUT_MS: positiveInt(options.promiseTimeoutMs ?? options.WL_PROMISE_TIMEOUT_MS ?? process.env.WL_PROMISE_TIMEOUT_MS, 420_000),
+    REQUEST_TIMEOUT_MS: positiveInt(options.requestTimeoutMs ?? options.WL_REQUEST_TIMEOUT_MS ?? process.env.WL_REQUEST_TIMEOUT_MS, 90_000),
+    MCP_TEXT_MAX_CHARS: positiveInt(options.maxTextChars ?? options.MCP_TEXT_MAX_CHARS ?? process.env.MCP_TEXT_MAX_CHARS, 120_000),
     DEBUG: options.debug ?? truthy(options.WL_DEBUG ?? process.env.WL_DEBUG),
     READ_ONLY: options.readOnly ?? truthy(options.WL_READ_ONLY ?? process.env.WL_READ_ONLY),
   };
