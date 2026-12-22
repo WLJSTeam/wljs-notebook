@@ -1737,6 +1737,7 @@ import { spawn } from "node:child_process";
 
 // eslint-disable-next-line no-unused-vars
 async function openNotebookFile(app, filePath) {
+  //note! It won't work if this app is running in developement mode, i.e. npm run el or something!!!
   if (! (await fileExists(filePath))) throw 'File does not exist!';
   const exePath = app.getPath('exe');
   const child = spawn(exePath, [filePath], {
