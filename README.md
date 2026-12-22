@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Build interactive research notebooks, scientific tools, and presentations with typeset math, rich media, live controls, and JavaScript integration.
+  Build interactive research notebooks, scientific tools, and presentations with typeset math, rich media, live controls, and Python, JavaScript and C integration.
 </p>
 
 <p align="center">
@@ -45,9 +45,11 @@ WLJS is designed for researchers, educators, and developers who value Wolfram La
 - **Portable output** — Export notebooks as standalone or embeddable HTML or MDX while keeping supported plots and controls interactive.
 - **Mathematica migration** — Open and convert `.nb` notebooks, with a migration guide for frontend and dynamic-interface differences.
 - **JavaScript integration** — Use JavaScript cells and web libraries through a dedicated communication channel to the Wolfram kernel.
+- **Python integration** — Use Python cells to access the vast ecosystem of libraries. The bridge uses shared memory for the fastest data transfer.
+- **C integration** — Use C cells write low-level C11 code. C processes are separate from the main connected via shared memory, so it won't crash the system no matter what sorcery you do there. 
 - **Desktop and web deployment** — Runs as a polished desktop application or remotely on a server through any modern web browser.
 - **Local and offline** — Keep notebooks and computation on your machine without depending on a hosted service.
-- **Agent-ready** — Inspect, edit, and evaluate notebook cells through the built-in CLI and Model Context Protocol server.
+- **Agent-ready** — Inspect, edit, and evaluate notebook cells through the built-in CLI and Model Context Protocol server & bundled skills
 
 160+ built-in handcrafted examples! Start with Wolfram Language and the WLJS framework, then try curve fitting, signal processing, and physics simulations.
 
