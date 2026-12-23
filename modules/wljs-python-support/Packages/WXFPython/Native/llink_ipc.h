@@ -20,11 +20,12 @@ typedef int llink_channel;
 #endif
 
 #define LLINK_FD 3
-#define LLINK_MAGIC 0x4c4c4933u
+#define LLINK_MAGIC 0x4c4c4934u
+#define LLINK_EVENT_MAGIC 0x45565434u
 /* First aligned word of the input mapping holds the cancelled native ID.
  * Only the host writes it. A delayed wakeup cannot interrupt the next job. */
 #define LLINK_HEADER 8u
-/* One outstanding command; socket messages contain no ByteArray payload. */
+/* Command results use shared memory. Event headers precede a separate WXF body. */
 typedef struct { uint32_t magic, operation; uint64_t value, request_id; } LLinkCommand;
 typedef struct { uint32_t magic; int32_t result; uint64_t request_id, output_length; } LLinkReply;
 enum { LLINK_WXF = 6 };
@@ -36,7 +37,7 @@ static inline int llink_send(llink_channel fd, const void *buf, size_t size)
     while (size) {
 #ifdef _WIN32
         DWORD n;
-        if (!WriteFile(fd, p, (DWORD)size, &n, NULL)) return -1;
+        if (!WriteFile(fd, p, (DWORD)(size > MAXDWORD ? MAXDWORD : size), &n, NULL)) return -1;
 #else
         ssize_t n = send(fd, p, size,
 #ifdef __linux__
@@ -58,7 +59,7 @@ static inline int llink_receive(llink_channel fd, void *buf, size_t size)
     while (size) {
 #ifdef _WIN32
         DWORD n;
-        if (!ReadFile(fd, p, (DWORD)size, &n, NULL)) return -1;
+        if (!ReadFile(fd, p, (DWORD)(size > MAXDWORD ? MAXDWORD : size), &n, NULL)) return -1;
 #else
         ssize_t n = read(fd, p, size);
         if (n < 0 && errno == EINTR) continue;

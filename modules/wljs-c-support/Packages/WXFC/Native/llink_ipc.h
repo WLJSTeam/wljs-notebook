@@ -14,6 +14,7 @@
 #include <windows.h>
 typedef HANDLE llink_channel;
 #else
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 typedef int llink_channel;
@@ -36,6 +37,14 @@ typedef struct {
 	int32_t result;
 	uint64_t request_id, output_length;
 } LLinkReply;
+
+/* A signal is one header followed by output_length bytes of UTF-8 event ID. */
+#define LLINK_EVENT_MAGIC 0x4c4c4531u
+#define LLINK_EVENT_ID_MAX 1024
+typedef struct {
+	LLinkReply header;
+	char name[LLINK_EVENT_ID_MAX + 1];
+} LLinkFrame;
 
 enum {
 	LLINK_ADD = 1,
@@ -101,6 +110,33 @@ static inline int llink_send(llink_channel fd, const void *buf, size_t size)
 	return 0;
 }
 
+/*
+ * Non-blocking check.
+ * Returns  1: a read will make progress (data, or EOF to be reported)
+ *          0: nothing there yet
+ *         -1: error
+ */
+static inline int llink_pending(llink_channel fd)
+{
+#ifdef _WIN32
+	DWORD available;
+	if (!PeekNamedPipe(fd, NULL, 0, NULL, &available, NULL))
+		return -1;
+	return available != 0;
+#else
+	struct pollfd pfd = { .fd = fd, .events = POLLIN };
+	int r;
+
+	do {
+		r = poll(&pfd, 1, 0);		/* 0 ms: return immediately */
+	} while (r < 0 && errno == EINTR);
+
+	if (r < 0 || (pfd.revents & POLLNVAL))
+		return -1;
+	return r > 0;
+#endif
+}
+
 static inline int llink_receive(llink_channel fd, void *buf, size_t size)
 {
 	char *p = buf;
@@ -121,4 +157,5 @@ static inline int llink_receive(llink_channel fd, void *buf, size_t size)
 	}
 	return 0;
 }
+
 #endif

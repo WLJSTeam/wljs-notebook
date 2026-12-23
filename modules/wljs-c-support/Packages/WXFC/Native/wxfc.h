@@ -4,6 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Worker runtime. Call from setup, loop, or a dispatched callback. */
+void delay(unsigned long milliseconds);
+int wxf_pending(void);
+int wxf_raise(const char *event_id);
+
 typedef struct WxfArgs WxfArgs;
 
 typedef enum {

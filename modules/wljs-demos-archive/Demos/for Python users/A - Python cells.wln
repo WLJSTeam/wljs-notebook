@@ -40,6 +40,24 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
+:::note
+You can always change starting command from the settings menu
+:::
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+:::note
+You can always change starting command from the settings menu
+:::
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
 Define and call Python functions here just as you would in a Jupyter notebook.
 
 %-------------------------------------------------------------------------%
@@ -179,6 +197,59 @@ Display: html
 Type: Output
 %-------------------------------------------------------------------------%
 <div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">3.192</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Raise events from Python
+Using `kernel.io` class just like in Javascript cells you can fire events with payload. For example:
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Raise events from Python
+Using `kernel.io` class just like in Javascript cells you can fire events with payload. For example:
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.py
+import threading
+import time
+from datetime import datetime
+
+# Create a timer for 5 seconds
+timer = threading.Timer(5.0, lambda: kernel.io.fire("pyTimer", datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+timer.start()
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">Null</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Subscribe to it
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Subscribe to it
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+EventHandler["pyTimer", Print];
 
 %-------------------------------------------------------------------------%
 Props:

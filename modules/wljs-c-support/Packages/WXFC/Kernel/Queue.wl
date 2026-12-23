@@ -126,6 +126,7 @@ received[id_, generation_, event_, payload_] := callbackScope[
 		inContext[
 			id,
 			Switch[event,
+				"Raised", deferCallback[s["EventHandler"], First[payload]],
 				"Completed", completed[s, payload],
 				"Crashed" | "Exited", failedWorker[s, event, payload[[3]], None],
 				_, Null

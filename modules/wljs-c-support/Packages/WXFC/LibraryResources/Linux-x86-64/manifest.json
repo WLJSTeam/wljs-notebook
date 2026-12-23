@@ -1,26 +1,27 @@
 {
   "system_id": "Linux-x86-64",
-  "abi": 1,
-  "compiler": "Homebrew clang version 22.1.8",
+  "abi": 2,
+  "compiler": "0.17.1",
   "zero_copy": true,
   "runtime": "Linux 5.3+, glibc 2.34+, procfs",
   "sources_sha256": {
-    "llink.c": "5a91d0347e0f3aeda4799e4a1f1fdac00c5955156306b2709655813cc9908957",
-    "llink_worker.c": "755d72c6c0382302eef7f3fccd59d23f50e375b02291cb203663f534aaf72ccb",
+    "llink.c": "2a56e33a33707cad99d038aceb8b82fc127eeb9800971a4baa6c768ef3a3ea39",
+    "llink_worker.c": "e917cace7ed77e7a45a371cfc6d2abac3cec9f4493d91570f399bad049135936",
     "wxfc.c": "7d1952d32f821bbefc15c69fc23b4e0393ec00d7099d7c8420c9574c62d0ee20",
-    "llink_api.h": "bfe081f927dd13d993770d418f39450e4186728c6b49efdb642e56477c5794ff",
-    "llink_ipc.h": "6668639547674845554b4aea22f8ffb56ff097faadfd1685eb437aafc2a79ba8",
-    "llink_linux_notify.h": "d4dac7fc4a1cdce70356608dd72bc80991798f9e9641694d6cb96213b6582a61",
-    "llink_linux_start.h": "a085fa644fb989984ae41f072892f4ddef6cd9a2db297a11902ea55257f9a437",
-    "llink_notify.h": "ac7632cb2c4b33c2938f99e6aecad63b7dd441fac019870cae316d08de42cdd8",
-    "llink_windows.h": "6905f9013d669effbec1c741f43f74fe6db0b6c2e056e3ac7f33e2525826abd1",
-    "llink_windows_notify.h": "e8b1b09f825acc660d2f73cf249d8ec48ce75ad471c88154ebab9340d8b01a4e",
-    "wxfc.h": "f2deec0bad95d9d3dd40c1f855d2cc5e7aced8b6d027cb8799d96b14a3620bdf",
+    "llink_api.h": "b4163487f6153866cb4a23793771c166bd185dae74af1d00a9ecab6649504013",
+    "llink_events.h": "1ac44d932b34450fad08e24a6ad3f5343dadc54a23f3d3ecc86966a0725d7b1e",
+    "llink_ipc.h": "a8400c7f7c1879cc5aa8a8d69eef1ad83fb412973b1c49cbbee3109f01a80d90",
+    "llink_linux_notify.h": "4af337b335e8e5ccc1044d9e6977965aa5000e7b5a1c802e83a8a8889f187135",
+    "llink_linux_start.h": "76c1373652d34f31a02efdc649313bf495057b98d23bc8676aa811b169326d61",
+    "llink_notify.h": "f0ef17ec7966b5fb04b01b281875351dc96f9416899150da81b8cbe9b25a0be4",
+    "llink_windows.h": "16ca1fb87302e2e53ef15128254f276dd25891ff59d054b6e2b2657635d24599",
+    "llink_windows_notify.h": "d8839ac8d55d40e38160d481d32f2352bbfd45aef8b2256c559129a66b1d92bb",
+    "wxfc.h": "4aea26261d8fb73978293ae9c22b3cd5731b92c0b20d43d27375439f34a33464",
     "wxfc_examples.h": "cef083200c7265d79d883fb805034fc6eddd6fb41be88d0644582b564856ea92"
   },
   "binaries_sha256": {
-    "llink.so": "2e9cf58b3f3e832fcc2fc458139140d9f2170741ec3071c2dfb66c0fd4edf442",
-    "llink_worker": "ffd8a8213965e8cf512f0ec42c207a38e60ce337ce279b8777af98beecbe78cd"
+    "llink.so": "a962a7d6a62ed8dd30b5b41a3cb9477a1b675fddbc9fe9701553770a2a6f9010",
+    "llink_worker": "ead9386020c1c1eb9d82a09bc42cfd7669a2d963aba221c269f6ceaf08bdee3b"
   },
   "validation": "Build only; see README for runtime test coverage."
 }

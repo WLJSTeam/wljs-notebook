@@ -55,7 +55,6 @@ typedef struct Host {
 	pid_t child;
 	int channel, queue, state, detail;
 	LLinkReply reply;
-	size_t reply_used;
 	LLinkNotify notify;
 	mint id;
 	struct Host *next;
@@ -90,7 +89,6 @@ static void close_transport(void)
 	if (current->queue >= 0)
 		close(current->queue);
 	current->channel = current->queue = -1;
-	current->reply_used = 0;
 }
 
 static void stop_child(void)
@@ -182,27 +180,20 @@ static int wait_worker(WolframLibraryData lib, mint timeout)
 			return err;
 		if (current->state != LLINK_BUSY)
 			return 0;
-		ssize_t n = recv(current->channel, (char *)&current->reply + current->reply_used,
-		                 sizeof(current->reply) - current->reply_used, MSG_DONTWAIT);
-		if (n > 0) {
-			current->reply_used += (size_t)n;
-			if (current->reply_used == sizeof(current->reply)) {
-				current->reply_used = 0;
-				if (current->reply.magic != LLINK_MAGIC ||
-				    current->reply.request_id != current->expected_reply ||
-				    current->reply.output_length > current->byte_count) {
-					stop_child();
-					return E_PROTOCOL;
-				}
-				__sync_synchronize();
-				current->detail = current->reply.result;
-				current->output_length = current->reply.output_length;
-				current->state = LLINK_DONE;
-				if (current->reply.request_id)
-					notify_completed(&current->notify, &current->reply);
-				return 0;
+		int read = read_frame(&current->notify, current->channel, &current->reply);
+		if (read == READ_REPLY) {
+			if (current->reply.magic != LLINK_MAGIC ||
+			    current->reply.request_id != current->expected_reply ||
+			    current->reply.output_length > current->byte_count) {
+				stop_child();
+				return E_PROTOCOL;
 			}
-		} else if (n == 0) {
+			__sync_synchronize();
+			current->detail = current->reply.result;
+			current->output_length = current->reply.output_length;
+			current->state = LLINK_DONE;
+			return 0;
+		} else if (read == READ_EOF) {
 			/* EOF can precede waitpid readiness. Disable the readable socket
              * and block on the process-exit event instead of spinning on EOF. */
 #ifdef __APPLE__
@@ -210,7 +201,7 @@ static int wait_worker(WolframLibraryData lib, mint timeout)
 			EV_SET(&ev, current->channel, EVFILT_READ, EV_DELETE, 0, 0, NULL);
 			(void)kevent(current->queue, &ev, 1, NULL, 0, NULL);
 #endif
-		} else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+		} else if (read == READ_ERROR) {
 			stop_child();
 			return E_SYSTEM;
 		}
@@ -229,7 +220,7 @@ static int wait_worker(WolframLibraryData lib, mint timeout)
 #else
 		struct pollfd events[2] = {{current->channel, POLLIN, 0}, {current->queue, POLLIN, 0}};
 		/* A closed socket stays readable; pidfd is the authoritative exit. */
-		if (n == 0)
+		if (read == READ_EOF)
 			events[0].fd = -1;
 		int count = poll(events, 2, (int)remaining);
 #endif
@@ -530,7 +521,9 @@ static int start_worker(WolframLibraryData lib, char *path, const char *capture,
 		goto finish;
 	current->state = LLINK_BUSY;
 	current->detail = 0;
-	current->reply_used = 0;
+	notify_stop(&current->notify);
+	current->notify.used = current->notify.has_reply = 0;
+	atomic_store(&current->notify.stopping, 0);
 	current->expected_reply = 0;
 	err = wait_worker(lib, 5000);
 	if (!err && current->state != LLINK_DONE)
@@ -609,7 +602,6 @@ static int submit_job(mint operation, mint value, mint delay)
 	current->reserved = 1;
 	current->state = LLINK_BUSY;
 	current->detail = 0;
-	current->reply_used = 0;
 	current->output_length = 0;
 	return 0;
 }

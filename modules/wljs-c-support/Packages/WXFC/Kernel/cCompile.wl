@@ -17,14 +17,19 @@ compileFailure[tag_, description_, fields_:<||>, report_:Automatic] := (
 
 (* The preprocessor expands macros and selects active branches. Mask literals and
    collapse balanced bodies so local declarations and prototypes cannot register heads. *)
-automaticBindingSource[source_String] := Module[{declarations, setupHook, names, entries},
+automaticBindingSource[source_String] := Module[{declarations, hooks, names, entries},
 	declarations = StringReplace[source, RegularExpression[
 		"\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|/\\*[\\s\\S]*?\\*/|//[^\\r\\n]*"
 	] -> " "];
 	declarations = StringReplace[declarations, RegularExpression["(\\{(?:[^{}]++|(?1))*\\})"] -> "{}"];
-	setupHook = If[StringContainsQ[declarations, RegularExpression[
-		"\\bvoid\\s+setup\\s*\\(\\s*(?:void\\s*)?\\)\\s*\\{"
-	]], "#define LLINK_WORKER_SETUP setup\n", ""];
+	hooks = StringJoin[Map[
+		Function[name,
+			If[StringContainsQ[declarations, RegularExpression[
+				"\\bvoid\\s+" <> name <> "\\s*\\(\\s*(?:void\\s*)?\\)\\s*\\{"
+			]], "#define LLINK_WORKER_" <> ToUpperCase[name] <> " " <> name <> "\n", ""]
+		],
+		{"setup", "loop"}
+	]];
 	(* A C11 definition with an empty parameter list has no prototype. Exclude it
 	   before _Generic checks the types of the remaining function pointers. *)
 	declarations = StringReplace[declarations, {
@@ -33,7 +38,7 @@ automaticBindingSource[source_String] := Module[{declarations, setupHook, names,
 	}];
 	declarations = StringReplace[declarations, RegularExpression["\\b(?:__attribute__|__declspec)\\s*\\(\\.\\.\\.\\)"] -> " "];
 	If[StringContainsQ[declarations, RegularExpression["\\bbindings\\s*\\[[^;{}\\]]*\\]\\s*=\\s*\\{"]],
-		Return[setupHook]
+		Return[hooks]
 	];
 	names = StringCases[declarations, RegularExpression[
 		"\\bstatic\\s+(?:inline\\s+)?WxfValue\\s+(?:inline\\s+)?([A-Za-z_][A-Za-z_0-9]*)\\s*\\(\\.\\.\\.\\)\\s*\\{"
@@ -42,7 +47,7 @@ automaticBindingSource[source_String] := Module[{declarations, setupHook, names,
 		"{\"Global`" <> StringReplace[name, "_" -> "$"] <> "\", _Generic(&" <> name <>
 			", WxfFunction: " <> name <> ", default: NULL)},\n"
 	], names];
-	setupHook <> "#define LLINK_AUTOMATIC_BINDINGS 1\n" <>
+	hooks <> "#define LLINK_AUTOMATIC_BINDINGS 1\n" <>
 		If[MemberQ[names, "MyDelay"],
 			"_Static_assert(!_Generic(&MyDelay, WxfFunction: 1, default: 0), \"Global`MyDelay is reserved\");\n",
 			""
@@ -68,7 +73,7 @@ pragmaLibraryFile[path_String, os_String] := Module[{stems, suffixes, candidates
    as one compiler argument, including when directory names contain spaces. *)
 pragmaLinkFiles[source_String, base_String] := Module[{arguments, paths},
 	arguments = StringCases[source, RegularExpression[
-		"(?m)^[ \\t]*#[ \\t]*pragma[ \\t]+cworker[ \\t]+link\\b([^\\r\\n]*)"
+		"(?m)^[ \\t]*#[ \\t]*pragma[ \\t]+link\\b([^\\r\\n]*)"
 	] -> "$1"];
 	arguments = StringTrim /@ arguments;
 	If[!AllTrue[arguments, StringMatchQ[#, RegularExpression["\"[^\"\\r\\n]+\""]] &], Return[$Failed]];
@@ -272,11 +277,11 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 		];
 		pragmaFiles = pragmaLinkFiles[fragment, includeDirectory];
 		If[pragmaFiles === $Failed,
-			Return[fail["InvalidLinkPragma", "Expected #pragma cworker link \"path/to/library\"."]]
+			Return[fail["InvalidLinkPragma", "Expected #pragma link \"path/to/library\"."]]
 		];
 		missingLibrary = SelectFirst[pragmaFiles, MissingQ, None];
 		If[missingLibrary =!= None,
-			Return[fail["LibraryNotFound", "Cannot resolve #pragma cworker link. Tried:\n" <>
+			Return[fail["LibraryNotFound", "Cannot resolve #pragma link. Tried:\n" <>
 				StringRiffle[missingLibrary[[2]], "\n"], <|"Tried" -> missingLibrary[[2]]|>]]
 		];
 		(* Keep each absolute directory in one argument, even if it contains a comma. *)

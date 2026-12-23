@@ -95,13 +95,18 @@ static int get_mapping(int registered, mach_vm_address_t *input, mach_vm_address
 
 #endif
 
-static void delay_ms(uint64_t ms)
+void delay(unsigned long milliseconds)
 {
 #ifdef _WIN32
-	Sleep((DWORD)ms);
+	/* Sleep reserves the largest DWORD for an infinite wait. */
+	if (milliseconds == INFINITE) {
+		Sleep(INFINITE - 1);
+		milliseconds = 1;
+	}
+	Sleep(milliseconds);
 #else
-	struct timespec delay = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000};
-	while (nanosleep(&delay, &delay) && errno == EINTR) {
+	struct timespec remaining = {(time_t)(milliseconds / 1000), (long)(milliseconds % 1000) * 1000000};
+	while (nanosleep(&remaining, &remaining) && errno == EINTR) {
 	}
 #endif
 }
@@ -114,8 +119,28 @@ static WxfValue my_delay(WxfArgs *args, uint32_t argc)
 	int64_t ms = wxf_next_int(args);
 	if (ms < 0 || ms > 60000)
 		abort();
-	delay_ms((uint64_t)ms);
+	delay((unsigned long)ms);
 	return wxf_next(args);
+}
+
+static llink_channel worker_channel;
+static int channel_ready;
+
+int wxf_pending(void)
+{
+	return channel_ready ? llink_pending(worker_channel) : -1;
+}
+
+int wxf_raise(const char *event_id)
+{
+	if (!channel_ready || !event_id)
+		return -1;
+	size_t length = strlen(event_id);
+	if (!length || length > LLINK_EVENT_ID_MAX)
+		return -1;
+	LLinkFrame frame = {.header = {.magic = LLINK_EVENT_MAGIC, .output_length = length}};
+	memcpy(frame.name, event_id, length);
+	return llink_send(worker_channel, &frame, sizeof(frame.header) + length);
 }
 
 int main(int argc, char **argv)
@@ -210,6 +235,8 @@ int main(int argc, char **argv)
 		return 14;
 	}
 	wxf_dispatch_init(slots, slot_count, worker_bindings, binding_count);
+	worker_channel = channel;
+	channel_ready = 1;
 #ifdef LLINK_WORKER_SETUP
 	LLINK_WORKER_SETUP();
 #endif
@@ -235,12 +262,17 @@ int main(int argc, char **argv)
 	if (llink_send(channel, &reply, sizeof(reply)))
 		return 12;
 	LLinkCommand command;
-	/* Blocking read: no polling loop while idle. EOF means the host went away. */
-	while (!llink_receive(channel, &command, sizeof(command))) {
+	for (;;) {
+#ifdef LLINK_WORKER_LOOP
+		while (!wxf_pending())
+			LLINK_WORKER_LOOP();
+#endif
+		if (llink_receive(channel, &command, sizeof(command)))
+			break;
 		if (command.magic != LLINK_MAGIC)
 			return 13;
 		if (command.delay_ms) {
-			delay_ms(command.delay_ms);
+			delay((unsigned long)command.delay_ms);
 		}
 		if (command.operation == LLINK_CRASH) {
 			/* Deterministic signal death, without invoking C undefined behavior. */

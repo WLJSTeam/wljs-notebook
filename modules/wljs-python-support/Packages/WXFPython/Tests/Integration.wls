@@ -17,8 +17,27 @@ request[f_, w_, data_, opts___] := Module[{answer, id},
 run[data_] := request[pyRun, worker, data];
 execute[source_, opts___] := request[pyExec, worker, source, opts];
 
-worker = launch["Packages" -> {"numpy"}, "BufferSize" -> 16 * 1024^2];
+raised = {};
+onEvent[args__] := AppendTo[raised, {args}];
+onEvent["interrupt", True] := pyInterrupt[worker];
+worker = launch["OnEvent" -> onEvent, "Packages" -> {"numpy"}, "BufferSize" -> 16 * 1024^2];
 check["NumPy available at launch", TrueQ[execute["import numpy as np; np.__version__ != ''"]]];
+check["events preserve payload, topic order and cell result",
+  execute["kernel.io.fire('π', {'raw': bytes([0,255]), 'nested': [None, False]}); kernel.io.fire('π', 0, '進捗'); kernel.io.poke('π'); 42"] === 42 &&
+  raised === {{"π", <|"raw" -> ByteArray[{0,255}], "nested" -> {Null, False}|>}, {"π", "進捗", 0}, {"π", True}}];
+check["event handler can interrupt the running request",
+  MatchQ[execute["import time; kernel.io.poke('interrupt'); time.sleep(30)"], Failure["Interrupted", _]]];
+check["events emitted before an exception survive",
+  FailureQ[execute["kernel.io.fire('failed', None); raise RuntimeError('bad')"]] && Last[raised] === {"failed", Null}];
+check["events use the result codec for packed arrays",
+  execute["kernel.io.fire('array', np.arange(100000))"] === Null && Last[raised] === {"array", Range[0,99999]}];
+raised = {};
+check["background threads can fire after their cell returns",
+  execute["from threading import Timer; Timer(0.1, kernel.io.poke, args=('idle',)).start()"] === Null &&
+  await[raised === {{"idle", True}}]];
+check["concurrent events arrive once each alongside the result",
+  execute["from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(4) as pool:\n    list(pool.map(lambda i: kernel.io.fire('thread', i), range(100)))\n17"] === 17 &&
+  Sort[Cases[raised, {"thread", i_} :> i]] === Range[0,99]];
 check["printed output", execute["print('hello')"] === "hello\n"];
 check["printed output and result", execute["print('a'); 2+2"] === <|"Output"->"a\n", "Result"->4|>];
 check["separate stdout preserves dictionary keys",
@@ -96,8 +115,17 @@ Do[
           "UnsignedInteger32","UnsignedInteger64","Real32","Real64","ComplexReal32","ComplexReal64"}}];
 check["too large output", FailureQ[execute["np.zeros(3000000)"]] && execute["6"] === 6];
 w2 = launch["AutoInstall" -> False, "BufferSize" -> 4096];
+check["events without a handler leave the worker usable",
+  request[pyExec, w2, "kernel.io.poke('unhandled'); 31"] === 31 && FreeQ[raised, "unhandled"]];
+check["invalid event arguments and oversize payloads fail only the request",
+  AllTrue[{"kernel.io.fire(3, None)", "kernel.io.fire('test', None, 3)", "kernel.io.fire('big', bytes(8192))"},
+    FailureQ[request[pyExec, w2, #]] &] && request[pyExec, w2, "2"] === 2];
 check["ambiguous shorthand", MatchQ[pyRun[MySymbol[1,2], Print, Print], Failure["WorkerRequired", _]]];
 check["isolated session", FailureQ[request[pyExec, w2, "factor"]]];
+check["pyRun handlers can fire typed array payloads",
+  execute["core.EmitArray = lambda args, env: kernel.io.fire('typed', interpretate(args[0], env))"] === Null &&
+  run[EmitArray[NumericArray[{2,3}, "Real32"]]] === Null &&
+  Last[raised] === {"typed", NumericArray[{2,3}, "Real32"]}];
 check["standard library round trip", request[pyRun, w2, NumericArray[{1,2}, "Real32"]] === NumericArray[{1,2}, "Real32"]];
 check["oversized input", MatchQ[pyRun[w2, data, None], Failure["InputTooLarge", _]]];
 answers = {};

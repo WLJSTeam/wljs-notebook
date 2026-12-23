@@ -32,7 +32,7 @@ llTryLibrary[path_String] := Module[{abi, functions},
 	If[Head[abi] =!= LibraryFunction,
 		Return[$Failed]
 	];
-	If[Quiet[Check[abi[], $Failed]] =!= 3,
+	If[Quiet[Check[abi[], $Failed]] =!= 4,
 		LibraryFunctionUnload[abi];
 		Return[$Failed]
 	];

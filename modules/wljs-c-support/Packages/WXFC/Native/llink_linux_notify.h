@@ -21,10 +21,8 @@ static void *notify_run(void *opaque)
 			break;
 		}
 		if (event.data.fd == n->socket) {
-			LLinkReply message;
-			ssize_t count = recv(n->socket, &message, sizeof(message), MSG_PEEK | MSG_DONTWAIT);
-			if (count == sizeof(message) && message.magic == LLINK_MAGIC && message.request_id)
-				notify_completed(n, &message);
+			if (read_frame(n, n->socket, NULL) < 0)
+				(void)epoll_ctl(n->queue, EPOLL_CTL_DEL, n->socket, NULL);
 		}
 	}
 	return NULL;
@@ -66,7 +64,7 @@ static int notify_start(LLinkNotify *n, pid_t pid, int socket)
 	}
 	int fds[3] = {n->socket, n->wake, n->pidfd};
 	for (int i = 0; i < 3; ++i) {
-		struct epoll_event event = {.events = EPOLLIN | EPOLLET, .data.fd = fds[i]};
+		struct epoll_event event = {.events = EPOLLIN, .data.fd = fds[i]};
 		if (epoll_ctl(n->queue, EPOLL_CTL_ADD, fds[i], &event)) {
 			notify_stop(n);
 			return -1;

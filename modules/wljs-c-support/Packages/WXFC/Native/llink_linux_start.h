@@ -84,7 +84,9 @@ static int start_worker(WolframLibraryData lib, char *path, const char *capture,
 	}
 	current->state = LLINK_BUSY;
 	current->detail = 0;
-	current->reply_used = 0;
+	notify_stop(&current->notify);
+	current->notify.used = current->notify.has_reply = 0;
+	atomic_store(&current->notify.stopping, 0);
 	current->expected_reply = 0;
 	err = wait_worker(lib, 5000);
 	if (!err && current->state != LLINK_DONE)

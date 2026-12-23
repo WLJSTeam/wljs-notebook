@@ -35,7 +35,9 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
     close(sockets[1]); sockets[1] = -1;
     current->queue = (int)syscall(SYS_pidfd_open, current->child, 0);
     if (current->queue < 0) { err = E_SYSTEM; goto finish; }
-    current->state = LLINK_BUSY; current->detail = 0; current->reply_used = 0; current->expected_reply = 0;
+    notify_stop(&current->notify);
+    reset_reader(&current->notify.reader, current->byte_count - LLINK_HEADER);
+    current->state = LLINK_BUSY; current->detail = 0; current->expected_reply = 0;
     err = wait_worker(lib, 5000);
     if (!err && current->state != LLINK_DONE) err = E_TIMEOUT;
     atomic_store(&current->notify.job, 0);

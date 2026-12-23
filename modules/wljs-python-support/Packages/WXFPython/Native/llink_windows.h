@@ -103,7 +103,6 @@ static int wait_worker(WolframLibraryData lib, mint timeout)
                 memcpy(current->output_data, current->views[1], size);
             }
             current->state = LLINK_DONE;
-            if (current->reply.request_id) notify_completed(&current->notify, &current->reply);
             return 0;
         }
         LONGLONG remaining = timeout < 0 ? 100 : (LONGLONG)(deadline - GetTickCount64());
@@ -185,7 +184,7 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
     swprintf(name, 128, L"\\\\.\\pipe\\wxfpython-%lu-%llu-%lu", GetCurrentProcessId(),
              (unsigned long long)GetTickCount64(), ++serial);
     current->channel = CreateNamedPipeW(name, PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
-                         PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                          1, 8192, 8192, 0, NULL);
     if (current->channel == INVALID_HANDLE_VALUE) { current->channel = NULL; err = E_SYSTEM; goto finish; }
     SECURITY_ATTRIBUTES security = {sizeof(security), NULL, TRUE};
@@ -218,6 +217,7 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
     CloseHandle(process.hThread);
     CloseHandle(inherited[0]); inherited[0] = NULL;
     if (notify_prepare(&current->notify, current->channel)) { err = E_SYSTEM; goto finish; }
+    reset_reader(&current->notify.reader, current->byte_count - LLINK_HEADER);
     current->write.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     if (!current->write.hEvent || arm_reply(&current->notify)) { err = E_SYSTEM; goto finish; }
     current->state = LLINK_BUSY; current->detail = 0; current->expected_reply = 0;
@@ -253,7 +253,6 @@ static int submit_job(mint value)
     current->expected_reply = ++current->request_id;
     current->command = (LLinkCommand){LLINK_MAGIC, LLINK_WXF, (uint64_t)value, current->request_id};
     atomic_store(&current->notify.job, current->request_id); MemoryBarrier();
-    if (arm_reply(&current->notify)) { stop_child(); return E_SYSTEM; }
     ResetEvent(current->write.hEvent);
     DWORD size;
     if (!WriteFile(current->channel, &current->command, sizeof(current->command), &size, &current->write) &&

@@ -12,20 +12,20 @@ Type: Input
 %-------------------------------------------------------------------------%
 .md
 # Raylib
-In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma cworker link` directive
+In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma link` directive
 
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 # Raylib
-In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma cworker link` directive
+In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma link` directive
 
 %-------------------------------------------------------------------------%
 Type: Input
 %-------------------------------------------------------------------------%
 .c
-#pragma cworker link "libraries/{SystemID}/libraylib"
+#pragma link "libraries/{SystemID}/libraylib"
 #include "raylib.h"
 
 void setup(void) {}
@@ -142,6 +142,176 @@ Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 Close our window
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+closeWindow[] // CEvaluate;
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+## Handling events
+We can hijack event loop from C worker and use it in Raylib handlers making it somewhat closer to how normal graphics apps work
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Handling events
+We can hijack event loop from C worker and use it in Raylib handlers making it somewhat closer to how normal graphics apps work
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#pragma link "libraries/{SystemID}/libraylib"
+#include "raylib.h"
+
+
+#define MAX_COLORS_COUNT 1000
+
+bool windowQ = false;
+Rectangle colorsRecs[MAX_COLORS_COUNT] = { 0 };
+int numberOfRects = 0;
+
+void setup(void) {
+    SetTargetFPS(60);
+    for (int i = 0; i < MAX_COLORS_COUNT; i++)
+    {
+        colorsRecs[i].x = 0.0;
+        colorsRecs[i].y = 0.0;
+        colorsRecs[i].width = 3;
+        colorsRecs[i].height = 3;
+    }    
+}
+
+static int32_t mousePos[] = {0,0};
+bool updatedQ = false;
+
+void loop(void) {
+    if (!windowQ) { delay(10); return; }
+    if (updatedQ) {
+      wxf_raise("frameArrived");
+      updatedQ = false;
+    }
+    WindowShouldClose(); //just to run Raylib handlers, we can ignore it
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
+    Vector2 _mousePos = GetMousePosition();
+    mousePos[0] = (int)_mousePos.x;
+    mousePos[1] = (int)_mousePos.y;
+    for (int i = 0; i < numberOfRects; i++) DrawRectangleRec(colorsRecs[i], DARKPURPLE);
+    EndDrawing();
+}
+
+float gWidth;
+float gHeight;
+
+static WxfValue createWindow(WxfArgs *args, uint32_t argc) {
+    int width = wxf_next_int(args);
+    int height = wxf_next_int(args);
+    const char* title = wxf_next_string(args);
+
+    gWidth = (float)width;
+    gHeight = (float)height;
+    InitWindow(width, height, title);
+    windowQ = true;
+    return wxf_int(0);
+}
+
+static WxfValue updatePoints(WxfArgs *args, uint32_t argc) {
+    const WxfArray *pts = wxf_next_array(args);
+
+    uint32_t n = pts->dims[0];
+    for (uint32_t i = 0; i < n; ++i) {
+      colorsRecs[i].x = (float)wxf_array_real(pts, 2 * i) * gWidth;
+      colorsRecs[i].y = (float)wxf_array_real(pts, 2 * i + 1) * gHeight;
+    }
+    numberOfRects = (int)n;
+    updatedQ = windowQ;
+    return wxf_int(0);
+}
+
+static WxfValue readMouse(WxfArgs *args, uint32_t argc) {
+    uint32_t dims[] = {2};
+    return wxf_make_array(args, WXF_I32, mousePos, 1, dims);
+}
+
+static WxfValue closeWindow(WxfArgs *args, uint32_t argc) {
+    windowQ = false;
+    updatedQ = false;
+    CloseWindow(); 
+    return wxf_int(0);
+}
+
+%-------------------------------------------------------------------------%
+Display: html
+Type: Output
+%-------------------------------------------------------------------------%
+<div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;"><pre style="margin: 0; font: inherit; white-space: pre; overflow-x: auto;"><span>INFO: TIMER: Target time per frame: 16.667 milliseconds
+</span></pre>PID: 20040</div>
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Create a new window
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Create a new window
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+createWindow[320,240, "Hi from C/WL"] // CEvaluate;
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Now we can subscribe to a frame event and update our points on the screen from WL
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Now we can subscribe to a frame event and update our points on the screen from WL
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+pts = RandomReal[{0,1}, {1000,2}];
+EventHandler["frameArrived", Function[Null,
+    updatePoints[
+      NumericArray[pts += 0.01 RandomReal[{-1,1}, {1000,2}], "Real32"]
+    ] // CSubmit;
+]];
+EventFire["frameArrived", True];
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Now to stop the animation - simply close the window
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Now to stop the animation - simply close the window
 
 %-------------------------------------------------------------------------%
 Type: Input

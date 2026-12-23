@@ -1,7 +1,7 @@
 #ifndef LLINK_NOTIFY_H
 #define LLINK_NOTIFY_H
 /* A notification-only thread: it never reads/writes NumericArrays, evaluates WL,
- * consumes socket replies, or reaps the child. Those remain kernel-thread work. */
+ * accesses worker buffers, or reaps the child. Those remain kernel-thread work. */
 #include "WolframIOLibraryFunctions.h"
 #include <pthread.h>
 #include <stdatomic.h>
@@ -14,7 +14,11 @@ static WolframIOLibrary_Functions notify_io;
 
 typedef struct {
 	mint task;
-	_Atomic uint64_t job, last_reply;
+	LLinkFrame frame;
+	size_t used;
+	LLinkReply reply;
+	int has_reply;
+	_Atomic uint64_t job;
 	_Atomic int dead_pid, stopping;
 	pthread_t thread;
 	int running, queue, socket;
@@ -29,40 +33,45 @@ typedef struct {
 #define LLINK_NOTIFY_INIT {.queue = -1, .socket = -1}
 #endif
 
-static void notify_emit(LLinkNotify *n, char *event, uint64_t job, int status, int code,
-                        uint64_t length)
-{
-	if (!n->task || atomic_load(&n->stopping) || !notify_io->asynchronousTaskAliveQ(n->task))
-		return;
-	DataStore data = notify_io->createDataStore();
-	if (!data)
-		return;
-	notify_io->DataStore_addInteger(data, (mint)job);
-	notify_io->DataStore_addInteger(data, status);
-	notify_io->DataStore_addInteger(data, code);
-	notify_io->DataStore_addInteger(data, (mint)length);
-	notify_io->raiseAsyncEvent(n->task, event, data);
-}
+#include "llink_events.h"
 
-/* Both the observer and kernel-thread polling path publish through these
- * gates: polling cannot steal a notification or cause duplicate delivery. */
-static void notify_completed(LLinkNotify *n, const LLinkReply *message)
+/* Polling and asynchronous delivery share a frame reader. A completion stays
+ * available to the kernel while subsequent idle signals continue to drain. */
+static pthread_mutex_t reader_lock = PTHREAD_MUTEX_INITIALIZER;
+
+enum { READ_ERROR = -2, READ_EOF = -1, READ_WAIT, READ_REPLY };
+
+static int read_frame(LLinkNotify *n, int fd, LLinkReply *reply)
 {
-	uint64_t previous = atomic_load(&n->last_reply);
-	while (message->request_id > previous) {
-		if (atomic_compare_exchange_weak(&n->last_reply, &previous, message->request_id)) {
-			notify_emit(n, "Completed", message->request_id, LLINK_DONE, message->result,
-			            message->output_length);
-			break;
-		}
+	int result = READ_WAIT;
+	pthread_mutex_lock(&reader_lock);
+	if (reply && n->has_reply)
+		goto finished;
+	LLinkReply *header = &n->frame.header;
+	size_t need = n->used < sizeof(*header) ? sizeof(*header) : frame_size(header);
+	ssize_t count = recv(fd, (char *)&n->frame + n->used, need - n->used, MSG_DONTWAIT);
+	if (count <= 0) {
+		if (!count)
+			result = READ_EOF;
+		else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)
+			result = READ_ERROR;
+		goto finished;
 	}
+	n->used += (size_t)count;
+	if (n->used < sizeof(*header) || n->used < frame_size(header))
+		goto finished;
+	dispatch_frame(n, n->used);
+	n->used = 0;
+finished:
+	if (reply && n->has_reply) {
+		*reply = n->reply;
+		n->has_reply = 0;
+		result = READ_REPLY;
+	}
+	pthread_mutex_unlock(&reader_lock);
+	return result;
 }
 
-static void notify_exited(LLinkNotify *n, pid_t pid, uint64_t job, int status, int code)
-{
-	if (atomic_exchange(&n->dead_pid, (int)pid) != (int)pid)
-		notify_emit(n, status == LLINK_CRASHED ? "Crashed" : "Exited", job, status, code, 0);
-}
 #ifdef __APPLE__
 static void *notify_run(void *unused)
 {
@@ -83,12 +92,10 @@ static void *notify_run(void *unused)
 			break;
 		}
 		if (event.filter == EVFILT_READ) {
-			LLinkReply message;
-			ssize_t count = recv(n->socket, &message, sizeof(message), MSG_PEEK | MSG_DONTWAIT);
-			if (count == sizeof(message) && message.magic == LLINK_MAGIC && message.request_id)
-				notify_completed(n, &message);
-			/* EV_CLEAR waits for new socket activity even while the reply is
-             * unread. EOF is handled by NOTE_EXIT with its actual signal/code. */
+			if (read_frame(n, n->socket, NULL) < 0) {
+				EV_SET(&event, n->socket, EVFILT_READ, EV_DELETE, 0, 0, NULL);
+				(void)kevent(n->queue, &event, 1, NULL, 0, NULL);
+			}
 		}
 	}
 	return NULL;
@@ -123,7 +130,7 @@ static int notify_start(LLinkNotify *n, pid_t pid, int socket)
 		return -1;
 	}
 	struct kevent events[3];
-	EV_SET(&events[0], n->socket, EVFILT_READ, EV_ADD | EV_CLEAR, 0, 0, NULL);
+	EV_SET(&events[0], n->socket, EVFILT_READ, EV_ADD, 0, 0, NULL);
 	EV_SET(&events[1], pid, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT | NOTE_EXITSTATUS, 0, NULL);
 	EV_SET(&events[2], 1, EVFILT_USER, EV_ADD | EV_CLEAR, 0, 0, NULL);
 	if (kevent(n->queue, events, 3, NULL, 0, NULL) < 0) {

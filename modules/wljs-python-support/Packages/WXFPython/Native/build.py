@@ -59,7 +59,7 @@ def main():
             artifact.unlink(missing_ok=True)
         sources = [ROOT / "Native/llink.c", ROOT / "Native/bridge.c"] + sorted(ROOT.glob("Native/*.h"))
         manifest = {
-            "system_id": system, "abi": 3,
+            "system_id": system, "abi": 4,
             "compiler": subprocess.check_output(cc[:2] + ["--version"], text=True, cwd=out).splitlines()[0],
             "zero_copy": not windows,
             "runtime": "Windows 10+ (Universal C Runtime)" if windows else "macOS 11+" if mac else "Linux 5.3+, glibc 2.34+, procfs",

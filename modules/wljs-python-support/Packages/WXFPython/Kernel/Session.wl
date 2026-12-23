@@ -96,6 +96,7 @@ pyLaunch[path_String, onCrash : Except[_Rule | _RuleDelayed] : None, OptionsPatt
 						AbortProtect[
 							s["Context"] = id;
 							s["Path"] = python;
+							s["EventHandler"] = OptionValue["OnEvent"];
 							s["CrashHandler"] = If[onCrash === None, OptionValue["OnCrash"], onCrash];
 
 							s["Capacity"] = capacity;

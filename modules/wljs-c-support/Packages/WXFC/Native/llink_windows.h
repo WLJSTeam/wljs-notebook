@@ -147,8 +147,6 @@ static int wait_worker(WolframLibraryData lib, mint timeout)
 				memcpy(current->output_data, current->views[1], size);
 			}
 			current->state = LLINK_DONE;
-			if (current->reply.request_id)
-				notify_completed(&current->notify, &current->reply);
 			return 0;
 		}
 		LONGLONG remaining = timeout < 0 ? 100 : (LONGLONG)(deadline - GetTickCount64());
@@ -417,10 +415,6 @@ static int submit_job(mint operation, mint value, mint delay)
 	                                  (uint64_t)delay, current->request_id};
 	atomic_store(&current->notify.job, current->request_id);
 	MemoryBarrier();
-	if (arm_reply(&current->notify)) {
-		stop_child();
-		return E_SYSTEM;
-	}
 	ResetEvent(current->write.hEvent);
 	DWORD size;
 	if (!WriteFile(current->channel, &current->command, sizeof(current->command), &size,

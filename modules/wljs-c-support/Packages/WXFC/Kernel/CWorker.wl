@@ -1,7 +1,7 @@
 (* Persistent, queued LibraryLink workers. Load once with Get[.../CWorker.wl]. *)
 BeginPackage["CoffeeLiqueur`CWorker`"];
 
-cLaunch::usage = "cLaunch[path, onCrash, opts] allocates shared buffers and launches an independent persistent worker. onCrash receives a Failure with crash/recovery details. OnStandardOutput receives nonempty startup stdout as a single string.";
+cLaunch::usage = "cLaunch[path, onCrash, opts] allocates shared buffers and launches an independent persistent worker. onCrash receives a Failure with crash/recovery details. OnEvent receives the UTF-8 event ID sent by wxf_raise. OnStandardOutput receives nonempty startup stdout as a single string.";
 
 cRun::usage = "cRun[worker, expression, onResult, onFailure] serializes and queues a request, returning its integer ID. onResult[value] or onFailure[Failure[...]] is called once.";
 
@@ -11,7 +11,7 @@ cWorker::usage = "cWorker[id] is an opaque handle to a persistent C worker.";
 
 cWorkerInformation::usage = "cWorkerInformation[worker] returns state, PID, queue and memory counters without waiting.";
 
-cCompile::usage = "cCompile[text or File[path], outputName] builds C callbacks with bundled Zig into a persistent worker under $TemporaryDirectory/CWorker/Workers, adding the worker runtime automatically. Returns an absolute executable path, or emits a message and returns Failure. Use #pragma cworker link with a quoted library path to add a linker input from C source. An optional void setup(void) runs once at worker startup. Static WxfValue callbacks are registered automatically, or supply bindings[] for explicit names. OnNewSymbols receives the list of binding names after a successful build. Only the filename part of outputName is used. Use Compiler to override bundled Zig, IncludeDirectories to add header search paths, and ReportFunction to receive diagnostic strings instead of error messages.";
+cCompile::usage = "cCompile[text or File[path], outputName] builds C callbacks with bundled Zig into a persistent worker under $TemporaryDirectory/CWorker/Workers, adding the worker runtime automatically. Returns an absolute executable path, or emits a message and returns Failure. Use #pragma link with a quoted library path to add a linker input from C source. An optional void setup(void) runs once at worker startup. An optional void loop(void) runs repeatedly while idle. Static WxfValue callbacks are registered automatically, or supply bindings[] for explicit names. OnNewSymbols receives the list of binding names after a successful build. Only the filename part of outputName is used. Use Compiler to override bundled Zig, IncludeDirectories to add header search paths, and ReportFunction to receive diagnostic strings instead of error messages.";
 
 cCompile::error = "`1`";
 
@@ -29,6 +29,7 @@ If[!ValueQ[$cMessageInterval], $cMessageInterval = 5];
 
 Options[cLaunch] = {
 	"OnStandardOutput" -> None,
+	"OnEvent" -> None,
 	"BufferSize" -> 1024*1024*64,
 	"MaxQueueLength" -> 1024,
 	"MaxQueueBytes" -> 64*1024*1024,

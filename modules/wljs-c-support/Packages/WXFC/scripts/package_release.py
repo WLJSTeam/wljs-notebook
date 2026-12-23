@@ -87,11 +87,10 @@ def package(root, output_directory, zig_version):
         for system, entry in entries.items():
             extension = ".dll" if system.startswith("Windows") else ".dylib" if system.startswith("MacOSX") else ".so"
             worker = "llink_worker.exe" if system.startswith("Windows") else "llink_worker"
-            for folder in ([system + "-v8", system + "-v7"] if system.startswith("MacOSX") else [system]):
-                resources = package_root / "LibraryResources" / folder
-                for name in ("llink" + extension, worker, "manifest.json"):
-                    if not (resources / name).is_file():
-                        raise ValueError(f"Missing committed resource: {folder}/{name}")
+            resources = package_root / "LibraryResources" / system
+            for name in ("llink" + extension, worker, "manifest.json"):
+                if not (resources / name).is_file():
+                    raise ValueError(f"Missing committed resource: {system}/{name}")
             print(f"Downloading Zig {zig_version} for {system}", flush=True)
             with tempfile.TemporaryDirectory(dir=work) as download:
                 install_zig(entry, compiler_root / system, Path(download))

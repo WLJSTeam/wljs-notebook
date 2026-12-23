@@ -4,7 +4,7 @@ DLLEXPORT int llABI(WolframLibraryData lib, mint argc, MArgument *args, MArgumen
 {
     (void)lib; (void)args;
     if (argc) return E_ARGUMENT;
-    MArgument_setInteger(result, 3); return 0;
+    MArgument_setInteger(result, 4); return 0;
 }
 DLLEXPORT int llZeroCopy(WolframLibraryData lib, mint argc, MArgument *args, MArgument result)
 {
@@ -18,7 +18,12 @@ DLLEXPORT int llZeroCopy(WolframLibraryData lib, mint argc, MArgument *args, MAr
     return 0;
 }
 DLLEXPORT mint WolframLibrary_getVersion(void) { return WolframLibraryVersion; }
-DLLEXPORT int WolframLibrary_initialize(WolframLibraryData lib) { notify_io = lib->ioLibraryFunctions; return 0; }
+DLLEXPORT int WolframLibrary_initialize(WolframLibraryData lib)
+{
+    notify_io = lib->ioLibraryFunctions;
+    event_arrays = lib->numericarrayLibraryFunctions;
+    return 0;
+}
 DLLEXPORT void WolframLibrary_uninitialize(WolframLibraryData lib)
 {
     while (hosts) {

@@ -226,3 +226,18 @@ class Writer:
         for dim in shape:
             self.length(dim)
         self.put(view.cast("B") if view.c_contiguous else view.tobytes())
+
+
+class EventWriter(Writer):
+    """Grow a private buffer per event, up to the worker's BufferSize."""
+    def __init__(self, capacity, views=None):
+        self.capacity = capacity
+        self.target = bytearray()
+        self.views = {} if views is None else views
+
+    def put(self, data):
+        end = self.pos + len(data)
+        if end > self.capacity:
+            raise BufferError("Event exceeds BufferSize")
+        self.target[self.pos:end] = data
+        self.pos = end

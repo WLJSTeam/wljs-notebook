@@ -91,7 +91,8 @@ compile[uid_, text_, onOutput_, opts___Rule] := Module[{compiler = cellCompiler[
     If[FailureQ[compiler], Return[compiler]];
     path = cCompile[text, CreateUUID["wljs-c-"], "Compiler" -> compiler, opts];
     If[FailureQ[path], Return[path]];
-    next = cLaunch[path, onCrash[uid], "OnStandardOutput" -> onOutput, "AutoRestart" -> True, "MaxRestarts" -> 6];
+    next = cLaunch[path, onCrash[uid], "OnEvent" -> (EventFire[#, True]&),
+        "OnStandardOutput" -> onOutput, "AutoRestart" -> True, "MaxRestarts" -> 6];
     If[FailureQ[next], DeleteFile[path]; Return[next]];
     previous = workers[uid];
     workerFile[next] = path;

@@ -180,6 +180,10 @@ received[id_, generation_, event_, payload_] := callbackScope[
 		inContext[
 			id,
 			Switch[event,
+				"Raised",
+					workerEvent[s["EventHandler"], payload],
+				"TransportError",
+					failedWorker[s, event, 0, None],
 				"Completed",
 					completed[s, payload],
 				"Crashed" | "Exited",
@@ -188,6 +192,13 @@ received[id_, generation_, event_, payload_] := callbackScope[
 					Null
 			]
 		]
+	]
+];
+
+workerEvent[None, _] := Null;
+workerEvent[handler_, {bytes_}] := With[{args = BinaryDeserialize[ByteArray[bytes]]},
+	If[MatchQ[args, {_String, _} | {_String, _String, _}],
+		deferCallback[Apply[handler, #] &, args]
 	]
 ];
 

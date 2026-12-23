@@ -131,6 +131,23 @@ Each worker process calls `setup` once before reporting ready, including on a
 restart. Its stdout is available through `"OnStandardOutput"`. Binding discovery
 skips the hook.
 
+Define `void loop(void)` (or `void loop()`) to run a function repeatedly
+between commands. A worker without this hook blocks while idle. The runtime
+checks for input before each iteration. In a long iteration, return when
+`wxf_pending() != 0` so the runtime can read the command or handle disconnect.
+The check leaves incoming data on the link.
+
+Use `delay(milliseconds)` in setup, loop, or a callback to sleep the worker on
+macOS, Linux, and Windows. For example, `delay(250)` pauses for a quarter of
+a second. Commands received during the pause wait until control returns to the runtime.
+
+Call `wxf_raise("SomeEventId")` from setup, loop, or a dispatched callback to
+send a notification. In a C cell this fires `EventFire["SomeEventId", True]`
+in the kernel. Standalone WXFC callers can supply
+`cLaunch[path, "OnEvent" -> handler]` to receive `handler["SomeEventId"]`.
+Supply a nonempty UTF-8 identifier of up to 1024 bytes. The function returns
+zero after sending it and -1 for an invalid ID or a transport error.
+
 ```wl
 PacletDirectoryLoad["/path/to/library"];
 Needs["CoffeeLiqueur`CWorker`"];
@@ -194,7 +211,7 @@ libraries may still require their headers and libraries.
 To link a library from C source, place one directive per library in the worker or an included header.
 
 ```c
-#pragma cworker link "native/{SystemID}/foo"
+#pragma link "native/{SystemID}/foo"
 ```
 
 Place a compatible library in each platform directory. The directive above can
@@ -221,11 +238,11 @@ For libraries with different filenames per OS, use ordinary C conditionals.
 
 ```c
 #if defined(_WIN32)
-#pragma cworker link "native/{SystemID}/foo.lib"
+#pragma link "native/{SystemID}/foo.lib"
 #elif defined(__APPLE__)
-#pragma cworker link "native/{SystemID}/libfoo.dylib"
+#pragma link "native/{SystemID}/libfoo.dylib"
 #else
-#pragma cworker link "native/{SystemID}/libfoo.so"
+#pragma link "native/{SystemID}/libfoo.so"
 #endif
 ```
 
@@ -738,6 +755,7 @@ continue to apply.
 
 | `cLaunch` option | Default | Meaning |
 | --- | --- | --- |
+| `"OnEvent"` | `None` | Calls a handler with the event ID raised by the worker. |
 | `"OnStandardOutput"` | `None` | Passes nonempty stdout from the initial launch to a handler as one UTF-8 string, including any buffered final line flushed before the worker reports ready. Requires a worker built with startup capture support. |
 | `"BufferSize"` | `1048576` | Usable bytes in **each** of the two shared buffers. Both serialized input and result must fit. |
 | `"MaxQueueLength"` | `1024` | Maximum accepted unfinished requests, including the active one; `Infinity` allowed. |
@@ -811,14 +829,11 @@ small calculations, batch operations into one request to amortize these costs.
 
 ## Platform binaries and automatic loading
 
-On macOS, the loader first tries `LibraryResources/<$SystemID>-v8/`, then
-`LibraryResources/<$SystemID>-v7/` if the v8 pair is missing or the host fails
-validation. Each directory pairs a LibraryLink host with its example worker.
-The v8 launcher preserves the macOS bootstrap port for GUI frameworks such as
-Cocoa. The v7 directory contains the original Wolfram 14.1 binaries.
-Linux and Windows use `LibraryResources/<$SystemID>/`. Each directory includes
-a manifest with source and binary SHA-256 hashes. The host exports a version checked by the loader, which also verifies
-all required LibraryLink functions before installing bindings.
+Every platform ships one LibraryLink 7 host and its example worker in
+`LibraryResources/<$SystemID>/`. The loader checks the host protocol version and
+required LibraryLink exports. Each directory includes a manifest with source and
+binary SHA-256 hashes. The macOS launcher preserves the bootstrap port for GUI
+frameworks such as Cocoa.
 
 | `$SystemID` | Host | Shared WL visibility | Minimum native backend |
 | --- | --- | --- | --- |
@@ -871,19 +886,16 @@ Makefile needs a POSIX-style shell; automatic WL builds do not. Rebuild before
 loading, or after closing kernels using that binary. Do not overwrite loaded
 libraries or unload a host with live wrapper handles.
 
-To rebuild the macOS v8 pairs on a Mac with LibraryLink v8 headers:
+To rebuild all five release targets on a Mac, point the build script at the
+LibraryLink 7 headers from Wolfram Language 14.1. The script uses Apple's Clang
+and SDK for both macOS architectures and Zig for Linux and Windows.
 
 ```sh
-python3 scripts/build_prebuilt.py --include "/path/to/Wolfram/SystemFiles/IncludeFiles/C" --systems MacOSX-ARM64 MacOSX-x86-64
-# On another host, select only Zig cross targets:
-python3 scripts/build_prebuilt.py --include "/path/to/headers" \
-  --systems Linux-x86-64 Linux-ARM64 Windows-x86-64
+python3 scripts/build_prebuilt.py --include "/path/to/Wolfram/SystemFiles/IncludeFiles/C"
 ```
 
-Zig builds Linux and Windows; Apple's Clang/SDK builds both macOS architectures.
-The macOS v8 hosts use LibraryLink 8 headers. The preserved macOS v7 hosts
-and the distributed Linux and Windows hosts use Wolfram 14.1 (LibraryLink 7)
-headers. Use the corresponding headers when rebuilding each target.
+Use `--systems` to select individual targets, for example `--systems MacOSX-ARM64`.
+
 No proprietary Wolfram headers are bundled. These are local build artifacts,
 not signed/notarized installers.
 

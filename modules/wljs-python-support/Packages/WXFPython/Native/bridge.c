@@ -92,3 +92,13 @@ API int send_result(uint64_t length)
     __sync_synchronize();
     return length > capacity ? -1 : llink_send(channel, &reply, sizeof(reply));
 }
+
+/* Python serializes outbound frames across threads. Send both parts inside
+ * one native call so a Python interrupt cannot split an event. */
+API int send_event(const void *payload, uint64_t length)
+{
+    LLinkReply header = {LLINK_EVENT_MAGIC, 0, 0, length};
+    if (!length || length > capacity) return -1;
+    if (llink_send(channel, &header, sizeof(header))) return -1;
+    return llink_send(channel, payload, (size_t)length);
+}

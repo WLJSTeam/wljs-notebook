@@ -9,6 +9,7 @@ static void *notify_run(void *opaque)
         if (event.data.fd == n->wake) break;
         if (event.data.fd == n->pidfd) {
             /* Observe without reaping: only the kernel thread owns waitpid. */
+            while (read_frame(n, n->socket, NULL) == READ_PROGRESS) {}
             siginfo_t info = {0};
             if (!waitid(P_PID, n->pid, &info, WEXITED | WNOWAIT)) {
                 int crashed = info.si_code == CLD_KILLED || info.si_code == CLD_DUMPED;
@@ -18,10 +19,8 @@ static void *notify_run(void *opaque)
             break;
         }
         if (event.data.fd == n->socket) {
-            LLinkReply message;
-            ssize_t count = recv(n->socket, &message, sizeof(message), MSG_PEEK | MSG_DONTWAIT);
-            if (count == sizeof(message) && message.magic == LLINK_MAGIC && message.request_id)
-                notify_completed(n, &message);
+            if (read_frame(n, n->socket, NULL) < 0)
+                (void)epoll_ctl(n->queue, EPOLL_CTL_DEL, n->socket, NULL);
         }
     }
     return NULL;
@@ -53,7 +52,7 @@ static int notify_start(LLinkNotify *n, pid_t pid, int socket)
     if (n->queue < 0 || n->socket < 0 || n->wake < 0 || n->pidfd < 0) { notify_stop(n); return -1; }
     int fds[3] = {n->socket, n->wake, n->pidfd};
     for (int i = 0; i < 3; ++i) {
-        struct epoll_event event = {.events = EPOLLIN | EPOLLET, .data.fd = fds[i]};
+        struct epoll_event event = {.events = EPOLLIN, .data.fd = fds[i]};
         if (epoll_ctl(n->queue, EPOLL_CTL_ADD, fds[i], &event)) { notify_stop(n); return -1; }
     }
     atomic_store(&n->stopping, 0); atomic_store(&n->dead_pid, 0);

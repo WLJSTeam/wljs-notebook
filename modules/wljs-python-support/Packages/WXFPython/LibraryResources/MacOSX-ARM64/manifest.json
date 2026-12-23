@@ -1,23 +1,24 @@
 {
   "system_id": "MacOSX-ARM64",
-  "abi": 3,
+  "abi": 4,
   "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
   "zero_copy": true,
   "runtime": "macOS 11+",
   "sources_sha256": {
-    "llink.c": "740b4e032861cb5f7b3a79aff710fe88809797219bd2e338d3d4c965ef7f5756",
-    "bridge.c": "d6f65ce1e27fbfa7857f539ee78de5892934eca18091de4e24474f2eee5b4dea",
-    "llink_api.h": "2f335bd79c8df9519e386a9962ec83b32244b881b44bb2502dd4cc2723cf0d0c",
-    "llink_ipc.h": "19791f73b77414c154b8c39de2ba9a901bd7f00c7ad055ebe251e848f52ae012",
-    "llink_linux_notify.h": "7e9c736428328b83773bf53f5ea686264650abf0e29f3793c1e8d208d6ee5b22",
-    "llink_linux_start.h": "cebadf1da690fd78f40c2714255633931ab36cf5bf6ff0891bd29d55d7d68920",
-    "llink_notify.h": "334558a03745516c273c9db42b0d5c1b84e5100121b9c72db7271f79496a312d",
-    "llink_windows.h": "26c66d6be11a5b63e1c0a7becce1307943b44ea6384ca583b3d34adca2fb7479",
-    "llink_windows_notify.h": "6e1b8798a05e9bb4f42631c29831694b0978ba59fba28121ffde9febf21754f1"
+    "llink.c": "6dd70d0c4e29702e483f43938d27dc21adb9bf09ce71759a8f0c2e4b89f915d3",
+    "bridge.c": "97325d9ea73e6e7c381aa7d4ac71ed15cb2439e16d60513e879421253dd5d7f7",
+    "llink_api.h": "df0dab495cde6755afc3652c45b138a5f359fc9ed9b5393bd439fb8f660ce817",
+    "llink_events.h": "8e08f2ddc8e1bf19618fd2ff1b8e2d1997630ed7ac9a3b60feb914e051885215",
+    "llink_ipc.h": "c38940c9445e2f0c84110d4e901daa00c422714d1424f7393596f050669052f8",
+    "llink_linux_notify.h": "43d8c43532cbfb65f71b1cf996f91c4313bb49244d91ed499c3c4d24c4b1d815",
+    "llink_linux_start.h": "041e5a1d543e8bc85660bf7dbc7c3518509047fad7474ec609dd19853f18e7ea",
+    "llink_notify.h": "be251b057429211564adc69c2d49186f1a845be728599acc4644f168251d1080",
+    "llink_windows.h": "9e3dde8b1109eadad0f04392614d853d82904c8d39964f8727b55d8bd6cfd693",
+    "llink_windows_notify.h": "212be179e108fd026c3e909132823e0716038857747362fb823736de86c4ba49"
   },
   "binaries_sha256": {
-    "pyllink.dylib": "5d5fcb8714a0f73655d3b1d4fe1936dc96be8328751d9b93797812263f57932e",
-    "bridge.dylib": "eca460b81f9d2f436eba707fc806ed8b16216e32305fac1f4d9228cd2060c258"
+    "pyllink.dylib": "1f4ba2416c0a400803d1ee951d56108069320ab0955b7616b4992d70681644e1",
+    "bridge.dylib": "ca91c8128b099c299643878ad3e02f1dab0133f53fa7c0f56909146ef6815a9e"
   },
   "validation": "Build only; see README for runtime test coverage."
 }

@@ -40,7 +40,7 @@ llTryLibrary[path_String] := Module[{abi, functions},
 
 	abi = Quiet[Check[LibraryFunctionLoad[path, "llABI", {}, Integer], $Failed]];
 	If[Head[abi] =!= LibraryFunction, Return[$Failed]];
-	If[Quiet[Check[abi[], $Failed]] =!= 1,
+	If[Quiet[Check[abi[], $Failed]] =!= 2,
 		LibraryFunctionUnload[abi];
 		Return[$Failed]
 	];
@@ -55,18 +55,14 @@ llTryLibrary[path_String] := Module[{abi, functions},
 
 llInitialize[] := Module[
 	{
-		prebuilt, cache, sourceFiles, fingerprint, functions, built, destination,
+		cache, sourceFiles, fingerprint, functions, built, destination,
 		native = FileNameJoin[{llinkDirectory, "Native"}],
 		buildScript = FileNameJoin[{llinkDirectory, "Kernel", "build_llink.wl"}]
 	},
-	functions = $Failed;
-	Do[
-		prebuilt = FileNameJoin[{llinkDirectory, "LibraryResources", platform, "llink" <> llinkExtension}];
-		If[FileExistsQ[FileNameJoin[{DirectoryName[prebuilt], llinkWorkerName}]],
-			functions = llTryLibrary[prebuilt];
-			If[functions =!= $Failed, llinkLibrary = prebuilt; Break[]]
-		],
-		{platform, If[$OperatingSystem === "MacOSX", {$SystemID <> "-v8", $SystemID <> "-v7"}, {$SystemID}]}
+	llinkLibrary = FileNameJoin[{llinkDirectory, "LibraryResources", $SystemID, "llink" <> llinkExtension}];
+	functions = If[FileExistsQ[FileNameJoin[{DirectoryName[llinkLibrary], llinkWorkerName}]],
+		llTryLibrary[llinkLibrary],
+		$Failed
 	];
 
 	If[functions === $Failed,

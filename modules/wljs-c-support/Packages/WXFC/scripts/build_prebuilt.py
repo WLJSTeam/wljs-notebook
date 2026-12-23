@@ -28,14 +28,13 @@ def main():
     args = parser.parse_args()
     if not (args.include / "WolframLibrary.h").is_file():
         parser.error("--include must contain WolframLibrary.h")
-    if any(system.startswith("MacOSX") for system in args.systems):
-        header = (args.include / "WolframLibrary.h").read_text()
-        if not re.search(r"^#define\s+WolframLibraryVersion\s+8\b", header, re.MULTILINE):
-            parser.error("macOS v8 builds require LibraryLink v8 headers")
+    header = (args.include / "WolframLibrary.h").read_text()
+    if not re.search(r"^#define\s+WolframLibraryVersion\s+7\b", header, re.MULTILINE):
+        parser.error("release hosts require LibraryLink v7 headers")
     for system in args.systems:
         windows = system.startswith("Windows")
         mac = system.startswith("MacOSX")
-        out = ROOT / "LibraryResources" / (system + "-v8" if mac else system)
+        out = ROOT / "LibraryResources" / system
         out.mkdir(parents=True, exist_ok=True)
         if mac:
             if platform.system() != "Darwin":
@@ -61,9 +60,10 @@ def main():
         for artifact in (host.with_suffix(".pdb"), host.with_suffix(".lib"), worker.with_suffix(".pdb")):
             artifact.unlink(missing_ok=True)
         sources = [NATIVE / "llink.c", NATIVE / "llink_worker.c", NATIVE / "wxfc.c"] + sorted(NATIVE.glob("*.h"))
+        version_command = cc[:2] + ["--version"] if mac else [args.zig, "version"]
         manifest = {
-            "system_id": system, "abi": 1,
-            "compiler": subprocess.check_output(cc[:2] + ["--version"], text=True).splitlines()[0],
+            "system_id": system, "abi": 2,
+            "compiler": subprocess.check_output(version_command, text=True).splitlines()[0],
             "zero_copy": not windows,
             "runtime": "Windows 10+ (Universal C Runtime)" if windows else "macOS 11+" if mac else "Linux 5.3+, glibc 2.34+, procfs",
             "sources_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},

@@ -6,7 +6,7 @@ DLLEXPORT int llABI(WolframLibraryData lib, mint argc, MArgument *args, MArgumen
 	(void)args;
 	if (argc)
 		return E_ARGUMENT;
-	MArgument_setInteger(result, 1);
+	MArgument_setInteger(result, 2);
 	return 0;
 }
 

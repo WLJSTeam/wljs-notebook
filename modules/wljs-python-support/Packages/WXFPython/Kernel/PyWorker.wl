@@ -1,7 +1,7 @@
 BeginPackage["CoffeeLiqueur`PyWorker`"];
 
 pyLaunch::usage =
-	"pyLaunch[] starts a persistent system Python. pyLaunch[onCrash] or pyLaunch[path, onCrash, opts] registers a crash callback. Missing Python returns $Failed.";
+	"pyLaunch[] starts a persistent system Python. pyLaunch[onCrash] or pyLaunch[path, onCrash, opts] registers a crash callback. The OnEvent handler receives the arguments of EventFire for each Python worker event. Missing Python returns $Failed.";
 
 pyExec::usage =
 	"pyExec[worker, source, onResult, onError, \"WorkingDirectory\" -> dir] queues Python code. Its globals persist. Use \"OnNewSymbols\" -> handler to receive the list of names added to core by this execution. Set \"SeparateOutput\" -> True to receive {printedText, result}, or use \"Display\" for {ordered MIME outputs, remaining printed text, result}. Returns a request ID.";
@@ -26,6 +26,7 @@ pyRun::callback =
 
 Options[pyLaunch] = {
 	"OnCrash" -> None,
+	"OnEvent" -> None,
 	"AutoInstall" -> True,
 	"Packages" -> {},
 	"BufferSize" -> 64 * 1024 * 1024,

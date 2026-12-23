@@ -1,0 +1,27 @@
+{
+  "system_id": "MacOSX-ARM64",
+  "abi": 2,
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+  "zero_copy": true,
+  "runtime": "macOS 11+",
+  "sources_sha256": {
+    "llink.c": "2a56e33a33707cad99d038aceb8b82fc127eeb9800971a4baa6c768ef3a3ea39",
+    "llink_worker.c": "e917cace7ed77e7a45a371cfc6d2abac3cec9f4493d91570f399bad049135936",
+    "wxfc.c": "7d1952d32f821bbefc15c69fc23b4e0393ec00d7099d7c8420c9574c62d0ee20",
+    "llink_api.h": "b4163487f6153866cb4a23793771c166bd185dae74af1d00a9ecab6649504013",
+    "llink_events.h": "1ac44d932b34450fad08e24a6ad3f5343dadc54a23f3d3ecc86966a0725d7b1e",
+    "llink_ipc.h": "a8400c7f7c1879cc5aa8a8d69eef1ad83fb412973b1c49cbbee3109f01a80d90",
+    "llink_linux_notify.h": "4af337b335e8e5ccc1044d9e6977965aa5000e7b5a1c802e83a8a8889f187135",
+    "llink_linux_start.h": "76c1373652d34f31a02efdc649313bf495057b98d23bc8676aa811b169326d61",
+    "llink_notify.h": "f0ef17ec7966b5fb04b01b281875351dc96f9416899150da81b8cbe9b25a0be4",
+    "llink_windows.h": "16ca1fb87302e2e53ef15128254f276dd25891ff59d054b6e2b2657635d24599",
+    "llink_windows_notify.h": "d8839ac8d55d40e38160d481d32f2352bbfd45aef8b2256c559129a66b1d92bb",
+    "wxfc.h": "4aea26261d8fb73978293ae9c22b3cd5731b92c0b20d43d27375439f34a33464",
+    "wxfc_examples.h": "cef083200c7265d79d883fb805034fc6eddd6fb41be88d0644582b564856ea92"
+  },
+  "binaries_sha256": {
+    "llink.dylib": "01fb27ef452756f16956604e64e90d00d6ab3b6de2381c99023db39c37273df8",
+    "llink_worker": "c588d263e0369d2b70fde63fe60b3bb04cbd19dff74e69a7bce298f4be095560"
+  },
+  "validation": "Build only; see README for runtime test coverage."
+}

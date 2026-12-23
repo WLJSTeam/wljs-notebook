@@ -86,6 +86,7 @@ cLaunch[path_String, onCrash : Except[_Rule | _RuleDelayed] : None, OptionsPatte
 						s["Context"] = id;
 						s["Path"] = ExpandFileName[path];
 						s["CrashHandler"] = onCrash;
+						s["EventHandler"] = OptionValue["OnEvent"];
 						s["Capacity"] = capacity;
 						s["MaxCount"] = count;
 						s["MaxBytes"] = bytes;

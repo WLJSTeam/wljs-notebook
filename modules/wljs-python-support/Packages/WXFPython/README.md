@@ -156,6 +156,23 @@ an empty list. Resolution checks `env["scope"]` first, then `core`, trying the
 full context-qualified name before the short name in each. For example,
 ``setattr(core, "Demo`MySymbol", my_symbol)`` registers a specific WL context.
 
+## Worker events
+
+In a notebook Python cell, use `kernel.io` to send an event while the cell is
+running. The event payload follows the same conversions as a Python return
+value. Each serialized event, including its ID and optional topic, must fit in
+the worker's `"BufferSize"`.
+
+| Python | Wolfram Language |
+| --- | --- |
+| `kernel.io.fire("job", {"step": 3})` | `EventFire["job", <\|"step" -> 3\|>]` |
+| `kernel.io.fire("job", 75, "progress")` | `EventFire["job", "progress", 75]` |
+| `kernel.io.poke("job")` | `EventFire["job", True]` |
+
+Standalone workers accept `pyLaunch["OnEvent" -> handler]`. The handler
+receives `handler[id, payload]` or `handler[id, topic, payload]`. The default
+is `None`. Notebook workers use `EventFire` as their handler.
+
 ## Type conversions for `pyRun`
 
 `pyRun[w, MySymbol[x], onResult, onError]` sends the evaluated Wolfram

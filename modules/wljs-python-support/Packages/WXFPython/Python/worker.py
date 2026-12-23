@@ -5,9 +5,37 @@ from pathlib import Path
 import signal
 import sys
 import traceback
+from threading import Lock, local
+from types import SimpleNamespace
 
-from interpreter import CellDisplayError, dispatch
-from wxf import Reader, Writer
+from interpreter import CellDisplayError, dispatch, namespace
+from wxf import EventWriter, Reader, Writer
+
+
+# Borrowed fallback memoryviews retain their WXF type during the request.
+request_context = local()
+
+
+class KernelIO:
+    def __init__(self, send_event, lock, capacity):
+        self._send_event = send_event
+        self._lock = lock
+        self._capacity = capacity
+
+    def fire(self, event_id, payload, topic=None):
+        if not isinstance(event_id, str):
+            raise TypeError("event_id must be a string")
+        if topic is not None and not isinstance(topic, str):
+            raise TypeError("topic must be a string")
+        args = [event_id, payload] if topic is None else [event_id, topic, payload]
+        writer = EventWriter(self._capacity, getattr(request_context, "views", None))
+        size = writer.write(args)
+        with self._lock:
+            if self._send_event(c.addressof(c.c_char.from_buffer(writer.target)), size):
+                raise BrokenPipeError("Cannot send event to the Wolfram kernel")
+
+    def poke(self, event_id):
+        return self.fire(event_id, True)
 
 
 class RequestInterrupted(KeyboardInterrupt):
@@ -53,6 +81,7 @@ def connect():
                                    c.c_size_t, c.c_size_t, c.c_size_t]
     lib.connect_worker.restype = lib.receive_request.restype = c.c_uint64
     lib.send_result.argtypes = [c.c_uint64]
+    lib.send_event.argtypes = [ptr, c.c_uint64]
     src, dst = ptr(), ptr()
     capacity = lib.connect_worker(c.byref(src), c.byref(dst), size, pipe, source, target)
     if not capacity:
@@ -68,6 +97,7 @@ def respond(source, target):
     reader = Reader(source)
     writer = Writer(target, reader.views)
     try:
+        request_context.views = reader.views
         result = dispatch(reader.read())
         return writer.write(["ok", result])
     except RequestInterrupted:
@@ -81,10 +111,14 @@ def respond(source, target):
             return writer.write(["error", traceback.format_exc()])
         except BufferError:
             return writer.write(["error", "Result or traceback exceeds BufferSize"])
+    finally:
+        request_context.views = None
 
 
 def main():
     lib, source, target = connect()
+    send_lock = Lock()
+    namespace["kernel"] = SimpleNamespace(io=KernelIO(lib.send_event, send_lock, len(target)))
     sys.argv[:] = ["<pyExec>"]
     active = False
 
@@ -108,8 +142,9 @@ def main():
         except RequestInterrupted:
             active = False
             size = Writer(target).write(["interrupted", None])
-        if lib.send_result(size):
-            return
+        with send_lock:
+            if lib.send_result(size):
+                return
 
 
 if __name__ == "__main__":

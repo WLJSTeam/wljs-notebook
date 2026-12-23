@@ -32,16 +32,15 @@ class PackageTests(unittest.TestCase):
             for system, target in release.TARGETS.items():
                 windows = system.startswith("Windows")
                 extension = ".dll" if windows else ".dylib" if system.startswith("MacOSX") else ".so"
-                for folder in ([system + "-v8", system + "-v7"] if system.startswith("MacOSX") else [system]):
-                    resources = repo / "LibraryResources" / folder
-                    resources.mkdir(parents=True)
-                    for name in ("llink" + extension, "llink_worker.exe" if windows else "llink_worker", "manifest.json"):
-                        path = resources / name
-                        payload = (folder + "/" + name).encode()
-                        path.write_bytes(payload)
-                        if name.startswith("llink_worker"):
-                            path.chmod(0o755)
-                        expected_resources[str(path.relative_to(repo))] = payload
+                resources = repo / "LibraryResources" / system
+                resources.mkdir(parents=True)
+                for name in ("llink" + extension, "llink_worker.exe" if windows else "llink_worker", "manifest.json"):
+                    path = resources / name
+                    payload = (system + "/" + name).encode()
+                    path.write_bytes(payload)
+                    if name.startswith("llink_worker"):
+                        path.chmod(0o755)
+                    expected_resources[str(path.relative_to(repo))] = payload
                 distribution = root / target / "zig-distribution"
                 (distribution / "lib").mkdir(parents=True)
                 (distribution / "lib" / "header.h").write_text("compiler headers")

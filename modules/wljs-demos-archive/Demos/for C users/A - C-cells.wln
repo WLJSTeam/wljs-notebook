@@ -126,7 +126,7 @@ Type: Input
 .md
 ### Use a header or link a library
 
-For a header beside the notebook, use a quoted include such as `#include "mymath.h"`. If its implementation lives in a compiled library, add a `cworker link` directive. The following fragment assumes you supply the header and library.
+For a header beside the notebook, use a quoted include such as `#include "mymath.h"`. If its implementation lives in a compiled library, add a `#pragma link` directive. The following fragment assumes you supply the header and library.
 
 %-------------------------------------------------------------------------%
 Display: markdown
@@ -134,7 +134,7 @@ Type: Output
 %-------------------------------------------------------------------------%
 ### Use a header or link a library
 
-For a header beside the notebook, use a quoted include such as `#include "mymath.h"`. If its implementation lives in a compiled library, add a `cworker link` directive. The following fragment assumes you supply the header and library.
+For a header beside the notebook, use a quoted include such as `#include "mymath.h"`. If its implementation lives in a compiled library, add a `#pragma link` directive. The following fragment assumes you supply the header and library.
 
 %-------------------------------------------------------------------------%
 Props:
@@ -144,7 +144,7 @@ Type: Input
 .md
 ```c
 #include "mymath.h"
-#pragma cworker link "native/{SystemID}/mymath"
+#pragma link "native/{SystemID}/mymath"
 ```
 
 WLJS resolves the path relative to the current WL directory (`Directory[]`), expands `{SystemID}`, and accepts forward slashes on every platform. For example, the same directive can select `libmymath.dylib` on macOS, `libmymath.so` on Linux, or `mymath.lib` on Windows. An explicit filename such as `libmymath.a` selects that archive. For a DLL, link its import library. A shared library and its dependencies must also be available when the worker starts.
@@ -155,7 +155,7 @@ Type: Output
 %-------------------------------------------------------------------------%
 ```c
 #include "mymath.h"
-#pragma cworker link "native/{SystemID}/mymath"
+#pragma link "native/{SystemID}/mymath"
 ```
 
 WLJS resolves the path relative to the current WL directory (`Directory[]`), expands `{SystemID}`, and accepts forward slashes on every platform. For example, the same directive can select `libmymath.dylib` on macOS, `libmymath.so` on Linux, or `mymath.lib` on Windows. An explicit filename such as `libmymath.a` selects that archive. For a DLL, link its import library. A shared library and its dependencies must also be available when the worker starts.
@@ -425,6 +425,64 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
+## Loops and events
+By the default C worker sleeps awaiting the commands, you can change that by defining explicitly `loop` function
+
+```
+void loop(void) {}
+```
+
+In addition you can invoke some function from Wolfram using `wxf_raise` command. For example
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+## Loops and events
+By the default C worker sleeps awaiting the commands, you can change that by defining explicitly `loop` function
+
+```
+void loop(void) {}
+```
+
+In addition you can invoke some function from Wolfram using `wxf_raise` command. For example
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.c
+#include <stdlib.h>
+
+void loop(void) {
+  wxf_raise("tick");
+  delay(1000);
+}
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+Now we assign an event handler to it
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+Now we assign an event handler to it
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+EventHandler["tick", Print["Tick!"]&]
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
 ## C callback reference
 
 The following tables cover all public functions in `wxfc.h`, which WLJS includes for every C cell. The runtime handles signed 64-bit scalar integers, machine reals, UTF-8 strings without embedded NUL, supported numeric arrays and lists, and calls to registered heads. Values such as arbitrary-precision numbers, complex scalars, associations, and bare symbols such as `True` fall outside this subset.
@@ -669,7 +727,7 @@ Key: -1209296809
 %-------------------------------------------------------------------------%
 Key: F2d76109f-fe1b-4f73-b3a3-8d5c4e768d0f
 %-------------------------------------------------------------------------%
-<|"Public" -> Hold[ProvidedOptions[Dataset[<|"ObjectType" -> "Symbol", "Usage" -> "C worker callback", "Documentation" -> "None", "OwnValues" -> "None", "UpValues" -> "None", "DownValues" -> "None", "SubValues" -> "None", "DefaultValues" -> "None", "NValues" -> "None", "FormatValues" -> "None", "Options" -> "None", "Attributes" -> HoldForm[{}], "FullName" -> "Global`plusOne"|>, TypeSystem`Struct[{"ObjectType", "Usage", "Documentation", "OwnValues", "UpValues", "DownValues", "SubValues", "DefaultValues", "NValues", "FormatValues", "Options", "Attributes", "FullName"}, {TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`AnyType, TypeSystem`Atom[String]}], <||>], "HashFunction" -> "V2"]]|>
+<|"Public" -> Hold[ProvidedOptions[Dataset[Association["ObjectType" -> "Symbol", "Usage" -> "C worker callback", "Documentation" -> "None", "OwnValues" -> "None", "UpValues" -> "None", "DownValues" -> "None", "SubValues" -> "None", "DefaultValues" -> "None", "NValues" -> "None", "FormatValues" -> "None", "Options" -> "None", "Attributes" -> HoldForm[{}], "FullName" -> "Global`plusOne"], TypeSystem`Struct[{"ObjectType", "Usage", "Documentation", "OwnValues", "UpValues", "DownValues", "SubValues", "DefaultValues", "NValues", "FormatValues", "Options", "Attributes", "FullName"}, {TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`Atom[String], TypeSystem`AnyType, TypeSystem`Atom[String]}], Association[]], "HashFunction" -> "V2"]]|>
 
 %-----------------------------%EndOfObjects%------------------------------%
 

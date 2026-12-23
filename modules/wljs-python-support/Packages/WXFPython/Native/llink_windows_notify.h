@@ -1,57 +1,57 @@
-/* Windows completion observer. No WL array access occurs on this thread. */
+/* Overlapped reads remain armed while Python is running or idle. */
 #include "WolframIOLibraryFunctions.h"
 #include <stdatomic.h>
 static WolframIOLibrary_Functions notify_io;
+#include "llink_events.h"
 typedef struct {
+    LLinkReader reader;
     mint task;
-    _Atomic uint64_t job, last_reply;
+    _Atomic uint64_t job;
     _Atomic int dead_pid, stopping;
-    HANDLE thread, process, stop, rearm, pipe;
+    HANDLE thread, process, stop, pipe;
     OVERLAPPED read;
     CRITICAL_SECTION lock;
     int initialized, pending;
     DWORD pid;
-    LLinkReply reply;
 } LLinkNotify;
 #define LLINK_NOTIFY_INIT {0}
 
-static void notify_emit(LLinkNotify *n, char *event, uint64_t job, int status, int code, uint64_t length)
-{
-    if (!n->task || atomic_load(&n->stopping) || !notify_io->asynchronousTaskAliveQ(n->task)) return;
-    DataStore data = notify_io->createDataStore();
-    if (!data) return;
-    notify_io->DataStore_addInteger(data, (mint)job);
-    notify_io->DataStore_addInteger(data, status);
-    notify_io->DataStore_addInteger(data, code);
-    notify_io->DataStore_addInteger(data, (mint)length);
-    notify_io->raiseAsyncEvent(n->task, event, data);
-}
-static void notify_completed(LLinkNotify *n, const LLinkReply *message)
-{
-    uint64_t previous = atomic_load(&n->last_reply);
-    while (message->request_id > previous) {
-        if (atomic_compare_exchange_weak(&n->last_reply, &previous, message->request_id)) {
-            notify_emit(n, "Completed", message->request_id, LLINK_DONE, message->result, message->output_length);
-            break;
-        }
-    }
-}
 static void notify_exited(LLinkNotify *n, int pid, uint64_t job, int status, int code)
 {
-    if (atomic_exchange(&n->dead_pid, pid) != pid)
-        notify_emit(n, status == LLINK_CRASHED ? "Crashed" : "Exited", job, status, code, 0);
+    if (atomic_exchange(&n->dead_pid, pid) != pid && !atomic_load(&n->stopping))
+        notify_status(n->task, status == LLINK_CRASHED ? "Crashed" : "Exited", job, status, code, 0);
 }
-/* A protected copy of the small control reply, never of the payload. */
+/* Byte-mode pipes can complete any prefix of a header or body. Keep each
+ * destination alive until its overlapped read completes or is cancelled. */
+static int arm_reply(LLinkNotify *n)
+{
+    void *buffer;
+    size_t length = read_buffer(&n->reader, &buffer);
+    DWORD size;
+    ResetEvent(n->read.hEvent);
+    n->pending = ReadFile(n->pipe, buffer, (DWORD)(length > MAXDWORD ? MAXDWORD : length), &size, &n->read)
+                 || GetLastError() == ERROR_IO_PENDING;
+    if (!n->pending) SetEvent(n->read.hEvent);
+    return n->pending ? 0 : -1;
+}
+
 static int read_reply(LLinkNotify *n, LLinkReply *reply)
 {
-    DWORD size = 0;
+    LLinkReader *r = &n->reader;
+    DWORD size;
     int ready = 0;
     EnterCriticalSection(&n->lock);
-    if (n->pending) {
-        if (GetOverlappedResult(n->pipe, &n->read, &size, FALSE)) {
-            if (size == sizeof(*reply)) { *reply = n->reply; ready = 1; }
-            else ready = -1;
+    if (!(reply && r->has_reply)) {
+        if (!n->pending) ready = -1;
+        else if (GetOverlappedResult(n->pipe, &n->read, &size, FALSE)) {
+            n->pending = 0;
+            if (!size || consume_bytes(r, size, n->task) || arm_reply(n)) ready = -1;
         } else if (GetLastError() != ERROR_IO_INCOMPLETE) ready = -1;
+    }
+    if (reply && r->has_reply) {
+        *reply = r->reply;
+        r->has_reply = 0;
+        ready = 1;
     }
     LeaveCriticalSection(&n->lock);
     return ready;
@@ -59,22 +59,21 @@ static int read_reply(LLinkNotify *n, LLinkReply *reply)
 static DWORD WINAPI notify_run(void *opaque)
 {
     LLinkNotify *n = opaque;
-    int delivered = 0;
+    HANDLE events[3] = {n->stop, n->read.hEvent, n->process};
+    DWORD count = 3;
     for (;;) {
-        HANDLE events[3] = {n->stop, n->process, delivered ? n->rearm : n->read.hEvent};
-        DWORD which = WaitForMultipleObjects(3, events, FALSE, INFINITE);
+        DWORD which = WaitForMultipleObjects(count, events, FALSE, INFINITE);
         if (which == WAIT_OBJECT_0 || which == WAIT_FAILED) break;
-        if (which == WAIT_OBJECT_0 + 1) {
+        if (events[which - WAIT_OBJECT_0] == n->process) {
             DWORD code = 0; GetExitCodeProcess(n->process, &code);
             notify_exited(n, (int)n->pid, atomic_load(&n->job),
                           code >= 0x80000000u ? LLINK_CRASHED : LLINK_EXITED, (int)code);
             break;
         }
-        if (delivered) { delivered = 0; continue; }
-        LLinkReply reply;
-        if (read_reply(n, &reply) == 1 && reply.magic == LLINK_MAGIC && reply.request_id)
-            notify_completed(n, &reply);
-        delivered = 1;
+        if (read_reply(n, NULL) < 0) {
+            events[1] = n->process;
+            count = 2;
+        }
     }
     return 0;
 }
@@ -95,33 +94,19 @@ static void notify_dispose_io(LLinkNotify *n)
         CancelIoEx(n->pipe, &n->read);
         GetOverlappedResult(n->pipe, &n->read, &size, TRUE);
     }
-    CloseHandle(n->read.hEvent); CloseHandle(n->stop); CloseHandle(n->rearm);
+    CloseHandle(n->read.hEvent); CloseHandle(n->stop);
+    reset_reader(&n->reader, 0);
     DeleteCriticalSection(&n->lock);
     n->initialized = n->pending = 0;
-    n->read = (OVERLAPPED){0}; n->stop = n->rearm = n->pipe = NULL;
+    n->read = (OVERLAPPED){0}; n->stop = n->pipe = NULL;
 }
 static int notify_prepare(LLinkNotify *n, HANDLE pipe)
 {
     InitializeCriticalSection(&n->lock); n->initialized = 1; n->pipe = pipe;
     n->read.hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     n->stop = CreateEventW(NULL, TRUE, FALSE, NULL);
-    n->rearm = CreateEventW(NULL, FALSE, FALSE, NULL);
-    if (!n->read.hEvent || !n->stop || !n->rearm) { notify_dispose_io(n); return -1; }
+    if (!n->read.hEvent || !n->stop) { notify_dispose_io(n); return -1; }
     return 0;
-}
-static int arm_reply(LLinkNotify *n)
-{
-    int err = 0;
-    EnterCriticalSection(&n->lock);
-    ResetEvent(n->read.hEvent);
-    memset(&n->reply, 0, sizeof(n->reply));
-    DWORD size;
-    if (!ReadFile(n->pipe, &n->reply, sizeof(n->reply), &size, &n->read) && GetLastError() != ERROR_IO_PENDING)
-        err = -1;
-    n->pending = !err;
-    LeaveCriticalSection(&n->lock);
-    SetEvent(n->rearm);
-    return err;
 }
 static int notify_start(LLinkNotify *n, int pid, HANDLE pipe)
 {
@@ -131,7 +116,7 @@ static int notify_start(LLinkNotify *n, int pid, HANDLE pipe)
     n->pid = (DWORD)pid;
     n->process = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, n->pid);
     if (!n->process) return -1;
-    ResetEvent(n->stop); ResetEvent(n->rearm);
+    ResetEvent(n->stop);
     atomic_store(&n->stopping, 0); atomic_store(&n->dead_pid, 0);
     n->thread = CreateThread(NULL, 0, notify_run, n, 0, NULL);
     if (!n->thread) { notify_stop(n); return -1; }

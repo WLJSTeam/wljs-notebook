@@ -31,7 +31,7 @@ startWorker[uid_] := With[{w = workers[uid]},
     If[MatchQ[w, _pyWorker] && MemberQ[{"Idle", "Running"}, pyWorkerInformation[w]["State"]],
         w,
         If[MatchQ[w, _pyWorker], KeyDropFrom[workers, uid]; pyKill[w]];
-        With[{next = pyLaunch["OnCrash" -> onCrash[uid]]},
+        With[{next = pyLaunch["OnCrash" -> onCrash[uid], "OnEvent" -> EventFire]},
             If[MatchQ[next, _pyWorker], workers[uid] = next];
             next
         ]

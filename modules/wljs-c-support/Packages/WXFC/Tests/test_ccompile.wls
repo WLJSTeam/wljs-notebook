@@ -51,6 +51,35 @@ check["startup stdout includes the actual PID and buffered final line", outputs 
 r = {}; cRun[w, EchoArg[42], (AppendTo[r, #]&)];
 check["startup capture finishes before the first request", await[r === {42}] && outputs === expectedOutput];
 cKill[w];
+(* Events raised before readiness, while idle and during dispatch share the link. *)
+signalExe = cCompile["
+static int phase;
+void setup(void) { wxf_raise(\"setup\"); }
+void loop() {
+    if (phase == 0) {
+        ++phase;
+        wxf_raise(\"idle\");
+        while (wxf_pending() == 0) delay(1);
+    }
+    if (phase == 2) { ++phase; wxf_raise(\"idle again\"); }
+}
+static WxfValue Signal(WxfArgs *args, uint32_t argc) {
+    delay(150);
+    phase = 2;
+    for (int i = 0; i < 8; ++i) wxf_raise(\"événement\");
+    return wxf_next(args);
+}", workerName["signals"]];
+AppendTo[executables, signalExe];
+signals = {}; r = {};
+w = cLaunch[signalExe, "OnEvent" -> (AppendTo[signals, #]&)];
+AppendTo[handles, w];
+check["setup and idle loop can signal before the first request", await[signals === {"setup", "idle"}]];
+started = AbsoluteTime[];
+cRun[w, Signal[42], (AppendTo[r, #]&)];
+check["pending yields to dispatch and signals preserve the command result",
+  await[r === {42} && signals === Join[{"setup", "idle"}, ConstantArray["événement", 8], {"idle again"}]]];
+check["delay takes milliseconds in a C cell", AbsoluteTime[] - started >= .14];
+cKill[w];
 (* File input preserves relative local includes, even when source/output paths contain spaces. *)
 sourceDir = CreateDirectory[FileNameJoin[{root, "source folder"}]];
 Export[FileNameJoin[{sourceDir, "amount.h"}], "#define AMOUNT 5\n", "Text"];
@@ -74,8 +103,8 @@ check["build pragma link fixtures", AllTrue[{
   {"cc", "-c", "increment.c", "-o", "increment.o"}, {"ar", "rcs", "libincrement.a", "increment.o"},
   {"cc", "-c", "step.c", "-o", "step.o"}
 }, RunProcess[Prepend[#, zig], All, ProcessDirectory -> libDir]["ExitCode"] === 0 &]];
-linkedSource = "#if 0\n#pragma cworker link \"missing.a\"\n#endif\n" <>
-  "#pragma cworker link \"native libs/{SystemID}/increment\"\nextern int increment(void);\n" <>
+linkedSource = "#if 0\n#pragma link \"missing.a\"\n#endif\n" <>
+  "#pragma link \"native libs/{SystemID}/increment\"\nextern int increment(void);\n" <>
   StringReplace[source, "value + 1" -> "value + increment()"];
 Export[file, linkedSource, "Text"];
 linkedExe = cCompile[File[file], workerName["linked"], "LinkerOptions" -> {FileNameJoin[{libDir, "step.o"}]}];
@@ -91,7 +120,7 @@ If[MemberQ[{"MacOSX", "Unix"}, $OperatingSystem],
     {"-shared", "-fPIC", "-Wl,-soname," <> sharedName}];
   check["build versioned shared library", RunProcess[Join[{zig, "cc"}, sharedFlags,
     {"step.c", "-o", sharedName}], All, ProcessDirectory -> libDir]["ExitCode"] === 0];
-  Export[file, "#pragma cworker link \"native libs/{SystemID}/" <> sharedName <> "\"\nextern int step(void);\n" <>
+  Export[file, "#pragma link \"native libs/{SystemID}/" <> sharedName <> "\"\nextern int step(void);\n" <>
     StringReplace[source, "value + 1" -> "value + step()"], "Text"];
   events = {};
   sharedExe = cCompile[File[file], workerName["shared"], "OnNewSymbols" -> (AppendTo[events, #]&)];
@@ -100,11 +129,11 @@ If[MemberQ[{"MacOSX", "Unix"}, $OperatingSystem],
   w = launch[sharedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #]&)];
   check["published worker loads pragma-linked shared library", await[r === {13}]]; cKill[w];
 ];
-missingLib = cCompile["#pragma cworker link \"absent/{SystemID}/missinglib\"", workerName["missing-lib"],
+missingLib = cCompile["#pragma link \"absent/{SystemID}/missinglib\"", workerName["missing-lib"],
   "ReportFunction" -> (Null &)];
 check["missing extensionless library reports candidate filenames", MatchQ[missingLib, Failure["LibraryNotFound", _]] &&
   MemberQ[FileNameTake /@ missingLib["Tried"], "libmissinglib.a"]];
-badPragma = cCompile["#pragma cworker link unquoted", workerName["bad-pragma"], "ReportFunction" -> (Null &)];
+badPragma = cCompile["#pragma link unquoted", workerName["bad-pragma"], "ReportFunction" -> (Null &)];
 check["malformed link directive reports a build error", MatchQ[badPragma, Failure["InvalidLinkPragma", _]]];
 (* Explicit include paths work for text, quoted headers and angle-bracket headers. *)
 includeDir = CreateDirectory[FileNameJoin[{root, "extra headers"}]];
