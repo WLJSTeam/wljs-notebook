@@ -12,7 +12,9 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-typedef HANDLE llink_channel;
+/* One reader waits for commands. Python serializes all writers, including
+ * timer threads, so each direction can reuse its own completion event. */
+typedef struct { HANDLE pipe, read_event, write_event; } llink_channel;
 #else
 #include <sys/socket.h>
 #include <unistd.h>
@@ -37,7 +39,10 @@ static inline int llink_send(llink_channel fd, const void *buf, size_t size)
     while (size) {
 #ifdef _WIN32
         DWORD n;
-        if (!WriteFile(fd, p, (DWORD)(size > MAXDWORD ? MAXDWORD : size), &n, NULL)) return -1;
+        OVERLAPPED op = {.hEvent = fd.write_event};
+        if (!WriteFile(fd.pipe, p, (DWORD)(size > MAXDWORD ? MAXDWORD : size), NULL, &op) &&
+            GetLastError() != ERROR_IO_PENDING) return -1;
+        if (!GetOverlappedResult(fd.pipe, &op, &n, TRUE)) return -1;
 #else
         ssize_t n = send(fd, p, size,
 #ifdef __linux__
@@ -59,7 +64,10 @@ static inline int llink_receive(llink_channel fd, void *buf, size_t size)
     while (size) {
 #ifdef _WIN32
         DWORD n;
-        if (!ReadFile(fd, p, (DWORD)(size > MAXDWORD ? MAXDWORD : size), &n, NULL)) return -1;
+        OVERLAPPED op = {.hEvent = fd.read_event};
+        if (!ReadFile(fd.pipe, p, (DWORD)(size > MAXDWORD ? MAXDWORD : size), NULL, &op) &&
+            GetLastError() != ERROR_IO_PENDING) return -1;
+        if (!GetOverlappedResult(fd.pipe, &op, &n, TRUE)) return -1;
 #else
         ssize_t n = read(fd, p, size);
         if (n < 0 && errno == EINTR) continue;

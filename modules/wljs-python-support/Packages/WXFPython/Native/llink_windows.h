@@ -188,7 +188,10 @@ DLLEXPORT int llStart(WolframLibraryData lib, mint argc, MArgument *args, MArgum
                          1, 8192, 8192, 0, NULL);
     if (current->channel == INVALID_HANDLE_VALUE) { current->channel = NULL; err = E_SYSTEM; goto finish; }
     SECURITY_ATTRIBUTES security = {sizeof(security), NULL, TRUE};
-    inherited[0] = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, &security, OPEN_EXISTING, 0, NULL);
+    /* A synchronous client handle serializes its idle command read with a
+     * background Python thread's event write on the same duplex pipe. */
+    inherited[0] = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, &security,
+                               OPEN_EXISTING, FILE_FLAG_OVERLAPPED, NULL);
     if (inherited[0] == INVALID_HANDLE_VALUE) { inherited[0] = NULL; err = E_SYSTEM; goto finish; }
     /* CreateFile has connected the only local instance; no blocking connect. */
     for (int i = 0; i < 2; ++i)

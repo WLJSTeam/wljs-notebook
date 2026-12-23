@@ -97,6 +97,15 @@ check["explicit bindings see setup state exactly once across requests", await[r 
 (* A single pragma selects the host archive and preserves explicit linker inputs. *)
 libDir = CreateDirectory[FileNameJoin[{sourceDir, "native libs", $SystemID}], CreateIntermediateDirectories -> True];
 zig = FileNameJoin[{directory, "CCompiler", $SystemID, If[$OperatingSystem === "Windows", "zig.exe", "zig"]}];
+(* Raylib declares these names in the same translation unit as the Windows worker. *)
+graphicsExe = cCompile["typedef struct Rectangle { float x, y, width, height; } Rectangle;
+void CloseWindow(void);
+void ShowCursor(void);
+#ifdef DrawText
+#error DrawText must be available to the cell
+#endif", workerName["windows-graphics"], "Compiler" -> {zig, "cc", "-target", "x86_64-windows-gnu"}];
+check["Windows cells can declare graphics APIs without Win32 name collisions", StringQ[graphicsExe] && FileExistsQ[graphicsExe]];
+AppendTo[executables, graphicsExe];
 Export[FileNameJoin[{libDir, "increment.c"}], "extern int step(void); int increment(void) { return step(); }", "Text"];
 Export[FileNameJoin[{libDir, "step.c"}], "int step(void) { return 3; }", "Text"];
 check["build pragma link fixtures", AllTrue[{
@@ -128,6 +137,16 @@ If[MemberQ[{"MacOSX", "Unix"}, $OperatingSystem],
   AppendTo[executables, sharedExe];
   w = launch[sharedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #]&)];
   check["published worker loads pragma-linked shared library", await[r === {13}]]; cKill[w];
+];
+(* Exercise the Windows search order on every test host. *)
+dllStem = FileNameJoin[{libDir, "widget"}];
+dllNames = FileNameJoin[{libDir, #}]& /@ {"widget.a", "widget.dll", "libwidget.dll"};
+Scan[CreateFile, dllNames];
+Do[
+  check["Windows pragma resolves " <> FileNameTake[path],
+    CoffeeLiqueur`CWorker`Private`pragmaLibraryFile[dllStem, "Windows"] === path];
+  DeleteFile[path],
+  {path, dllNames}
 ];
 missingLib = cCompile["#pragma link \"absent/{SystemID}/missinglib\"", workerName["missing-lib"],
   "ReportFunction" -> (Null &)];

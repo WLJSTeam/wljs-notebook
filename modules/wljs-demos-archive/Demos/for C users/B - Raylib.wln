@@ -25,7 +25,7 @@ In this little example we create a native window using [Raylib](https://www.rayl
 Type: Input
 %-------------------------------------------------------------------------%
 .c
-#pragma link "libraries/{SystemID}/libraylib"
+#pragma link "libraries/{SystemID}/raylib"
 #include "raylib.h"
 
 void setup(void) {}
@@ -168,7 +168,7 @@ We can hijack event loop from C worker and use it in Raylib handlers making it s
 Type: Input
 %-------------------------------------------------------------------------%
 .c
-#pragma link "libraries/{SystemID}/libraylib"
+#pragma link "libraries/{SystemID}/raylib"
 #include "raylib.h"
 
 

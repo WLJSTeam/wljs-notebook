@@ -61,7 +61,7 @@ pragmaLibraryFile[path_String, os_String] := Module[{stems, suffixes, candidates
 	stems = If[StringStartsQ[FileNameTake[path], "lib"], {path},
 		{path, FileNameJoin[{DirectoryName[path], "lib" <> FileNameTake[path]}]}];
 	suffixes = Switch[os,
-		"Windows", {".lib", ".dll.a", ".a"},
+		"Windows", {".lib", ".dll.a", ".a", ".dll"},
 		"MacOSX", {".dylib", ".a"},
 		_, {".so", ".a"}
 	];

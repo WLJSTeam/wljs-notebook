@@ -40,8 +40,11 @@ API uint64_t connect_worker(void **input, void **output, uint64_t size,
                             uintptr_t pipe_handle, uintptr_t in_map, uintptr_t out_map)
 {
 #ifdef _WIN32
-    channel = (HANDLE)pipe_handle;
-    SetHandleInformation(channel, HANDLE_FLAG_INHERIT, 0);
+    channel.pipe = (HANDLE)pipe_handle;
+    SetHandleInformation(channel.pipe, HANDLE_FLAG_INHERIT, 0);
+    channel.read_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    channel.write_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!channel.read_event || !channel.write_event) return 0;
     *input = MapViewOfFile((HANDLE)in_map, FILE_MAP_READ, 0, 0, size);
     *output = MapViewOfFile((HANDLE)out_map, FILE_MAP_WRITE, 0, 0, size);
     CloseHandle((HANDLE)in_map);

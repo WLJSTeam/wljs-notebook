@@ -4,6 +4,7 @@
 #define _WIN32_WINNT 0x0602
 #endif
 #include "llink_ipc.h"
+#include <winnls.h>
 #include "WolframLibrary.h"
 #include "WolframNumericArrayLibrary.h"
 #include <limits.h>

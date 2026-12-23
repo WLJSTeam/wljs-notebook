@@ -32,9 +32,11 @@ check["events emitted before an exception survive",
 check["events use the result codec for packed arrays",
   execute["kernel.io.fire('array', np.arange(100000))"] === Null && Last[raised] === {"array", Range[0,99999]}];
 raised = {};
-check["background threads can fire after their cell returns",
-  execute["from threading import Timer; Timer(0.1, kernel.io.poke, args=('idle',)).start()"] === Null &&
-  await[raised === {{"idle", True}}]];
+check["timer delivers its payload while the worker waits for the next command",
+  execute["from threading import Timer\nfrom datetime import datetime\nTimer(5.0, lambda: kernel.io.fire('pyTimer', datetime.now().strftime('%Y-%m-%d %H:%M:%S'))).start()"] === Null &&
+  pyWorkerInformation[worker]["State"] === "Idle" &&
+  await[MatchQ[raised, {{"pyTimer", _String}}]] &&
+  StringMatchQ[raised[[1, 2]], RegularExpression["[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}"]]];
 check["concurrent events arrive once each alongside the result",
   execute["from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(4) as pool:\n    list(pool.map(lambda i: kernel.io.fire('thread', i), range(100)))\n17"] === 17 &&
   Sort[Cases[raised, {"thread", i_} :> i]] === Range[0,99]];

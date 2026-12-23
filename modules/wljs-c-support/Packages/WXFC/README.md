@@ -222,7 +222,7 @@ An existing extensionless file wins first. The remaining candidates follow this 
 | --- | --- |
 | macOS | `.dylib`, `.a` |
 | Linux | `.so`, `.a` |
-| Windows | `.lib`, `.dll.a`, `.a` |
+| Windows | `.lib`, `.dll.a`, `.a`, `.dll` |
 
 For each extension, the search tries the given name first, then adds a `lib`
 prefix if needed. Include the filename extension to select an exact file,
@@ -248,8 +248,8 @@ For libraries with different filenames per OS, use ordinary C conditionals.
 
 On macOS and Linux, each distinct directory containing a pragma-linked library
 is embedded as an absolute runtime search path in the worker. If you move the
-libraries, recompile the cell to update those paths. On Windows, specify the DLL's
-import library and make the DLL available to the loader when the worker runs.
+libraries, recompile the cell to update those paths. On Windows, Zig can link a DLL directly if no import library or archive is found.
+Make the DLL available on `PATH` for both binding discovery and worker launch.
 
 With `"OnNewSymbols" -> handler`, `cCompile` runs the newly built runtime worker
 once to read its binding names before publication. C startup initializers run

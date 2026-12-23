@@ -10,8 +10,10 @@
 #include <mach/mach_vm.h>
 #endif
 #ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+/* This header also precedes user C cells. Import the base APIs without
+ * introducing Win32 drawing and window names such as Rectangle or CloseWindow. */
+#include <windef.h>
+#include <winbase.h>
 typedef HANDLE llink_channel;
 #else
 #include <poll.h>
