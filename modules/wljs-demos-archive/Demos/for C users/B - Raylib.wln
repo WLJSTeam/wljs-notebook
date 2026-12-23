@@ -14,12 +14,22 @@ Type: Input
 # Raylib
 In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma link` directive
 
+:::note
+We can't guarantee that prebuilt binaries perfectly match your system libraries across multiple distros. 
+:::
+
+
 %-------------------------------------------------------------------------%
 Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 # Raylib
 In this little example we create a native window using [Raylib](https://www.raylib.com/index.html). Dynamic libraries are already placed to `libraries` folder for all platforms (check your antivirus's quarantine just in case). C cell automatically links them using `#pragma link` directive
+
+:::note
+We can't guarantee that prebuilt binaries perfectly match your system libraries across multiple distros. 
+:::
+
 
 %-------------------------------------------------------------------------%
 Type: Input
@@ -147,6 +157,20 @@ Close our window
 Type: Input
 %-------------------------------------------------------------------------%
 closeWindow[] // CEvaluate;
+
+%-------------------------------------------------------------------------%
+Props:
+  Hidden: true
+Type: Input
+%-------------------------------------------------------------------------%
+.md
+You may notice that dragging this window is not quite possible. This is because we need to pool raylib events in order to make this function properly. 
+
+%-------------------------------------------------------------------------%
+Display: markdown
+Type: Output
+%-------------------------------------------------------------------------%
+You may notice that dragging this window is not quite possible. This is because we need to pool raylib events in order to make this function properly. 
 
 %-------------------------------------------------------------------------%
 Props:
