@@ -14,13 +14,13 @@
     "llink_linux_notify.h": "4af337b335e8e5ccc1044d9e6977965aa5000e7b5a1c802e83a8a8889f187135",
     "llink_linux_start.h": "76c1373652d34f31a02efdc649313bf495057b98d23bc8676aa811b169326d61",
     "llink_notify.h": "f0ef17ec7966b5fb04b01b281875351dc96f9416899150da81b8cbe9b25a0be4",
-    "llink_windows.h": "48cd1d211ebdaab71c92a64cc955b4702dac12748d6f1ba0069ec353a07eb013",
+    "llink_windows.h": "757e904aef1977c327fd1fb421a510b57ca64d5b65b0163dfe6a6dd588f2ab3e",
     "llink_windows_notify.h": "d8839ac8d55d40e38160d481d32f2352bbfd45aef8b2256c559129a66b1d92bb",
     "wxfc.h": "4aea26261d8fb73978293ae9c22b3cd5731b92c0b20d43d27375439f34a33464",
     "wxfc_examples.h": "cef083200c7265d79d883fb805034fc6eddd6fb41be88d0644582b564856ea92"
   },
   "binaries_sha256": {
-    "llink.dll": "30d45503819afc9f23375d9c6d03fe8867b9335a81083342ca59cef55cf0160b",
+    "llink.dll": "a6088b0664a46412d83fb5b17e650ef7c43da47394d63db140c6e0242b9a8a83",
     "llink_worker.exe": "bd74346143287239f0e01a217acede2cfe5653fd70b860da54c1c6f121c2d831"
   },
   "validation": "Build only; see README for runtime test coverage."

@@ -120,24 +120,23 @@ linkedExe = cCompile[File[file], workerName["linked"], "LinkerOptions" -> {FileN
 AppendTo[executables, linkedExe];
 w = launch[linkedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #] &)];
 check["callback uses source-relative archive and explicit linker input", await[r === {13}]]; cKill[w];
-If[MemberQ[{"MacOSX", "Unix"}, $OperatingSystem],
-  (* A loader-relative install name or SONAME requires a runtime search path
-     for both the temporary binding probe and the published worker. *)
-  sharedName = If[$OperatingSystem === "MacOSX", "libstep.1.dylib", "libstep.so.1"];
-  sharedFlags = If[$OperatingSystem === "MacOSX",
-    {"-dynamiclib", "-Wl,-install_name,@rpath/" <> sharedName},
-    {"-shared", "-fPIC", "-Wl,-soname," <> sharedName}];
-  check["build versioned shared library", RunProcess[Join[{zig, "cc"}, sharedFlags,
-    {"step.c", "-o", sharedName}], All, ProcessDirectory -> libDir]["ExitCode"] === 0];
-  Export[file, "#pragma link \"native libs/{SystemID}/" <> sharedName <> "\"\nextern int step(void);\n" <>
-    StringReplace[source, "value + 1" -> "value + step()"], "Text"];
-  events = {};
-  sharedExe = cCompile[File[file], workerName["shared"], "OnNewSymbols" -> (AppendTo[events, #]&)];
-  check["binding probe loads pragma-linked shared library", events === {{"Global`PlusOne", "PlusOne"}}];
-  AppendTo[executables, sharedExe];
-  w = launch[sharedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #]&)];
-  check["published worker loads pragma-linked shared library", await[r === {13}]]; cKill[w];
-];
+(* The binding probe and the final worker must both find the shared library
+   in its source directory, including when that directory is absent from PATH. *)
+sharedName = Switch[$OperatingSystem, "MacOSX", "libstep.1.dylib", "Windows", "step.dll", _, "libstep.so.1"];
+sharedFlags = Switch[$OperatingSystem,
+  "MacOSX", {"-dynamiclib", "-Wl,-install_name,@rpath/" <> sharedName},
+  "Windows", {"-shared", "-Wl,--export-all-symbols"},
+  _, {"-shared", "-fPIC", "-Wl,-soname," <> sharedName}];
+check["build shared library", RunProcess[Join[{zig, "cc"}, sharedFlags,
+  {"step.c", "-o", sharedName}], All, ProcessDirectory -> libDir]["ExitCode"] === 0];
+Export[file, "#pragma link \"native libs/{SystemID}/" <> sharedName <> "\"\nextern int step(void);\n" <>
+  StringReplace[source, "value + 1" -> "value + step()"], "Text"];
+events = {};
+sharedExe = cCompile[File[file], workerName["shared"], "OnNewSymbols" -> (AppendTo[events, #]&)];
+check["binding probe loads pragma-linked shared library", events === {{"Global`PlusOne", "PlusOne"}}];
+AppendTo[executables, sharedExe];
+w = launch[sharedExe]; r = {}; cRun[w, PlusOne[10], (AppendTo[r, #] &)];
+check["published worker loads pragma-linked shared library", await[r === {13}]]; cKill[w];
 (* Exercise the Windows search order on every test host. *)
 dllStem = FileNameJoin[{libDir, "widget"}];
 dllNames = FileNameJoin[{libDir, #}]& /@ {"widget.a", "widget.dll", "libwidget.dll"};

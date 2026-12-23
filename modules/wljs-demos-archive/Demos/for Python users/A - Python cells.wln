@@ -40,24 +40,6 @@ Props:
 Type: Input
 %-------------------------------------------------------------------------%
 .md
-:::note
-You can always change starting command from the settings menu
-:::
-
-%-------------------------------------------------------------------------%
-Display: markdown
-Type: Output
-%-------------------------------------------------------------------------%
-:::note
-You can always change starting command from the settings menu
-:::
-
-%-------------------------------------------------------------------------%
-Props:
-  Hidden: true
-Type: Input
-%-------------------------------------------------------------------------%
-.md
 Define and call Python functions here just as you would in a Jupyter notebook.
 
 %-------------------------------------------------------------------------%
@@ -103,6 +85,12 @@ Display: markdown
 Type: Output
 %-------------------------------------------------------------------------%
 It is out of the question, you can use your favorite tools for plotting too:
+
+%-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.sh
+python -m pip install matplotlib
 
 %-------------------------------------------------------------------------%
 Type: Input

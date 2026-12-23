@@ -239,10 +239,80 @@ fail:
 	return err;
 }
 
+/* cCompile appends UTF-8 directories, a little-endian uint32 byte count,
+ * and "WXFCPATH". Older and externally built workers inherit the usual PATH. */
+static int worker_environment(const wchar_t *exe, wchar_t **environment)
+{
+	FILE *file = _wfopen(exe, L"rb");
+	if (!file)
+		return E_SYSTEM;
+	uint32_t length;
+	char tag[8];
+	if (_fseeki64(file, -12, SEEK_END) || fread(&length, sizeof(length), 1, file) != 1 ||
+	    fread(tag, 1, sizeof(tag), file) != sizeof(tag) || memcmp(tag, "WXFCPATH", 8)) {
+		fclose(file);
+		return 0;
+	}
+	if (!length || length > 4 * 32767 || _fseeki64(file, -(int64_t)length - 12, SEEK_END)) {
+		fclose(file);
+		return E_ARGUMENT;
+	}
+	char *bytes = malloc(length);
+	int err = E_MEMORY;
+	wchar_t *inherited = NULL;
+	if (!bytes)
+		goto finish;
+	err = E_ARGUMENT;
+	if (fread(bytes, 1, length, file) != length || memchr(bytes, 0, length))
+		goto finish;
+	int chars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, length, NULL, 0);
+	if (!chars)
+		goto finish;
+	err = E_MEMORY;
+	inherited = GetEnvironmentStringsW();
+	if (!inherited)
+		goto finish;
+	/* Preserve all inherited variables, including Windows' per-drive entries.
+	 * Insert PATH in sorted order if the parent has no PATH. */
+	const wchar_t *position = inherited;
+	while (*position && _wcsnicmp(position, L"PATH", 4) < 0)
+		position += wcslen(position) + 1;
+	int has_path = !_wcsnicmp(position, L"PATH=", 5);
+	const wchar_t *end = position;
+	while (*end)
+		end += wcslen(end) + 1;
+	wchar_t *block = calloc((size_t)(end - inherited) + 5 + chars + 3, sizeof(*block));
+	if (!block)
+		goto finish;
+	size_t prefix = (size_t)(position - inherited);
+	memcpy(block, inherited, prefix * sizeof(*block));
+	wchar_t *out = block + prefix;
+	memcpy(out, L"PATH=", 5 * sizeof(*out));
+	out += 5;
+	MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes, length, out, chars);
+	out += chars;
+	if (has_path) {
+		position += 5;
+		if (*position)
+			*out++ = L';';
+	} else {
+		*out++ = 0;
+	}
+	memcpy(out, position, (size_t)(end - position + 1) * sizeof(*out));
+	*environment = block;
+	err = 0;
+finish:
+	if (inherited)
+		FreeEnvironmentStringsW(inherited);
+	free(bytes);
+	fclose(file);
+	return err;
+}
+
 static int start_worker(WolframLibraryData lib, char *path, const char *capture, MArgument result)
 {
 	int err = reap();
-	wchar_t *wide = NULL, *command = NULL;
+	wchar_t *wide = NULL, *command = NULL, *environment = NULL;
 	HANDLE inherited[5] = {0};
 	wchar_t *output_path = NULL;
 	STARTUPINFOEXW startup = {0};
@@ -333,8 +403,12 @@ static int start_worker(WolframLibraryData lib, char *path, const char *capture,
 	startup.StartupInfo.cb = sizeof(startup);
 	startup.lpAttributeList = attributes;
 	PROCESS_INFORMATION process = {0};
+	err = worker_environment(wide, &environment);
+	if (err)
+		goto finish;
 	if (!CreateProcessW(wide, command, NULL, NULL, TRUE,
-	                    EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, NULL, NULL,
+	                    EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+	                    environment, NULL,
 	                    &startup.StartupInfo, &process)) {
 		err = E_SYSTEM;
 		goto finish;
@@ -372,6 +446,7 @@ finish:
 	if (have_attributes)
 		DeleteProcThreadAttributeList(attributes);
 	free(attributes);
+	free(environment);
 	free(wide);
 	free(command);
 	free(output_path);

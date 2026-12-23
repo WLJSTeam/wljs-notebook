@@ -55,6 +55,34 @@ automaticBindingSource[source_String] := Module[{declarations, hooks, names, ent
 		"static const WxfBinding bindings[] = {\n" <> StringJoin[entries] <> "{NULL, NULL}\n};\n"
 ];
 
+(* Keep the Windows runtime search path with the published executable. The native
+   launcher reads this PE overlay before CreateProcessW, including on restart. *)
+writeWorkerRunPath[exe_, path_String] := Module[{bytes = ToCharacterCode[path, "UTF-8"], stream},
+	stream = OpenAppend[exe, BinaryFormat -> True];
+	If[Head[stream] =!= OutputStream, Return[$Failed]];
+	WithCleanup[
+		BinaryWrite[stream, bytes, "Byte"];
+		BinaryWrite[stream, Reverse[IntegerDigits[Length[bytes], 256, 4]], "Byte"];
+		BinaryWrite[stream, ToCharacterCode["WXFCPATH"], "Byte"],
+		Close[stream]
+	]
+];
+
+workerProbeEnvironment[dllPath_String] := Append[
+	Select[GetEnvironment[], ToUpperCase[First[#]] =!= "PATH" &],
+	"PATH" -> StringRiffle[Select[{dllPath, Environment["PATH"]}, StringQ[#] && # =!= "" &], ";"]
+];
+
+bindingProbeDiagnostic[result_] := Module[{code, message},
+	If[!AssociationQ[result], Return["Could not start the worker binding probe."]];
+	code = result["ExitCode"];
+	message = "Worker binding probe exited with code " <> ToString[code] <> ".";
+	If[IntegerQ[code] && Mod[code, 2^32] == 16^^C0000135,
+		message = message <> " Windows could not load a required DLL (0xC0000135)."
+	];
+	StringRiffle[DeleteCases[{message, StringTrim[result["StandardError"]]}, ""], "\n"]
+];
+
 (* Prefer an exact file, then the platform's usual link-time filenames. *)
 pragmaLibraryFile[path_String, os_String] := Module[{stems, suffixes, candidates},
 	If[FileExtension[path] =!= "" || FileType[path] === File, Return[path]];
@@ -101,7 +129,7 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 		original = None,
 		includeDirectory, output, name, parent, temporary, custom, unit, executable,
 		result, published, compilerArgs, header, fragmentInclude, marker, parts, preprocessed,
-		fragment, pragmaFiles, missingLibrary, runPathOptions, wrapper, runCompiler, symbolFile, symbols = {},
+		fragment, pragmaFiles, missingLibrary, runPathOptions, libraryDirs, dllPath, probeEnvironment = Inherited, wrapper, runCompiler, symbolFile, symbols = {},
 		extension
 	},
 	fail[tag_, description_, fields_:<||>] := compileFailure[tag, description, fields, report];
@@ -285,8 +313,9 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 				StringRiffle[missingLibrary[[2]], "\n"], <|"Tried" -> missingLibrary[[2]]|>]]
 		];
 		(* Keep each absolute directory in one argument, even if it contains a comma. *)
+		libraryDirs = DeleteDuplicates[DirectoryName /@ pragmaFiles];
 		runPathOptions = If[$OperatingSystem === "Windows", {},
-			Flatten[{"-Xlinker", "-rpath", "-Xlinker", #}& /@ DeleteDuplicates[DirectoryName /@ pragmaFiles]]
+			Flatten[{"-Xlinker", "-rpath", "-Xlinker", #}& /@ libraryDirs]
 		];
 		result = runCompiler[Join[{unit, FileNameJoin[{nativeDirectory, "wxfc.c"}], "-o", executable},
 			pragmaFiles, links, runPathOptions], executable];
@@ -300,11 +329,20 @@ cCompile[source : (_String | File[_String]), outputName_String, OptionsPattern[]
 			]
 		];
 
+		If[$OperatingSystem === "Windows" && libraryDirs =!= {},
+			dllPath = StringRiffle[libraryDirs, ";"];
+			If[Quiet[Check[writeWorkerRunPath[executable, dllPath], $Failed]] === $Failed,
+				Return[fail["OutputWriteFailed", "Cannot save the worker DLL search path."]]
+			];
+			probeEnvironment = workerProbeEnvironment[dllPath]
+		];
+
 		If[runtime && onNewSymbols =!= None,
-			result = Quiet[Check[RunProcess[{executable, "--list-bindings"}, All, ProcessDirectory -> temporary], $Failed]];
+			result = Quiet[Check[RunProcess[{executable, "--list-bindings"}, All, ProcessDirectory -> temporary, ProcessEnvironment -> probeEnvironment], $Failed]];
 			symbolFile = FileNameJoin[{temporary, "binding-names"}];
 			If[!AssociationQ[result] || result["ExitCode"] =!= 0 || !FileExistsQ[symbolFile],
-				Return[fail["SymbolDiscoveryFailed", "Could not read the compiled worker bindings.", <|"Result" -> result|>]]
+				Return[fail["SymbolDiscoveryFailed", "Could not read the compiled worker bindings. " <> bindingProbeDiagnostic[result],
+					<|"Result" -> result, "LibraryDirectories" -> libraryDirs|>]]
 			];
 			symbols = Quiet[Check[FromCharacterCode[BinaryReadList[symbolFile, "Byte"], "UTF-8"], $Failed]];
 			If[!StringQ[symbols], Return[fail["SymbolDiscoveryFailed", "Cannot read the UTF-8 binding names."]]];

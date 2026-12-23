@@ -249,7 +249,7 @@ For libraries with different filenames per OS, use ordinary C conditionals.
 On macOS and Linux, each distinct directory containing a pragma-linked library
 is embedded as an absolute runtime search path in the worker. If you move the
 libraries, recompile the cell to update those paths. On Windows, Zig can link a DLL directly if no import library or archive is found.
-Make the DLL available on `PATH` for both binding discovery and worker launch.
+WXFC adds the pragma-linked directories to the child process’s `PATH` during binding discovery, launch, and restart. Keep dependent DLLs in those directories or on the inherited `PATH`.
 
 With `"OnNewSymbols" -> handler`, `cCompile` runs the newly built runtime worker
 once to read its binding names before publication. C startup initializers run

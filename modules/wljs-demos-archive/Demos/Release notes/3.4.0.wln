@@ -65,6 +65,12 @@ Type: Output
 <div class="text-sm" style="font-family: 'Hasklig', monospace; font-size: medium; padding-left: 0.1rem; padding-bottom: 0.15rem;">2</div>
 
 %-------------------------------------------------------------------------%
+Type: Input
+%-------------------------------------------------------------------------%
+.sh
+python -m pip install matplotlib
+
+%-------------------------------------------------------------------------%
 Props:
   Hidden: true
 Type: Input
