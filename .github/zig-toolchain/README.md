@@ -5,7 +5,7 @@ Run **Build Zig C toolchain** from GitHub Actions on the release commit. It pack
 ## Signing setup
 
 - **Windows** uses the existing SignPath project `wolfram-js-frontend`, policy `release-signing` and secret `SIGNPATH_API_TOKEN`. Add an artifact configuration with slug `zig-installer` using [signpath.xml](signpath.xml). If the project restricts signing to specific workflows, allow `.github/workflows/zig-toolchain.yml`. SignPath signs the Inno Setup executable containing the verified upstream Zig distribution.
-- **macOS** uses the notebook workflow's Developer ID Application certificate, keychain password and Apple notarization credentials. Add `INSTALLER_CERTIFICATE_BASE64` (base64-encoded Developer ID Installer PKCS#12 including its private key) and `INSTALLER_CERTIFICATE_PASSWORD` for the same team.
+- **macOS** signs Zig and its DMG with the notebook workflow's Developer ID Application certificate. The workflow reuses the notebook's keychain password and Apple notarization credentials, staples the ticket to the DMG, and tests the toolchain copied from the mounted image.
 - **Linux** uses a self-extracting installer and GitHub's signed build provenance. Verification and installation commands are in the [release notes](release-notes.md).
 
 ## Updating Zig

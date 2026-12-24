@@ -53,26 +53,46 @@ jobs:
             "WLJS Zig $ZIG_VERSION ($SYSTEM_ID)" ./install.sh "$SYSTEM_ID" "$ZIG_VERSION"
           sudo sh "out/$ASSET.run"
 
-      - name: Sign, notarize and install macOS package
+      - name: Sign and notarize macOS disk image
         if: runner.os == 'macOS'
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           BUILD_CERTIFICATE_PASSWORD: ${{ secrets.BUILD_CERTIFICATE_PASSWORD }}
-          INSTALLER_CERTIFICATE_BASE64: ${{ secrets.INSTALLER_CERTIFICATE_BASE64 }}
-          INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.INSTALLER_CERTIFICATE_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash .github/zig-toolchain/package-macos.sh "stage/$SYSTEM_ID" "out/$ASSET.dmg"
+
+      - name: Install toolchain from macOS disk image
+        if: runner.os == 'macOS'
         run: |
-          bash .github/zig-toolchain/package-macos.sh "stage/$SYSTEM_ID" "out/$ASSET.pkg"
-          sudo installer -pkg "out/$ASSET.pkg" -target /
+          mountpoint=$(mktemp -d "$RUNNER_TEMP/zig-volume.XXXXXXXX")
+          hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "out/$ASSET.dmg"
+          trap 'hdiutil detach "$mountpoint"' EXIT
+          folder="WLJS Zig ($SYSTEM_ID)"
+          test "$(readlink "$mountpoint/Applications")" = /Applications
+          sudo ditto "$mountpoint/$folder" "/Applications/$folder"
+          codesign --verify --strict "/Applications/$folder/zig"
 
       - name: Build Windows installer
         if: runner.os == 'Windows'
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           & $iscc "/DZigVersion=$env:ZIG_VERSION" "/DPayload=$pwd\stage\$env:SYSTEM_ID" "/DOutput=$pwd\unsigned" .github/zig-toolchain/windows.iss
+      - name: Prepare and verify Windows signing metadata
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r .github/zig-toolchain/requirements-windows.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = (Get-Item "unsigned/$env:ASSET.exe").FullName
+          python .github/zig-toolchain/prepare-windows-installer.py $setup $env:ZIG_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($setup)
+          if ($info.ProductName -cne 'WLJS Zig C toolchain' -or
+              $info.ProductVersion -cne "$env:ZIG_VERSION.0" -or $info.FileVersion -cne "$env:ZIG_VERSION.0") {
+            throw 'Windows version information does not match the SignPath configuration'
+          }
       - name: Upload Windows installer for signing
         if: runner.os == 'Windows'
         id: unsigned

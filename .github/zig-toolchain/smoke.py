@@ -8,6 +8,8 @@ import tempfile
 system, version = sys.argv[1:]
 if system.startswith("Windows"):
     zig = Path(os.environ["LOCALAPPDATA"]) / "Programs/WLJS/Zig/zig.exe"
+elif system.startswith("MacOSX"):
+    zig = Path("/Applications") / f"WLJS Zig ({system})" / "zig"
 else:
     zig = Path("/opt/wljs/zig") / system / "zig"
 

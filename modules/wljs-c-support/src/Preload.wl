@@ -39,18 +39,20 @@ compilerAvailableQ[command_] := Module[{probe},
     AssociationQ[probe] && probe["ExitCode"] === 0 && StringTrim[probe["StandardOutput"]] === "wljs_c11_ready"
 ];
 
-installedZig[] := Switch[$OperatingSystem,
+installedZigPaths[] := Switch[$OperatingSystem,
     "Windows", With[{local = Environment["LOCALAPPDATA"]},
-        If[StringQ[local] && local =!= "", FileNameJoin[{local, "Programs", "WLJS", "Zig", "zig.exe"}], Missing[]]
+        If[StringQ[local] && local =!= "", {FileNameJoin[{local, "Programs", "WLJS", "Zig", "zig.exe"}]}, {}]
     ],
-    "MacOSX" | "Unix", FileNameJoin[{"/opt", "wljs", "zig", $SystemID, "zig"}],
-    _, Missing[]
+    "MacOSX", {FileNameJoin[{"/Applications", "WLJS Zig (" <> $SystemID <> ")", "zig"}],
+        FileNameJoin[{"/opt", "wljs", "zig", $SystemID, "zig"}]},
+    "Unix", {FileNameJoin[{"/opt", "wljs", "zig", $SystemID, "zig"}]},
+    _, {}
 ];
 
 cellCompiler[] := Module[{bundled, commands, compiler, fallbacks},
     bundled = FileNameJoin[{CoffeeLiqueur`CWorker`Private`cWorkerDirectory, "CCompiler", $SystemID,
         If[$OperatingSystem === "Windows", "zig.exe", "zig"]}];
-    commands = {#, "cc"} & /@ Cases[{"zig", installedZig[], bundled}, _String];
+    commands = {#, "cc"} & /@ Join[{"zig"}, installedZigPaths[], {bundled}];
     compiler = SelectFirst[commands, compilerAvailableQ];
     If[!MissingQ[compiler], Return[compiler]];
 
