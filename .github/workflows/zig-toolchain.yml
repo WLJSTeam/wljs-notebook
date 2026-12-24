@@ -1,0 +1,150 @@
+name: Build Zig C toolchain
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: zig-toolchain-release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: MacOSX-ARM64, runner: macos-15 }
+          - { system: MacOSX-x86-64, runner: macos-15-intel }
+          - { system: Linux-ARM64, runner: ubuntu-24.04-arm }
+          - { system: Linux-x86-64, runner: ubuntu-24.04 }
+          - { system: Windows-x86-64, runner: windows-2022 }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SYSTEM_ID: ${{ matrix.system }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: version
+        name: Stage verified Zig distribution
+        shell: bash
+        run: |
+          version=$(python .github/zig-toolchain/stage.py --version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "ZIG_VERSION=$version" >> "$GITHUB_ENV"
+          echo "ASSET=wljs-zig-$version-$SYSTEM_ID" >> "$GITHUB_ENV"
+          python .github/zig-toolchain/stage.py "$SYSTEM_ID" stage
+          mkdir out
+
+      - name: Build and install Linux package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y makeself
+          mkdir archive
+          mv "stage/$SYSTEM_ID" archive/payload
+          cp .github/zig-toolchain/install-linux.sh archive/install.sh
+          makeself --quiet --nox11 --sha256 --gzip archive "out/$ASSET.run" \
+            "WLJS Zig $ZIG_VERSION ($SYSTEM_ID)" ./install.sh "$SYSTEM_ID" "$ZIG_VERSION"
+          sudo sh "out/$ASSET.run"
+
+      - name: Sign, notarize and install macOS package
+        if: runner.os == 'macOS'
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          BUILD_CERTIFICATE_PASSWORD: ${{ secrets.BUILD_CERTIFICATE_PASSWORD }}
+          INSTALLER_CERTIFICATE_BASE64: ${{ secrets.INSTALLER_CERTIFICATE_BASE64 }}
+          INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.INSTALLER_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          bash .github/zig-toolchain/package-macos.sh "stage/$SYSTEM_ID" "out/$ASSET.pkg"
+          sudo installer -pkg "out/$ASSET.pkg" -target /
+
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DZigVersion=$env:ZIG_VERSION" "/DPayload=$pwd\stage\$env:SYSTEM_ID" "/DOutput=$pwd\unsigned" .github/zig-toolchain/windows.iss
+      - name: Upload Windows installer for signing
+        if: runner.os == 'Windows'
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-zig-installer
+          path: unsigned/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+      - name: Sign Windows installer
+        if: runner.os == 'Windows'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: a11e9ec9-516b-42a1-97d7-8a62e7508a48
+          project-slug: wolfram-js-frontend
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: zig-installer
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.version) }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: out
+      - name: Verify and install Windows package
+        if: runner.os == 'Windows'
+        run: |
+          $setup = Get-Item "out/$env:ASSET.exe"
+          if ((Get-AuthenticodeSignature $setup.FullName).Status -ne 'Valid') { throw 'Invalid installer signature' }
+          $process = Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Setup exited with $($process.ExitCode)" }
+
+      - name: Compile and run C11 with installed Zig
+        shell: bash
+        run: python .github/zig-toolchain/smoke.py "$SYSTEM_ID" "$ZIG_VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.system }}
+          path: out/wljs-zig-*
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: out
+      - name: Sign build provenance for the installers
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: out/*
+      - name: Create draft toolchain release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIG_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tag="zig-toolchain-$ZIG_VERSION"
+          if release=$(gh release view "$tag" --json isDraft,targetCommitish); then
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' <<< "$release"
+            gh release upload "$tag" out/* --clobber
+          else
+            gh release create "$tag" out/* --draft --latest=false \
+              --target "$GITHUB_SHA" --title "WLJS C toolchain (Zig $ZIG_VERSION)" \
+              --notes-file .github/zig-toolchain/release-notes.md
+          fi

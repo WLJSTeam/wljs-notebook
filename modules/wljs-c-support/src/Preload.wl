@@ -39,17 +39,28 @@ compilerAvailableQ[command_] := Module[{probe},
     AssociationQ[probe] && probe["ExitCode"] === 0 && StringTrim[probe["StandardOutput"]] === "wljs_c11_ready"
 ];
 
-cellCompiler[] := With[{zig = FileNameJoin[{CoffeeLiqueur`CWorker`Private`cWorkerDirectory,
-    "CCompiler", $SystemID, If[$OperatingSystem === "Windows", "zig.exe", "zig"]}]},
-    If[FileExistsQ[zig] && compilerAvailableQ[{zig, "cc"}],
-        {zig, "cc"},
-        With[{commands = DeleteDuplicates[Cases[{wlCompilerCommand[], {"zig", "cc"}, {"gcc"}, {"clang"}, {"cc"}}, {__String}]]},
-            SelectFirst[commands, compilerAvailableQ, Failure["CompilerNotFound", <|
-                "MessageTemplate" -> "No compatible C11 compiler was found. Checked bundled Zig at " <> zig <>
-                    " and tried " <> StringRiffle[StringRiffle /@ commands, ", "] <> ".",
-                "Tried" -> Prepend[commands, {zig, "cc"}]|>]]
-        ]
-    ]
+installedZig[] := Switch[$OperatingSystem,
+    "Windows", With[{local = Environment["LOCALAPPDATA"]},
+        If[StringQ[local] && local =!= "", FileNameJoin[{local, "Programs", "WLJS", "Zig", "zig.exe"}], Missing[]]
+    ],
+    "MacOSX" | "Unix", FileNameJoin[{"/opt", "wljs", "zig", $SystemID, "zig"}],
+    _, Missing[]
+];
+
+cellCompiler[] := Module[{bundled, commands, compiler, fallbacks},
+    bundled = FileNameJoin[{CoffeeLiqueur`CWorker`Private`cWorkerDirectory, "CCompiler", $SystemID,
+        If[$OperatingSystem === "Windows", "zig.exe", "zig"]}];
+    commands = {#, "cc"} & /@ Cases[{"zig", installedZig[], bundled}, _String];
+    compiler = SelectFirst[commands, compilerAvailableQ];
+    If[!MissingQ[compiler], Return[compiler]];
+
+    fallbacks = DeleteDuplicates[Cases[{wlCompilerCommand[], {"gcc"}, {"clang"}, {"cc"}}, {__String}]];
+    fallbacks = Select[fallbacks, !MemberQ[commands, #] &];
+    commands = Join[commands, fallbacks];
+    SelectFirst[fallbacks, compilerAvailableQ, Failure["CompilerNotFound", <|
+        "MessageTemplate" -> "No compatible C11 compiler was found. Tried " <>
+            StringRiffle[StringRiffle /@ commands, ", "] <> ".",
+        "Tried" -> commands|>]]
 ];
 
 (* cLaunch uses a native host initialized at package load. Its build fallback
@@ -128,7 +139,11 @@ failedQ[t_, hash_][error_, stdout_String] := With[{
         Failure["LibraryUnavailable", KeyValuePattern["Cause" -> Failure["CompilerNotFound", _]]]]
 },
     cellResult[t, hash, stdout, preformatted["⚠️ " <> toString[error]] <>
-        If[missingCompiler, "<a class=\"underline\" style=\"text-decoration: underline;\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Download Zig</a><br>Restart WLJS Notebook after installation to use .c cells.", ""], "small"];
+        If[missingCompiler,
+            "<a class=\"underline\" style=\"text-decoration: underline;\" href=\"https://github.com/WLJSTeam/wljs-notebook/releases\" target=\"_blank\" rel=\"noopener noreferrer\">Install C toolchain</a><br>" <>
+            "Choose the <code>" <> escapeHTML[$SystemID] <> "</code> toolchain on the WLJS Releases page. " <>
+            "Or install any C11 compiler on your system. We recommend <a class=\"underline\" style=\"text-decoration: underline;\" href=\"https://ziglang.org/download/\" target=\"_blank\" rel=\"noopener noreferrer\">Zig</a>. After installation, run the cell again. If you changed PATH, restart WLJS Notebook first.",
+            ""], "small"];
     EventFire[Internal`Kernel`RemoteEvent[t["Hash"]], "Error", Which[
         missingCompiler, "C compiler not found",
         MatchQ[error, Failure["CompilationFailed", _]], "Compile-time error",
