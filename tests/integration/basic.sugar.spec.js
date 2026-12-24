@@ -215,7 +215,7 @@ test.describe('Easy check for most basic decorators', () => {
     await expect(outputCell).toHaveScreenshot(['screenshorts', 'plot.png']);
   });  
 
-  test('Image', async () => {
+  test('ImageLena', async () => {
     await clearCell(page);
   
     const outputCell = await evaluate(page, 'ExampleData[{"TestImage", "Lena"}]', 99000);
