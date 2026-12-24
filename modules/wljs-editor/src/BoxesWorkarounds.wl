@@ -1999,8 +1999,8 @@ ProgressIndicator[o: OptionsPattern[]] := ProgressIndicator[0, o];
 ProgressIndicator[x_, Indeterminate, o: OptionsPattern[]] := ProgressIndicator[x, "Indeterminate", o]
 ProgressIndicator[x_, o: OptionsPattern[] ] := ProgressIndicator[x, {0,1}, o]
 
-MakeBoxes[p_ProgressIndicator, StandardForm] := ViewBox[p, p]
-MakeBoxes[p_ProgressIndicator, WLXForm] := With[{v = CreateFrontEndObject[p]},
+ProgressIndicator /: MakeBoxes[p_ProgressIndicator, StandardForm] := ViewBox[p, p]
+ProgressIndicator /: MakeBoxes[p_ProgressIndicator, WLXForm] := With[{v = CreateFrontEndObject[p]},
   MakeBoxes[v, WLXForm]
 ]
 

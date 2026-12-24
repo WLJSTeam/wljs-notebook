@@ -62,6 +62,8 @@
   boxes.ProgressIndicator = async (args, env) => {
     const x = await interpretate(args[0], env);
     const range = await interpretate(args[1], env);
+    const opts = await core._getRules(args, {...env, hold:true});
+
     const uid = uuidv4();
     if (typeof range == 'string') {
       env.local.transform = (val) => val;
@@ -74,6 +76,17 @@
     }
   
     env.local.bar = document.getElementById(uid);
+    if (opts.ImageSize) {
+      const size = await interpretate(opts.ImageSize, {...env});
+      if (size === 'Full') env.local.bar.style.width = "100%";
+      if (typeof size == 'number') env.local.bar.style.width = size+"px";
+      if (Array.isArray(size)) {
+        if (typeof size[1] == 'number') {
+          env.local.bar.style.height = size[1]+"px";
+          if (size[0] === 'Full') env.local.bar.style.width = "100%"; else env.local.bar.style.width = size[0]+"px";
+        }
+      }
+    }
   }
 
   boxes.ProgressIndicator.update = async (args, env) => {
