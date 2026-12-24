@@ -696,6 +696,10 @@ overlayConfig.saveWindowState = (win) => {
 }
 
 
+function isProjectorURL(url) {
+    return URL.parse(url)?.pathname === '/window';
+}
+
 function create_window(opts, cbk = () => {}) {
     if (buildMenu.main) {
         Menu.setApplicationMenu(buildMenu.main);
@@ -751,12 +755,11 @@ function create_window(opts, cbk = () => {}) {
             options.override.maximizable = false;
         }
 
-        if (new RegExp(/window/).exec(options.url)) {
+        if (isProjectorURL(options.url)) {
             options.minWidth = 100;
             options.width = 500;
             options.height = 500;
             options.linuxMenuBar = false;
-            options.contextMenu = false;
             options.override.maximizable = true;
             options.disallowFullscreen = false;
             //options.override.fullScreenable = true;
@@ -1083,29 +1086,17 @@ function create_window(opts, cbk = () => {}) {
         if (options.contextMenu && !options.offscreen) {
             contextMenu({
                 window: win,
-                prepend: (defaultActions, parameters, browserWindow) => contextMenuExtensions.map((mi) => {
-                    let visible = false;
-
-                    switch(mi.visible) {
-                        case 'selection':
-                            visible =  parameters.selectionText.trim().length > 0;
-                        break;
-                        default:
-                            visible = true;
-                    };
-
-                    const onclick = () => {
-                        win.webContents.send('context', mi.event);
+                prepend: (defaultActions, parameters) => {
+                    if (isProjectorURL(parameters.pageURL)) {
+                        return [];
                     }
 
-                    return ({
+                    return contextMenuExtensions.map(mi => ({
                         label: mi.label,
-                        // Only show it when right-clicking images
-                        visible: visible,
-                        click: onclick
-                    })
-                })
-                ,
+                        visible: mi.visible !== 'selection' || parameters.selectionText.trim().length > 0,
+                        click: () => win.webContents.send('context', mi.event)
+                    }));
+                },
 
                 menu: (actions, props, browserWindow, dictionarySuggestions) => [
                     ...dictionarySuggestions,
