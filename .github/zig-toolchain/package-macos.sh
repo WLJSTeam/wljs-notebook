@@ -18,13 +18,14 @@ app_id=$(security find-identity -v -p codesigning "$keychain" | awk -F'"' -v tea
 : "${app_id:?Developer ID Application identity missing}"
 
 image_root="$work/image"
-toolchain="$image_root/WLJS Zig ($SYSTEM_ID)"
+toolchain="$image_root/ZIG"
 mkdir "$image_root"
 ditto "$payload" "$toolchain"
 codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$app_id" "$toolchain/zig"
 codesign --verify --strict "$toolchain/zig"
+cp "$(dirname "$0")/macos-terminal.txt" "$image_root/Terminal setup.txt"
 ln -s /Applications "$image_root/Applications"
-hdiutil create -srcfolder "$image_root" -volname "WLJS Zig C Toolchain" -fs HFS+ -format UDZO "$dmg"
+hdiutil create -srcfolder "$image_root" -volname "Zig" -fs HFS+ -format UDZO "$dmg"
 codesign --timestamp --keychain "$keychain" --sign "$app_id" --identifier "io.wljs.zig.$SYSTEM_ID.dmg" "$dmg"
 codesign --verify --strict "$dmg"
 xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \

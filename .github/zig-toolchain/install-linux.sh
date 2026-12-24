@@ -29,3 +29,23 @@ fi
 ln -s "$release" "$work/current"
 mv -Tf "$work/current" "$root/$system"
 echo "Installed Zig at $root/$system/zig"
+
+# makeself passes arguments after "--" to this script. Unattended installs opt in explicitly.
+if [ "${3:-}" != --add-to-path ]; then
+    [ -t 0 ] && [ -t 1 ] || exit 0
+    printf 'Make zig available in the terminal via /usr/local/bin/zig? [y/N] '
+    read -r answer || exit 0
+    case "$answer" in y|Y|yes|YES) ;; *) exit 0 ;; esac
+fi
+
+link=/usr/local/bin/zig
+existing=$(command -v zig || true)
+if [ -n "$existing" ]; then
+    echo "Keeping the existing zig command at $existing."
+elif [ -e "$link" ] || [ -L "$link" ]; then
+    echo "Keeping the existing entry at $link."
+else
+    install -d /usr/local/bin
+    ln -sT "$root/$system/zig" "$link"
+    echo "Created $link"
+fi

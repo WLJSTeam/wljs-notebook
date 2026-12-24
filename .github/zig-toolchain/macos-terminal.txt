@@ -1,0 +1,16 @@
+Zig for macOS
+
+Drag the ZIG folder to Applications. To use Zig in Terminal, first run:
+
+    command -v zig
+
+If that prints a path, your shell already has Zig. Otherwise, run:
+
+    sudo mkdir -p /usr/local/bin && sudo ln -s /Applications/ZIG/zig /usr/local/bin/zig
+
+Open a new terminal and run zig version. To remove the link you created:
+
+    [ "$(readlink /usr/local/bin/zig)" = /Applications/ZIG/zig ] && sudo rm /usr/local/bin/zig
+
+Zig is developed by the Zig Software Foundation and contributors.
+https://ziglang.org/

@@ -41,9 +41,10 @@ compilerAvailableQ[command_] := Module[{probe},
 
 installedZigPaths[] := Switch[$OperatingSystem,
     "Windows", With[{local = Environment["LOCALAPPDATA"]},
-        If[StringQ[local] && local =!= "", {FileNameJoin[{local, "Programs", "WLJS", "Zig", "zig.exe"}]}, {}]
+        If[StringQ[local] && local =!= "", {FileNameJoin[{local, "Programs", "Zig", "zig.exe"}],
+            FileNameJoin[{local, "Programs", "WLJS", "Zig", "zig.exe"}]}, {}]
     ],
-    "MacOSX", {FileNameJoin[{"/Applications", "WLJS Zig (" <> $SystemID <> ")", "zig"}],
+    "MacOSX", {"/Applications/ZIG/zig", FileNameJoin[{"/Applications", "WLJS Zig (" <> $SystemID <> ")", "zig"}],
         FileNameJoin[{"/opt", "wljs", "zig", $SystemID, "zig"}]},
     "Unix", {FileNameJoin[{"/opt", "wljs", "zig", $SystemID, "zig"}]},
     _, {}
