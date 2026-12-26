@@ -103,7 +103,9 @@ its original line endings.
 | `object()` | `"[object]"` |
 
 Notebook cells use `"SeparateOutput" -> "Display"` to capture explicit
-`display(obj)` calls. The callback receives `{records, trailingStdout, result}`.
+`display(obj)` calls and individual `print()` calls to cell stdout as ordered
+output cells. Other text writes to stdout and stderr are buffered together.
+The callback receives `{records, trailingText, result}` when the cell finishes.
 Each record is a `{mimeType, payload}` pair. PNG and JPEG payloads arrive as
 `ByteArray`. Other supported formats carry strings. On a Python exception,
 the failure's `"DisplayOutput"` field contains any output emitted before it.

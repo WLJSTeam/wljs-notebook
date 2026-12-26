@@ -70,8 +70,30 @@ print("after")
         with patch.dict(sys.modules, {"IPython": None}):
             records, text, value = execute(source, None, "Display")
         self.assertEqual(records, [["text/plain", "before\n"], ["text/markdown", "**rich**"],
-                                   ["image/jpeg", b"\xff\xd8\xff"]])
-        self.assertEqual((text, value), ("after\n", 42))
+                                   ["image/jpeg", b"\xff\xd8\xff"], ["text/plain", "after\n"]])
+        self.assertEqual((text, value), ("", 42))
+
+    def test_notebook_print_and_stderr(self):
+        source = """
+import io, logging, sys
+cell_log = logging.StreamHandler()
+print("one", "two", sep="/", end="")
+print("three\\nfour", flush=True)
+print("warning", file=sys.stderr)
+private = io.StringIO()
+print("private", file=private)
+print()
+private.getvalue()
+"""
+        with patch.object(sys, "stderr", None):
+            records, text, value = execute(source, None, "Display")
+            self.assertEqual(records, [["text/plain", "one/two"], ["text/plain", "three\nfour\n"],
+                                       ["text/plain", "warning\n"], ["text/plain", "\n"]])
+            self.assertEqual((text, value), ("", "private\n"))
+            # A handler created in a previous cell must write into this cell.
+            self.assertEqual(execute("cell_log.stream.write('next'); cell_log.flush()", None, "Display"),
+                             [[], "next", None])
+            self.assertIsNone(sys.stderr)
 
     def test_display_before_error(self):
         source, target = bytearray(256), bytearray(8192)
@@ -103,7 +125,9 @@ display(fig)
 """
         with patch.dict(sys.modules, {"IPython": None}):
             records, text, value = execute(source, None, "Display")
-        (mime, png), = records
+        # Matplotlib can emit dependency warnings to stderr during import.
+        self.assertTrue(all(mime == "text/plain" for mime, _ in records[:-1]))
+        mime, png = records[-1]
         self.assertEqual(mime, "image/png")
         self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual((text, value), ("", None))

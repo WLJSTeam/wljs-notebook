@@ -8,6 +8,12 @@ import traceback
 from threading import Lock, local
 from types import SimpleNamespace
 
+import cell_display
+
+if __name__ == "__main__":
+    # A worker launched without a console can start with sys.stderr set to None.
+    sys.stderr = cell_display.stderr
+
 from interpreter import CellDisplayError, dispatch, namespace
 from wxf import EventWriter, Reader, Writer
 

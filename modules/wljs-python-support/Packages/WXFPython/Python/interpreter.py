@@ -74,16 +74,18 @@ def execute(source, directory, separate_output=False):
         ast.fix_missing_locations(tree)
     output = io.StringIO()
     records = []
-    capture = contextlib.nullcontext()
-    if separate_output == "Display":
-        namespace.setdefault("display", cell_display.display)
-        capture = cell_display.capture(output, records)
-    with capture, working_directory(directory), contextlib.redirect_stdout(output):
+    with contextlib.ExitStack() as stack:
+        if separate_output == "Display":
+            namespace.setdefault("display", cell_display.display)
+            stack.enter_context(cell_display.stderr.capture(output))
+            stack.enter_context(cell_display.capture(output, records))
+        stack.enter_context(working_directory(directory))
+        stack.enter_context(contextlib.redirect_stdout(output))
         try:
             exec(compile(tree, "<pyExec>", "exec"), namespace)
         except Exception as exc:
             if separate_output == "Display":
-                cell_display.flush_stdout(output, records)
+                cell_display.flush_text(output, records)
             if records:
                 raise CellDisplayError(records) from exc
             raise
