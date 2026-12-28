@@ -14,22 +14,24 @@ RUN set -eux; \
       build-essential cmake ninja-build pkg-config clang lld lldb; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
-# WLJS discovers python3 on PATH. Install its venv support alongside Python 3.11.
+# NumPy lets the default WLJS Python worker start directly with the system interpreter.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     software-properties-common \
     && add-apt-repository ppa:deadsnakes/ppa \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
+    python3-pip \
+    python3-numpy \
     python3-venv \
     python3.11 \
     python3.11-venv \
     python3.11-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN su - wljs -c 'set -e; env_dir=$(mktemp -d); \
-    python3 -m venv "$env_dir"; \
-    "$env_dir/bin/python" -m pip --version; \
-    rm -rf "$env_dir"'
+# Allow pip installs with Ubuntu's system Python inside this image. Create the
+# user site now so even workers started before the first install have it on sys.path.
+RUN python3 -m pip config --global set install.break-system-packages true \
+    && su - wljs -c 'mkdir -p "$(python3 -m site --user-site)" && python3 -m pip install --no-index numpy'
 
 # NodeSource setup + nodejs (separate chunk, with no cached .debs kept)
 RUN set -eux; \
