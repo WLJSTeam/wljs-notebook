@@ -112,7 +112,7 @@ Array.prototype.max = function() {
     Plotly.addTraces(env.local.instance, traces);
   };
 
-  core["CoffeeLiqueur`Extensions`Plotly`Private`iPlotlyRemoveTraces"] = async (args, env) => {
+  core["CoffeeLiqueur`Extensions`Plotly`Private`iPlotlyDeleteTraces"] = async (args, env) => {
     const traces = await interpretate(args[0], env);
     Plotly.deleteTraces(env.local.instance, traces);
   };
