@@ -7433,6 +7433,37 @@ return object;
     );
   };
 
+  const getDragCenter = (node, graphicsNode) => {
+    const {x, y, width, height} = node.getBBox();
+    return new DOMPoint(x + width / 2, y + height / 2)
+      .matrixTransform(node.getScreenCTM())
+      .matrixTransform(graphicsNode.getScreenCTM().inverse());
+  };
+
+  g2d.EventListener.dragrelative = (uid, object, env, gcanvasQ) => {
+    if (gcanvasQ || object === env.panZoomEntites?.canvas) return;
+
+    object.classed("cursor-grab", true);
+    const graphicsNode = env.rootSVG.node();
+    const updatePos = throttle((x, y) => {
+      server.kernel.io.fire(uid, [x, y], 'dragrelative');
+    });
+
+    object.call(d3.drag().on("drag", function (event) {
+      const transforms = this.transform.baseVal;
+      let translation = transforms.numberOfItems ? transforms.getItem(0) : null;
+      // Apply the drag in parent coordinates, ahead of any existing rotation or scale.
+      if (translation?.type !== SVGTransform.SVG_TRANSFORM_TRANSLATE) {
+        translation = transforms.insertItemBefore(this.ownerSVGElement.createSVGTransform(), 0);
+      }
+      translation.setTranslate(translation.matrix.e + event.dx, translation.matrix.f + event.dy);
+      d3.select(this).raise();
+
+      const center = getDragCenter(this, graphicsNode);
+      updatePos(env.xAxis.invert(center.x), env.yAxis.invert(center.y));
+    }));
+  };
+
 g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
   object.classed("cursor-grab", true);
 
@@ -7472,6 +7503,26 @@ g2d.EventListener.dragsignal = (uid, object, env, gcanvasQ) => {
 
   object.on("mousedown", onMouseDown);
 };
+
+  g2d.EventListener.dragsignalrelative = (uid, object, env, gcanvasQ) => {
+    if (gcanvasQ || object === env.panZoomEntites?.canvas) return;
+
+    object.classed("cursor-grab", true);
+    const graphicsNode = env.rootSVG.node();
+    const updatePos = throttle((x, y) => {
+      server.kernel.io.fire(uid, [x, y], 'dragsignalrelative');
+    });
+
+    object.call(d3.drag()
+      .container(() => graphicsNode)
+      .subject(function () {
+        // D3 preserves the offset from the initial pointer to this center.
+        return getDragCenter(this, graphicsNode);
+      })
+      .on("start drag", (event) => {
+        updatePos(env.xAxis.invert(event.x), env.yAxis.invert(event.y));
+      }));
+  };
 
   g2d.EventListener.dragall = (uid, object, env, gcanvasQ) => {
     object.classed("cursor-grab", true);
