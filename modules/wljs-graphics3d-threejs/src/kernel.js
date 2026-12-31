@@ -6404,6 +6404,18 @@ const graphics3DBoxScale = (size, ratios) => {
     ? (maxSize / size[i]) * (r / maxRatio) * modelScale : modelScale);
 };
 
+// Explicit ViewPoint uses bounding-box-relative Wolfram coordinates. The scene
+// has already been converted from {x,y,z} to {x,z,-y} and recentered here.
+const graphics3DViewPoint = (position, bounds) => {
+  const {min, max} = bounds;
+  const scale = Math.max(max.x - min.x, max.y - min.y, max.z - min.z) || 1;
+  return [
+    (min.x + max.x) / 2 + scale * position[0],
+    (min.y + max.y) / 2 + scale * position[2],
+    (min.z + max.z) / 2 - scale * position[1]
+  ];
+};
+
 core.Graphics3D = async (args, env) => {  
 //Lazy loading
 
@@ -6455,14 +6467,14 @@ let noGrid = true;
 
 let plotRange;
 
-let viewPoint = [- 40, 20, 30];
+const viewPoint = [- 40, 20, 30];
+let explicitViewPoint;
 
 if (options.ViewPoint) {
-  const r = await interpretate(options.ViewPoint, {...env, context: g3d});
-  if (Array.isArray(r)) {
-    if (typeof r[0] == 'number' && typeof r[1] == 'number' && typeof r[2] == 'number') {
-      viewPoint = [r[0], r[2], r[1]];
-    }
+  let r = await interpretate(options.ViewPoint, {...env, context: g3d});
+  if (NumericArrayObject.Q(r)) r = r.normal();
+  if (Array.isArray(r) && r.length === 3 && r.every(Number.isFinite)) {
+    explicitViewPoint = r;
   }
 }
 
@@ -7710,6 +7722,11 @@ scene.add(group);
 bbox = new THREE.Box3().setFromObject(group);
 //const sbox = new THREE.Box3().setFromObject(scene);
 //console.log(bbox);
+
+if (explicitViewPoint) {
+  orthoCamera.position.fromArray(graphics3DViewPoint(explicitViewPoint, bbox));
+  controls.update();
+}
 
 if (envcopy.camera.isOrthographicCamera) {
   console.warn('fitting camera...');
