@@ -125,7 +125,7 @@ Component[OptionsPattern[]] := Module[{buffer = {}, lastClient = Null}, With[{
 
                 const t = audioCtx.currentTime, f = audioCtx.createBiquadFilter(), v = audioCtx.createGain();
                 f.type = "lowpass"; f.frequency.value = 3200; f.Q.value = .8;
-                v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(.16, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .55);
+                v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(.32, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .55);
                 f.connect(v).connect(audioCtx.destination);
 
                 [[523.25, 0, .26], [659.25, .12, .38]].forEach(([hz, delay, duration]) => {
